@@ -184,6 +184,7 @@ export class Walker {
       this.leader(),
       round(a, 2),
       round(b, 2),
+      this.world.terrain.floor,
     ];
     const key = pose.slice(1).join();
     if (key === this.lastSent && this.sinceSend < HEARTBEAT) return;

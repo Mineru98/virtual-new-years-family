@@ -1,5 +1,6 @@
 import type { Collider } from '../api';
 import type { CityData } from '../city-data';
+import { RECESS } from './buildings';
 import { outward, wallsOf, type RoomKind, type RoomSite } from './site';
 
 /** 들어갈 수 있는 건물을 고르고 방의 자리를 정한다. 번호는 자료의 순서로 매기므로 모두의 화면에서 같다. */
@@ -14,8 +15,6 @@ const BY_WORD: Record<string, RoomKind> = {
 /** 문틀의 색 */
 const TRIM: Partial<Record<RoomKind, string>> = { cafe: '#2a2522', lounge: '#1c1a26', bakery: '#4a3524', seafood: '#2f4a5c', diner: '#5a3a26', mart: '#6f7f7a', pharmacy: '#d9e2dc', florist: '#4d5a4a', hotel: '#2b2723', salon: '#2a2628', karaoke: '#1c1a26', studio: '#2a2522' };
 
-/** 가게의 유리는 앞벽에서 이만큼 안쪽에 있다(city-build.ts). */
-export const RECESS = 0.42;
 const PIER = 0.24;
 const SILL = 0.1;
 /** 가게의 깊이와 폭의 한계(m) */
@@ -39,7 +38,7 @@ export function shopRooms(data: CityData, groundOf: (i: number) => number, groun
   const lists: [number, readonly string[]][] = [...data.front.map(({ i, shops }) => [i, shops] as [number, string[]]), ...data.mid.map(([i, , , shops]) => [i, shops] as [number, string[]])];
   let id = 0;
   for (const [i, shops] of lists) {
-    const [x, z, hx, hz, angle, height] = data.footprints[i];
+    const [x, z, hx, hz, angle] = data.footprints[i];
     const unit = (2 * hx) / Math.max(1, shops.length);
     const y = groundOf(i);
     shops.forEach((shop, k) => {
@@ -55,8 +54,6 @@ export function shopRooms(data: CityData, groundOf: (i: number) => number, groun
       // 비탈이 심해서 문 앞의 턱이 높은 곳은 잠겨 있다.
       if (Math.abs(groundAt(step.x, step.z) - y) > 0.42) return;
       const site: RoomSite = { id: own, kind, name, ...at, y: y + SILL, angle, w, d, h: 3.1, door, glass: true, windows: [[-w / 2, 0.22, w / 2, 3.02]], trim: TRIM[kind] ?? '#3b3632', seed: own * 31 + 7 };
-      const rear = 2 * hz - RECESS - d;
-      if (kind === 'hotel' && rear > 5) site.roof = { area: [-w / 2 + 0.2, -(2 * hz - RECESS) + 0.6, w / 2 - 0.2, -d - 0.5], y: y + height + 3 };
       rooms.set(shopKey(i, k), site);
     });
   }
@@ -77,10 +74,9 @@ export function shopWalls(footprint: readonly number[], rooms: readonly (RoomSit
     }
     out.push(...wallsOf(room));
     for (const side of [-1, 1]) out.push(block(mid + side * (unit / 2 - PIER / 2), hz - RECESS / 2, PIER / 2, RECESS / 2));
-    const rear = 2 * hz - RECESS - room.d - 0.24;
-    if (rear > 0.1 && !room.roof) out.push(block(mid, -hz + rear / 2, unit / 2, rear / 2));
-    // 옥상이 있는 호텔의 뒤쪽은 둘레만 막는다. 그 위에서 걸어 다닌다.
-    if (room.roof) out.push(block(mid, -hz + 0.1, unit / 2, 0.1), ...[-1, 1].map((side) => block(mid + side * (unit / 2 - 0.1), -hz + rear / 2, 0.1, rear / 2)));
+    // 승강기 문 앞에는 한 걸음 들어설 자리를 남긴다.
+    const rear = 2 * hz - RECESS - room.d - (room.lift ? 0.7 : 0.24);
+    if (rear > 0.1) out.push(block(mid, -hz + rear / 2, unit / 2, rear / 2));
   });
   return out;
 }

@@ -74,11 +74,13 @@ export class Travel {
     // 그 사람의 왼쪽이나 오른쪽 가운데 내가 온 쪽에 나란히 선다.
     const left = (mine.x - position.x) * Math.cos(heading) - (mine.z - position.z) * Math.sin(heading) >= 0 ? SIDE_BY_SIDE : -SIDE_BY_SIDE;
     // 건물 안에 있는 사람에게 가면 그 방의 문 안쪽에 선다.
-    const room = world.rooms.at(position.x, position.z);
-    const door = room ? outward(room, room.door.x, -0.8) : null;
-    const spot = room && door ? { ...door, heading: room.angle + Math.PI } : clearOf(world.terrain, { x: position.x + Math.cos(heading) * left, z: position.z - Math.sin(heading) * left, heading });
-    if (mine.distanceTo(position) > STROLL) {
-      this.jump(spot);
+    const { floor } = member.player;
+    const room = world.rooms.at(position.x, position.z, 0, floor);
+    const door = room && !floor ? outward(room, room.door.x, -0.8) : null;
+    // 위층에 있으면 바로 옆에 선다. 승강기 문이나 벽에 끼지 않게 그 사람의 자리에서 조금만 비킨다.
+    const spot = floor ? { x: position.x + Math.cos(heading) * left * 0.5, z: position.z - Math.sin(heading) * left * 0.5, heading } : room && door ? { ...door, heading: room.angle + Math.PI } : clearOf(world.terrain, { x: position.x + Math.cos(heading) * left, z: position.z - Math.sin(heading) * left, heading });
+    if (mine.distanceTo(position) > STROLL || floor !== world.terrain.floor) {
+      this.jump(spot, floor);
       return;
     }
     dropEverything();
@@ -89,10 +91,11 @@ export class Travel {
     if (this.leaving()) this.jump(this.standAt(spot));
   }
 
-  private jump({ x, z, heading }: Standing): void {
-    const { hud, walker, rig, dropEverything } = this.parts;
+  private jump({ x, z, heading }: Standing, floor = 0): void {
+    const { hud, walker, world, rig, dropEverything } = this.parts;
     hud.blink(() => {
       dropEverything();
+      world.terrain.floor = floor;
       walker.motion.place(x, z, heading);
       rig.face(heading, -0.05);
       rig.snap();

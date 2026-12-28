@@ -59,7 +59,7 @@ export interface Shared {
   /** round는 돌탑을 새로 쌓기 시작할 때마다 커진다. */
   cairn: { round: number; stones: Stone[] };
   yut: YutState | null;
-  /** 건물의 방마다 켜 놓은 것 [바꾼 횟수, 상태]. 상태의 비트: 1 전등을 끔, 2 화면, 4 색색의 조명, 8 세탁기. 16부터는 틀어 놓은 노래의 번호이다. */
+  /** 건물의 방마다 켜 놓은 것 [바꾼 횟수, 상태]. 승강기 칸이면 상태가 가는 층의 순서이다. 상태의 비트: 1 전등을 끔, 2 화면, 4 색색의 조명, 8 세탁기. 16부터는 틀어 놓은 노래의 번호이다. */
   rooms?: Record<string, [number, number]>;
   /**
    * 처음 있던 곳에서 옮겨진 자전거와 오토바이 [x, z, 방향, 누운 쪽, 바꾼 횟수]. 키는 무대의 bikes 순서이고,
@@ -78,9 +78,9 @@ export type ClockData = [number, number, number];
 
 /**
  * [보낸 쪽의 시각(ms), x, z, 방향, 동작 번호, 손에 든 물건, 앉은 자리, 손을 잡고 따라가는 사람의 tint + 1(없으면 0),
- *  놀거리마다 뜻이 다른 값 두 개]
+ *  놀거리마다 뜻이 다른 값 두 개, 서 있는 층의 번호(땅이면 0)]
  */
-export type PoseData = [number, number, number, number, number, number, number, number, number, number];
+export type PoseData = [number, number, number, number, number, number, number, number, number, number, number];
 
 /** [보낸 쪽의 시각(ms), x, z, 방향, 앞 속도, 옆 속도, 회전 속도, 핸들, 상태 비트, 번호]. 번호는 0 버스, 1 오픈카, 2부터는 자전거와 오토바이이다. */
 export type CarData = [number, number, number, number, number, number, number, number, number, number];

@@ -2,9 +2,9 @@ import { Box3, Frustum, Group, Matrix4, Mesh, Vector3, type PerspectiveCamera, t
 import { light } from '../light';
 import { floorTexture, roomMaterials, type RoomMaterials } from './material';
 import type { Maker } from './maker';
-import { furnish, furnishRoof } from './plan';
+import { furnish } from './plan';
 import { pictureAtlas } from './pictures';
-import { contains, inward, outward, type RoomMap, type RoomSite } from './site';
+import { CABIN, contains, inward, outward, type RoomMap, type RoomSite } from './site';
 
 /** 방에서 켜고 끄는 것. 적지 않은 것은 처음 상태이다. */
 export interface RoomSwitches {
@@ -25,11 +25,12 @@ interface Built {
   slide: number;
   opened: boolean;
   used: number;
-  roof: { group: Group; materials: RoomMaterials } | null;
 }
 
 export interface KeeperOptions {
   rooms: RoomMap;
+  /** 내가 있는 층의 번호 */
+  floor: () => number;
   /** 방을 붙이는 곳과, 방 안에서 창밖이 보이지 않을 때 통째로 숨기는 바깥 */
   parent: Group;
   outside: Group;
@@ -80,32 +81,38 @@ export class RoomKeeper {
     const { rooms, tier, reveal } = this.options;
     const [reach, count, early] = SHOW[tier];
     const eye = view.position;
-    const under = (site: RoomSite | null) => (site && Math.abs(focus.y - site.y) < 1.5 ? site : null);
-    this.inside = under(rooms.at(focus.x, focus.z, 0.05));
-    if (this.frame++ % 8 === 0 || (this.inside && !this.shown.has(this.inside.id))) {
+    const site = rooms.at(focus.x, focus.z, 0.05, this.options.floor());
+    this.inside = site && Math.abs(focus.y - site.y) < 1.5 ? site : null;
+    const beside = this.beside();
+    if (this.frame++ % 8 === 0 || [this.inside, beside].some((room) => room && !this.shown.has(room.id))) {
       const near: [number, RoomSite][] = [];
       for (const site of rooms.sites) {
         if (Math.abs(site.x - eye.x) > early + 8 || Math.abs(site.z - eye.z) > early + 8) continue;
-        const far = site === this.inside ? -1 : site.glass ? this.distance(site, eye) : Infinity;
+        const far = site === this.inside ? -2 : site === beside ? -1 : site.glass && !site.aloft ? this.distance(site, eye) : Infinity;
         if (far < early) near.push([far, site]);
       }
       near.sort((a, b) => a[0] - b[0]);
       this.wanted = near.map(([, site]) => site);
-      // 한 번에 하나씩 짓는다. 지금 들어온 방은 기다리지 않는다.
+      // 한 번에 하나씩 짓는다. 지금 들어온 방과 승강기는 기다리지 않는다.
+      for (const [far, site] of near) if (far < 0 && !this.built.has(site.id)) this.make(site);
       const next = this.wanted.slice(0, count + 1).find((site) => !this.built.has(site.id));
       if (next) this.make(next);
       const visible = new Set(near.filter(([far, site]) => far < reach && this.built.has(site.id)).slice(0, count).map(([, site]) => site.id));
-      const roof = rooms.roofAt(focus.x, focus.z);
-      if (roof?.roof && focus.y > roof.roof.y - 1.5) {
-        if (!this.built.has(roof.id)) this.make(roof);
-        this.showRoof(roof.id, true);
-      } else for (const { site, roof: deck } of this.built.values()) if (deck?.group.visible) this.showRoof(site.id, false);
       for (const id of this.shown) if (!visible.has(id)) this.show(id, false, reveal);
       for (const id of visible) if (!this.shown.has(id)) this.show(id, true, reveal);
     }
     this.animate(dt, guests);
     this.light(eye, focus);
     this.hideOutside(view);
+  }
+
+  /** 승강기 문이 열려 있으면 문 너머로 보이는 칸이나 층 */
+  private beside(): RoomSite | null {
+    const { inside } = this;
+    const lift = inside?.lift;
+    if (!inside || !lift || lift.open < 0.02) return null;
+    const { site } = lift.stops[lift.at];
+    return inside === lift.cabin ? site : inside === site ? lift.cabin : null;
   }
 
   private show(id: number, on: boolean, reveal: KeeperOptions['reveal']): void {
@@ -118,11 +125,6 @@ export class RoomKeeper {
     reveal(room.site, on);
   }
 
-  private showRoof(id: number, on: boolean): void {
-    const deck = this.built.get(id)?.roof;
-    if (deck) deck.group.visible = on;
-  }
-
   private animate(dt: number, guests: Iterable<Vector3>): void {
     const people = [...guests];
     for (const id of this.shown) {
@@ -130,6 +132,15 @@ export class RoomKeeper {
       const { site, materials } = room;
       const { uniforms } = materials;
       const { dark, screen, party, spin } = this.switches.get(id) ?? {};
+      const { lift } = site;
+      if (lift) {
+        const here = site === lift.cabin || lift.stops[lift.at].site === site;
+        uniforms.uLift.value = [here ? lift.open * (CABIN.door / 2 - 0.02) : 0, lift.rise];
+        if (site === lift.cabin) {
+          room.group.position.y = uniforms.uRoomAt.value.y = site.y;
+          room.group.updateMatrixWorld(true);
+        }
+      }
       const at = site.glass
         ? people.some((p) => {
             const q = inward(site, p.x, p.z);
@@ -151,14 +162,13 @@ export class RoomKeeper {
       uniforms.uSpin.value = spin ? 1 : 0;
       const k = uniforms.uPower.value;
       uniforms.uRoomGlow.value.setRGB(room.glow.r * k, room.glow.g * k, room.glow.b * k);
-      if (room.roof) room.roof.materials.uniforms.uPower.value = 1;
     }
   }
 
   /** 사람과 물건이 받는 방의 빛은 내가 있는 방이나 바로 앞에서 들여다보는 방의 것이다. */
   private light(eye: Vector3, focus: Vector3): void {
     const first = this.inside ?? this.options.rooms.at(eye.x, eye.z, 0) ?? this.wanted.find((site) => this.shown.has(site.id) && contains(site, focus.x, focus.z, 8));
-    const room = first && this.shown.has(first.id) ? this.built.get(first.id) : null;
+    const room = first && !first.open && this.shown.has(first.id) ? this.built.get(first.id) : null;
     if (!room) {
       light.uRoomTurn.value.w = 0;
       return;
@@ -175,7 +185,8 @@ export class RoomKeeper {
     const { outside } = this.options;
     const site = this.inside;
     let seen = true;
-    if (site && this.shown.has(site.id) && contains(site, view.position.x, view.position.z, -0.02)) {
+    if (site && site === site.lift?.cabin) seen = site.lift.open > 0.02;
+    else if (site && !site.open && !site.outline && this.shown.has(site.id) && contains(site, view.position.x, view.position.z, -0.02)) {
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
       seen = site.windows.some(([x0, y0, x1, y1]) => {
         this.box.makeEmpty();
@@ -220,9 +231,7 @@ export class RoomKeeper {
     const { shadows } = this.options;
     const maker = furnish(site, true);
     const glow = maker.glow();
-    const materials = roomMaterials(shadows);
-    const top = furnishRoof(site, true);
-    const roof = top && site.roof ? { materials: roomMaterials(shadows, true) } : null;
+    const materials = roomMaterials(shadows, site.open);
     const room: Built = {
       site,
       group: this.mesh(maker, materials, site.y),
@@ -232,33 +241,29 @@ export class RoomKeeper {
       slide: site.door.w * 0.92 * (site.door.x - site.door.w > -site.w / 2 ? -1 : 1),
       opened: false,
       used: this.frame,
-      roof: roof && top && site.roof ? { ...roof, group: this.mesh(top, roof.materials, site.roof.y) } : null,
     };
     this.built.set(site.id, room);
     if (this.built.size <= CACHE) return;
-    const old = [...this.built.values()].filter(({ site: { id }, roof: deck }) => !this.shown.has(id) && id !== site.id && !deck?.group.visible).sort((a, b) => a.used - b.used)[0];
+    const old = [...this.built.values()].filter(({ site: { id } }) => !this.shown.has(id) && id !== site.id).sort((a, b) => a.used - b.used)[0];
     if (old) this.drop(old);
   }
 
-  private drop({ site, group, roof, materials }: Built): void {
-    for (const root of [group, roof?.group]) {
-      root?.removeFromParent();
-      root?.traverse((node) => (node as Mesh).geometry?.dispose());
-    }
-    for (const set of [materials, roof?.materials]) {
-      set?.uniforms.uFloor.value?.dispose();
-      set?.solid.dispose();
-      set?.glass.dispose();
-    }
+  private drop({ site, group, materials }: Built): void {
+    group.removeFromParent();
+    group.traverse((node) => (node as Mesh).geometry?.dispose());
+    materials.uniforms.uFloor.value?.dispose();
+    materials.solid.dispose();
+    materials.glass.dispose();
     this.built.delete(site.id);
   }
 
   /** 셰이더를 미리 준비할 방. 화면에 그린 뒤에 다시 숨긴다. */
   warm(): Group[] {
-    const site = this.options.rooms.sites.find((room) => room.roof) ?? this.options.rooms.sites[0];
-    if (!site) return [];
-    if (!this.built.has(site.id)) this.make(site);
-    const room = this.built.get(site.id)!;
-    return [room.group, ...(room.roof ? [room.roof.group] : [])];
+    const { sites } = this.options.rooms;
+    return [sites.find((room) => room.open), sites.find((room) => room.glass) ?? sites[0]].flatMap((site) => {
+      if (!site) return [];
+      if (!this.built.has(site.id)) this.make(site);
+      return [this.built.get(site.id)!.group];
+    });
   }
 }

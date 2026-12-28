@@ -6,8 +6,9 @@ import type { FloorPlan } from '../ui/corner-map';
 import { choiceSheet } from '../ui/sheets';
 import type { Collider } from '../world/api';
 import type { ThingKind, ThingPlan } from '../world/indoors/maker';
-import { furnish, furnishRoof } from '../world/indoors/plan';
-import { contains, inward, outward, SEATS_PER_ROOM, type RoomSite } from '../world/indoors/site';
+import { LiftRun, stepOver } from '../world/indoors/lifts';
+import { furnish } from '../world/indoors/plan';
+import { contains, floorOf, inward, outward, SEATS_PER_ROOM, wallsOf, type Lift, type RoomSite } from '../world/indoors/site';
 import { flatDistance, ITEM, type Action, type Activity, type Member, type Prompt, type Quit, type Stage } from './activity';
 import { cushions, PLACE, roomOf } from './seats';
 import { Shelf } from './shelf';
@@ -37,7 +38,6 @@ interface Place {
 
 interface Thing extends ThingPlan {
   world: Vector3;
-  roof: boolean;
 }
 
 /** 방 하나에서 할 수 있는 일과 앉을 자리. 모양은 월드가 따로 그린다. */
@@ -59,10 +59,13 @@ const pickOf = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * lis
 /** 건물에 드나들고, 안에서 앉고, 주문하고, 이것저것 켜고 끄며 논다. */
 export class Visits implements Activity {
   readonly whileSeated = true;
-  /** 내가 들어와 있는 방. 옥상에 있으면 null이다. */
+  /** 내가 들어와 있는 방이나 옥상, 승강기 칸 */
   here: RoomSite | null = null;
 
   private readonly known = new Map<number, Inside>();
+  /** 승강기. 키는 칸의 방 번호이다. */
+  private readonly lifts = new Map<number, LiftRun>();
+  private scoping = 0;
   private readonly found: Prompt[] = [];
   private readonly props: Shelf<Group>;
   private readonly guests: Vector3[] = [];
@@ -112,43 +115,49 @@ export class Visits implements Activity {
     const { world, seats } = this.stage;
     const inside: Inside = { site, seats: [], things: [], solids: [] };
     this.known.set(site.id, inside);
-    const place = (x: number, y: number, z: number, floor: number) => {
+    const place = (x: number, y: number, z: number) => {
       const p = outward(site, x, z);
-      return new Vector3(p.x, floor + y, p.z);
+      return new Vector3(p.x, site.y + y, p.z);
     };
-    const parts = [[furnish(site, false), site.y, false], [furnishRoof(site, false), site.roof?.y ?? 0, true]] as const;
-    for (const [plan, floor, roof] of parts) {
-      if (!plan) continue;
-      for (const solid of plan.solids) world.terrain.add(solid);
-      if (!roof) inside.solids.push(...plan.solids);
-      for (const thing of plan.things) inside.things.push({ ...thing, world: place(thing.x, thing.y, thing.z, floor), roof });
-      for (const { x, y, z, heading, table, floor: low } of plan.seats) {
-        if (inside.seats.length >= SEATS_PER_ROOM) break;
-        const own = PLACE.room + site.id * SEATS_PER_ROOM + inside.seats.length;
-        const at = place(x, y, z, floor);
-        const facing = heading + site.angle;
-        const front = table ? { at: new Vector3(at.x + Math.sin(facing) * table.ahead, floor + table.y, at.z + Math.cos(facing) * table.ahead) } : null;
-        inside.seats.push({ place: own, at, heading: facing, table: front });
-        seats.addFixed(own, at.x, at.y, at.z, facing);
-        if (low) cushions.add(own);
-      }
+    const plan = furnish(site, false);
+    if (site.aloft) for (const wall of wallsOf(site)) world.terrain.add(wall);
+    for (const solid of plan.solids) world.terrain.add(solid);
+    inside.solids.push(...plan.solids);
+    for (const thing of plan.things) inside.things.push({ ...thing, world: place(thing.x, thing.y, thing.z) });
+    for (const { x, y, z, heading, table, floor: low } of plan.seats) {
+      const own = PLACE.room + site.id * SEATS_PER_ROOM + inside.seats.length;
+      const at = place(x, y, z);
+      const facing = heading + site.angle;
+      const front = table ? { at: new Vector3(at.x + Math.sin(facing) * table.ahead, site.y + table.y, at.z + Math.cos(facing) * table.ahead) } : null;
+      inside.seats.push({ place: own, at, heading: facing, table: front });
+      seats.addFixed(own, at.x, at.y, at.z, facing);
+      if (low) cushions.add(own);
     }
+    if (site.lift) this.runOf(site.lift);
     return inside;
   }
 
-  /** 지금 있는 방이나 옥상 */
+  private runOf(lift: Lift): LiftRun {
+    const { id } = lift.cabin;
+    let run = this.lifts.get(id);
+    if (!run) {
+      run = new LiftRun(lift, (gate) => this.stage.world.terrain.add(gate));
+      this.lifts.set(id, run);
+      const stop = this.rooms[id]?.[1];
+      if (stop) run.go(stop, true);
+    }
+    return run;
+  }
+
   /** 작은 지도에 그리는 지금 방의 평면도 */
   get plan(): FloorPlan | null {
     if (!this.here) return null;
     const { site, solids, seats, things } = this.open(this.here);
-    return { site, solids, seats: seats.map(({ at }) => at), things: things.filter(({ roof }) => !roof).map(({ world }) => world) };
+    return { site, solids, seats: seats.map(({ at }) => at), things: things.map(({ world }) => world) };
   }
 
   private get around(): Inside | null {
-    const { motion, world } = this.stage;
-    const { x, z } = motion.position;
-    const site = this.here ?? world.rooms.roofAt(x, z);
-    return site ? this.open(site) : null;
+    return this.here ? this.open(this.here) : null;
   }
 
   private get seated(): Place | null {
@@ -166,18 +175,18 @@ export class Visits implements Activity {
     const inside = this.around;
     if (!inside) {
       for (const site of rooms.near(player.x, player.z)) {
-        if (site.glass) continue;
-        const door = this.outsideOf(site, 0.35);
+        // 위층의 방은 승강기로만 간다.
+        if (site.glass ? !site.gate : site.lift) continue;
+        const door = site.gate ?? { ...this.outsideOf(site, 0.35), y: site.y };
         const distance = Math.hypot(player.x - door.x, player.z - door.z);
-        if (distance < 2.3) found.push({ label: `${site.name}에 들어가기`, at: new Vector3(door.x, site.y + 1.5, door.z), distance, act: () => this.enter(site) });
+        if (distance < 2.3 && Math.abs(door.y - player.y) < 3) found.push({ label: `${site.name}에 들어가기`, at: new Vector3(door.x, door.y + 1.5, door.z), distance, act: () => this.enter(site) });
       }
       return found;
     }
     if (this.clawing) return found;
     const seat = this.seated;
-    const roof = this.here === null;
     for (const thing of inside.things) {
-      if (thing.roof !== roof) continue;
+      if (this.quiet(thing, inside.site)) continue;
       const distance = flatDistance(player, thing.world);
       // 앉은 채로도 자리에서 주문하고, 텔레비전을 켜고, 노래를 고를 수 있다.
       const reach = seat ? (thing.kind === 'order' ? 12 : thing.kind === 'tv' || thing.kind === 'karaoke' ? 6 : 0) : thing.reach;
@@ -200,7 +209,13 @@ export class Visits implements Activity {
     return found;
   }
 
-  private labelOf({ kind, label }: Thing, { id }: RoomSite): string {
+  /** 지금은 할 수 없는 일. 움직이는 승강기는 기다려야 한다. */
+  private quiet({ kind }: Thing, { lift }: RoomSite): boolean {
+    return (kind === 'floors' || kind === 'lift') && (!lift || this.runOf(lift).moving);
+  }
+
+  private labelOf({ kind, label }: Thing, { id, lift }: RoomSite): string {
+    if (kind === 'lift') return lift && lift.stops[lift.at].site.id === id ? '승강기 타기' : label;
     const state = this.rooms[id]?.[1] ?? 0;
     if (kind === 'light') return state & DARK ? '불 켜기' : '불 끄기';
     if (kind === 'tv') return state & SCREEN ? '텔레비전 끄기' : '텔레비전 켜기';
@@ -228,11 +243,13 @@ export class Visits implements Activity {
     return outward(site, site.door.x, ahead);
   }
 
-  private pass(x: number, z: number, heading: number, turn = 0): void {
+  /** into는 들어가는 방. 땅으로 나가면 적지 않는다. */
+  private pass(x: number, z: number, heading: number, turn = 0, into?: RoomSite): void {
     const { stage } = this;
     stage.sound.door();
     stage.blink(() => {
       stage.dropEverything();
+      stage.world.terrain.floor = into ? floorOf(into) : 0;
       stage.motion.place(x, z, heading);
       stage.rig.face(heading + turn, -0.1);
       stage.rig.snap();
@@ -241,26 +258,54 @@ export class Visits implements Activity {
 
   private enter(site: RoomSite): void {
     this.open(site);
+    if (site.gate && !site.glass) {
+      // 계단을 올라온 위층의 집. 창을 바라보고 선다.
+      const p = outward(site, site.door.x, -site.d + 0.9);
+      this.pass(p.x, p.z, site.angle, 0.4, site);
+      return;
+    }
     const p = outward(site, site.door.x, -1.5);
     // 등 뒤가 바로 벽이므로 비스듬히 바라본다.
-    this.pass(p.x, p.z, site.angle + Math.PI, site.door.x > 0 ? -0.75 : 0.75);
+    this.pass(p.x, p.z, site.angle + Math.PI, site.door.x > 0 ? -0.75 : 0.75, site);
   }
 
   private leave(site: RoomSite): void {
+    const { terrain } = this.stage.world;
+    const { gate } = site;
     const p = this.point.set(0, 0, 0);
-    Object.assign(p, this.outsideOf(site, 1));
-    this.stage.world.terrain.resolve(p, 0.35);
+    Object.assign(p, gate ? { x: gate.x + Math.sin(gate.angle) * 0.7, z: gate.z + Math.cos(gate.angle) * 0.7 } : this.outsideOf(site, 1));
+    const { floor } = terrain;
+    terrain.floor = 0;
+    terrain.resolve(p, 0.35);
+    terrain.floor = floor;
     this.pass(p.x, p.z, site.angle);
   }
 
-  /** 승강기로 로비와 옥상을 오간다. */
-  private ride(site: RoomSite, up: boolean): void {
-    const to = this.open(site).things.find((thing) => thing.kind === 'lift' && thing.roof === up);
-    if (!to) return;
-    // 옥상에서는 바다가 바로 보이는 난간 쪽에 선다.
-    const p = up && site.roof ? outward(site, (site.roof.area[0] + site.roof.area[2]) / 2 + 0.9, site.roof.area[3] - 1) : outward(site, to.x, to.z + 0.5);
-    this.pass(p.x, p.z, site.angle);
-    this.stage.say(up ? '옥상 전망대예요. 바다와 다리가 한눈에 보여요.' : '1층 로비로 내려왔어요.');
+  /** 문이 열려 있으면 칸 안으로 걸어 들어가고, 다른 층에 있으면 부른다. */
+  private board(lift: Lift, site: RoomSite): void {
+    const { stage } = this;
+    const stop = lift.stops.findIndex((one) => one.site === site);
+    if (lift.at !== stop) {
+      this.send(lift, stop);
+      stage.say('승강기를 불렀어요. 조금만 기다려 주세요.');
+      return;
+    }
+    const room = stage.family.filter(({ player }) => player.floor === lift.cabin.id).length;
+    const p = outward(lift.cabin, ((room % 3) - 1) * 0.7, -0.75 - (Math.floor(room / 3) % 2) * 0.75);
+    stage.walkTo(this.point.set(p.x, site.y, p.z).clone(), site.angle, null);
+  }
+
+  /** 층을 고른다. 같은 칸에 탄 가족이 모두 함께 간다. */
+  private pickFloor(lift: Lift): void {
+    const others = lift.stops.map(({ label }, stop) => ({ label, stop })).filter(({ stop }) => stop !== lift.at);
+    if (others.length === 1) this.send(lift, others[0].stop);
+    else this.stage.open((close) => choiceSheet('몇 층으로 갈까요?', others.reverse().map(({ label, stop }) => ({ name: label, note: '', icon: 'arrow' as const, onPick: () => this.send(lift, stop) })), close));
+  }
+
+  private send(lift: Lift, stop: number): void {
+    if (this.runOf(lift).moving) return;
+    this.stage.sound.ding(0.7);
+    this.change(lift.cabin.id, stop);
   }
 
   private sit(seat: Place): void {
@@ -274,7 +319,7 @@ export class Visits implements Activity {
     this.having = keep;
     // 창가와 옥상에서는 바다를 보고, 다른 자리에서는 마주 앉은 것처럼 얼굴과 음식을 함께 본다.
     const site = this.here;
-    const toSea = !site || (site.glass && inward(site, seat.at.x, seat.at.z).z > -0.95);
+    const toSea = !site || site.open || site.kind === 'sky' || (site.glass && inward(site, seat.at.x, seat.at.z).z > -0.95);
     if (toSea) stage.rig.face(seat.heading, -0.12);
     else stage.rig.face(seat.heading + Math.PI - 0.62, -0.2);
   }
@@ -311,7 +356,14 @@ export class Visits implements Activity {
         this.act(site, 'feed');
         stage.say('물고기들이 모여들어요.');
       },
-      lift: () => this.ride(site, !thing.roof),
+      lift: () => site.lift && this.board(site.lift, site),
+      floors: () => site.lift && this.pickFloor(site.lift),
+      photo: () => this.options.onPhoto(),
+      scope: () => {
+        this.scoping = 6;
+        stage.rig.face(Math.atan2(thing.world.x - stage.motion.position.x, thing.world.z - stage.motion.position.z), 0.02);
+        stage.say('멀리 있는 다리와 등대까지 또렷하게 보여요.');
+      },
       read: () => {
         stage.sound.paper();
         stage.say(pickOf(LINES[site.kind] ?? VERSES));
@@ -442,10 +494,20 @@ export class Visits implements Activity {
   /** 어느 방에 있는지 살피고, 다가가는 방을 미리 준비한다. */
   private look(): void {
     const { motion, world } = this.stage;
+    const { terrain, rooms } = world;
     const { x, y, z } = motion.position;
-    const site = world.rooms.at(x, z);
-    this.here = site && Math.abs(y - site.y) < 1.5 ? site : null;
-    for (const near of world.rooms.near(x, z)) if (!this.known.has(near.id) && contains(near, x, z, PREPARE)) {
+    let site = rooms.at(x, z, terrain.floor ? 0.5 : 0, terrain.floor);
+    // 손을 잡고 따라가면 앞사람이 들어간 방으로 함께 들어간다.
+    const leader = this.stage.leader();
+    if (leader && leader.player.floor !== terrain.floor) site = rooms.at(x, z, 0.5, leader.player.floor) ?? site;
+    if (site) {
+      if (site.lift) this.runOf(site.lift);
+      site = stepOver(site, x, z);
+      if (site.aloft) this.open(site);
+    }
+    terrain.floor = site ? floorOf(site) : 0;
+    this.here = site && (site.aloft || Math.abs(y - site.y) < 1.5) ? site : null;
+    for (const near of rooms.near(x, z)) if (!near.aloft && !this.known.has(near.id) && contains(near, x, z, PREPARE)) {
       this.open(near);
       break;
     }
@@ -454,6 +516,7 @@ export class Visits implements Activity {
   update(dt: number): void {
     const { stage, guests } = this;
     this.time += dt;
+    this.runLifts(dt);
     this.look();
     guests.length = 0;
     guests.push(stage.motion.position);
@@ -474,6 +537,22 @@ export class Visits implements Activity {
     for (const { player, avatar, peer } of stage.family) if (player.item === ITEM.treat) this.gesture(avatar, player.a, player.place, this.time + peer.profile.tint * 0.6);
   }
 
+  private runLifts(dt: number): void {
+    const { stage, here } = this;
+    for (const run of this.lifts.values()) {
+      const { lift } = run;
+      if (!run.moving || !run.update(dt)) continue;
+      const { label } = lift.stops[lift.at];
+      if (here === lift.cabin) stage.say(`${label}에 도착했어요. 내려서 둘러보세요.`);
+      if (here?.lift === lift) stage.sound.ding(0.8);
+    }
+    if (this.scoping > 0) {
+      this.scoping -= dt;
+      if (stage.motion.speed > 0.3) this.scoping = 0;
+    }
+    stage.rig.zoom = this.scoping > 0 ? 0.32 : 1;
+  }
+
   /** 노래방이나 라디오의 음악은 그 방에 있는 사람에게 들리고, 문밖에서는 작게 들린다. */
   private hear(): void {
     const { stage, here } = this;
@@ -481,8 +560,9 @@ export class Visits implements Activity {
     let near = 0;
     let station = 0;
     for (const site of stage.world.rooms.near(x, z)) {
+      if (site.aloft && site !== here) continue;
       const song = Math.floor((this.rooms[site.id]?.[1] ?? 0) / SONG);
-      if (song === 0) continue;
+      if (song === 0 || site.kind === 'cabin') continue;
       const p = inward(site, x, z);
       const level = site === here ? 1 : p.z > 0 ? Math.max(0, 0.45 - p.z * 0.05 - Math.max(0, Math.abs(p.x) - site.w / 2) * 0.08) : 0;
       if (level > near) [near, station] = [level, song];
@@ -632,9 +712,20 @@ export class Visits implements Activity {
     for (const key of new Set([...Object.keys(rooms), ...Object.keys(this.rooms)])) {
       const state = rooms[key]?.[1] ?? 0;
       if (state === (this.rooms[key]?.[1] ?? 0)) continue;
+      const site = world.rooms.byId.get(Number(key));
+      if (site?.kind === 'cabin') {
+        // 멀리 있는 승강기는 움직이는 모습을 볼 사람이 없으므로 바로 옮긴다.
+        if (site.lift) this.runOf(site.lift).go(state, !this.watching(site.lift));
+        continue;
+      }
       world.switchRoom(Number(key), { dark: (state & DARK) > 0, screen: (state & SCREEN) > 0, party: (state & PARTY) > 0, spin: (state & SPIN) > 0 });
     }
     this.rooms = rooms;
+  }
+
+  private watching({ cabin }: Lift): boolean {
+    const { position } = this.stage.motion;
+    return Math.hypot(position.x - cabin.x, position.z - cabin.z) < 30;
   }
 
   drop(): void {

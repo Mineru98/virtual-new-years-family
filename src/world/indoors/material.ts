@@ -19,6 +19,8 @@ attribute vec4 facing, tint, surf, lit;
 uniform float uTime, uSpin;
 /** 문이 열린 정도와 미끄러지는 거리 */
 uniform vec2 uDoor;
+/** 승강기 문이 열린 거리와, 칸의 높이(0..1) */
+uniform vec2 uLift;
 varying vec4 vPaint, vLit, vSurf;
 varying vec3 vAt, vHere, vN, vNHere;
 varying vec2 vUv;
@@ -27,6 +29,9 @@ void main() {
   float ao = tint.a;
   int mover = int(facing.w * 127.0 + 0.5);
   if (mover == ${MOVE.door}) p.x += uDoor.x * uDoor.y;
+  if (mover == ${MOVE.left}) p.x -= uLift.x;
+  if (mover == ${MOVE.right}) p.x += uLift.x;
+  if (mover == ${MOVE.rise}) p.y += uLift.y;
   if (mover > 0) ao = 1.0;
   vUv = uv;
   if (mover == ${MOVE.swim}) {
@@ -249,7 +254,7 @@ export interface RoomMaterials {
   uniforms: ReturnType<typeof makeUniforms>;
 }
 
-const makeUniforms = () => ({ ...roomUniforms(), uPower: { value: 1 }, uDoor: { value: [0, 0] as [number, number] }, uScreen: { value: 0 }, uParty: { value: 0 }, uSpin: { value: 0 }, uFloor: { value: null as Texture | null }, uPicture: { value: null as Texture | null } });
+const makeUniforms = () => ({ ...roomUniforms(), uPower: { value: 1 }, uDoor: { value: [0, 0] as [number, number] }, uLift: { value: [0, 0] as [number, number] }, uScreen: { value: 0 }, uParty: { value: 0 }, uSpin: { value: 0 }, uFloor: { value: null as Texture | null }, uPicture: { value: null as Texture | null } });
 
 export function roomMaterials(shadows: boolean, outdoor = false): RoomMaterials {
   const uniforms = makeUniforms();

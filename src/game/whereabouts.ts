@@ -33,8 +33,8 @@ export function whereabouts(place: number, item: number, x: number, z: number, r
 
 export const whereIs = ({ player, peer }: Member, rooms: RoomMap): string => {
   const { x, z } = player.position;
-  return peer.profile.away ? '잠시 자리를 비웠어요' : whereabouts(player.place, player.item, x, z, roomName(rooms, x, z));
+  return peer.profile.away ? '잠시 자리를 비웠어요' : whereabouts(player.place, player.item, x, z, roomName(rooms, x, z, player.floor));
 };
 
 /** 건물 안이면 그 이름 */
-export const roomName = (rooms: RoomMap, x: number, z: number): string | null => (rooms.roofAt(x, z) ? '호텔 옥상 전망대' : (rooms.at(x, z)?.name ?? null));
+export const roomName = (rooms: RoomMap, x: number, z: number, floor: number): string | null => rooms.at(x, z, 0, floor)?.name ?? null;

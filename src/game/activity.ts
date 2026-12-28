@@ -64,6 +64,8 @@ export interface Stage {
   /** 나를 뺀 가족. 매 프레임 새로 만들지 않는 배열이다. */
   readonly family: readonly Member[];
   member(id: string): Member | null;
+  /** 내가 손을 잡고 따라가는 사람 */
+  leader(): Member | null;
   /** at에서 가장 가까운 사람. range(m)보다 멀면 null이다. accept가 false를 돌려주는 사람은 건너뛴다. */
   nearest(at: Vector3, range: number, accept?: (member: Member) => boolean): Member | null;
   /** 그 자리에 앉아 있는 다른 사람 */

@@ -20,7 +20,9 @@ export class RemotePlayer {
   /** 놀거리마다 뜻이 다른 값 */
   a = 0;
   b = 0;
-  private readonly timeline = new Timeline(10);
+  /** 서 있는 층의 번호(indoors/site.ts의 floorOf) */
+  floor = 0;
+  private readonly timeline = new Timeline(11);
 
   constructor(
     readonly avatar: Avatar,
@@ -49,6 +51,7 @@ export class RemotePlayer {
     this.lead = now[7];
     this.a = from[8] + (to[8] - from[8]) * t;
     this.b = from[9] + (to[9] - from[9]) * t;
+    this.floor = now[10];
     const clip: ClipName | undefined = clipNames[now[4]];
     if (this.place !== 0) {
       this.speed = 0;
@@ -67,7 +70,7 @@ export class RemotePlayer {
     const beforeZ = position.z;
     position.x += (x - position.x) * ease;
     position.z += (z - position.z) * ease;
-    position.y = this.terrain.heightAt(position.x, position.z);
+    position.y = this.terrain.heightAt(position.x, position.z, this.floor);
     this.heading = wrapAngle(this.heading + wrapAngle(heading - this.heading) * ease);
     const moved = jumped ? 0 : Math.hypot(position.x - beforeX, position.z - beforeZ) / Math.max(dt, 1e-4);
     this.speed += (moved - this.speed) * (1 - Math.exp(-10 * dt));

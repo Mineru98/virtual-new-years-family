@@ -1,6 +1,7 @@
 import type { Collider } from './api';
 import type { CityData } from './city-data';
 import { BOARDS } from './city-material';
+import { portraitOf, type RoomSite } from './indoors/site';
 import { Frame, KIND, tintOf, type Paint, type Shell, type V3 } from './city-mesh';
 
 /** 부품이 함께 쓰는 색 */
@@ -135,11 +136,11 @@ export class Parts {
     this.glows.push({ at: frame.at(at), color: [r * r, g * g, b * b], size, power, mode });
   }
 
-  /** 가게 한 칸의 유리. 폭은 x0..x1, 높이는 3.1 m */
-  shop(shell: Shell, frame: Frame, x0: number, x1: number, y: number, z: number, room: string, frameHex: string, open: number, seed: number): void {
-    const id = Math.max(0, this.data.rooms.indexOf(room));
+  /** 가게 한 칸의 유리. 폭은 x0..x1, 높이는 3.1 m. 방이 없으면 불이 꺼진 가게이다. */
+  shop(shell: Shell, frame: Frame, x0: number, x1: number, y: number, z: number, room: RoomSite | undefined, open: number, seed: number): void {
+    const id = room ? portraitOf(room) : 0;
     const w = x1 - x0;
-    shell.quad(frame, [x0, y, z], [x1, y, z], [x1, y + 3.1, z], [x0, y + 3.1, z], [0, 0, w, 3.1], { kind: KIND.shop, a: id, b: seed & 63, c: Math.min(255, Math.round(w * 8)), tint: tintOf(frameHex), e: open });
+    shell.quad(frame, [x0, y, z], [x1, y, z], [x1, y + 3.1, z], [x0, y + 3.1, z], [0, 0, w, 3.1], { kind: KIND.shop, a: id, b: seed & 63, c: Math.min(255, Math.round(w * 8)), tint: tintOf(room?.trim ?? '#3b3632'), e: open });
   }
 
   /** 비스듬한 천 차양 */

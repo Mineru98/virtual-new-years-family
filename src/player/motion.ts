@@ -67,7 +67,8 @@ export class Motion {
     terrain.resolve(position, RADIUS);
     this.pushOut(position, RADIUS, dt);
     const ground = terrain.heightAt(position.x, position.z);
-    position.y += (ground - position.y) * (1 - Math.exp(-14 * dt));
+    // 오르내리는 승강기에서는 바닥에 바로 붙는다.
+    position.y += (ground - position.y) * (terrain.floor ? 1 : 1 - Math.exp(-14 * dt));
 
     const moved = Math.hypot(position.x - beforeX, position.z - beforeZ) / Math.max(dt, 1e-4);
     this.speed = Math.min(velocity.length(), moved);

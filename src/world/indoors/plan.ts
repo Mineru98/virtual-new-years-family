@@ -4,7 +4,7 @@ import {
 } from './furniture';
 import { Maker, MOVE, PAT, type Skin } from './maker';
 import type { PictureName } from './pictures';
-import type { RoomKind, RoomSite } from './site';
+import { CABIN, liftAt, SHAFT, toneOf, type RoomKind, type RoomSite } from './site';
 
 /** 방마다의 마감과 가구 배치. 문에서 안쪽 벽까지 이어지는 길은 늘 비워 둔다. */
 
@@ -75,7 +75,13 @@ class Room {
     const side = (x: number, turn: number, s: Skin, length: number, z: number) => m.at(x, z, turn, () => this.wallFace(length, s, dado));
     side(-w / 2, T, wall, d, -d / 2);
     side(w / 2, -T, wall, d, -d / 2);
-    side(0, 0, back, w, -d);
+    const shaft = m.site.lift && liftAt(m.site);
+    if (shaft && shaft.z < -d + 0.1) {
+      // 승강기 문이 있는 뒷벽
+      const half = CABIN.door / 2 + 0.08;
+      for (const [x0, x1] of [[-w / 2, shaft.x - half], [shaft.x + half, w / 2]]) m.at((x0 + x1) / 2, -d, 0, () => this.wallFace(x1 - x0, back, dado));
+      m.at(shaft.x, -d, 0, () => (m.panel([-half, 2.2, 0], [half, 2.2, 0], [-half, h, 0], back, 0.8), landing(m)));
+    } else side(0, 0, back, w, -d);
     if (m.site.glass) this.glassFront();
     else this.solidFront(wall, dado);
   }
@@ -123,7 +129,7 @@ class Room {
     });
     // 문 앞의 깔개와 영업 안내
     m.flat('rug', door.x, 0.008, -0.75, 1.1, 0.6, { rough: 1 });
-    m.at(door.x > 0 ? a - 0.55 : b + 0.55, 0.075, 0, () => {
+    if (m.site.kind !== 'lobby' && m.site.kind !== 'atrium') m.at(door.x > 0 ? a - 0.55 : b + 0.55, 0.075, 0, () => {
       m.picture('open', 0, 1.35, 0.01, 0.5, 0.25, 0, { emit: 0.12 });
       m.picture('open', 0, 1.35, 0, 0.5, 0.25, Math.PI, { emit: 0.12 });
     });
@@ -150,15 +156,20 @@ class Room {
       }
       m.panel([from, 0, 0], [w / 2, 0, 0], [from, h, 0], wall, 0.8);
       m.box(-w / 2, 0, 0, w / 2, 0.09, 0.03, dado ?? S.white, 'ft');
+    });
+    // 승강기로 오르내리는 집에는 앞벽에 문이 없고, 위층의 집은 계단이 뒷벽 쪽에 있다.
+    if (m.site.lift) return;
+    const rear = m.site.gate !== undefined;
+    m.at(0, rear ? -this.d : 0, rear ? 0 : Math.PI, () => {
       // 나무 문
-      const x = -door.x;
+      const x = rear ? door.x : -door.x;
       const s = skin(m.site.trim, PAT.wood, 0.6);
       m.box(x - 0.52, 0, 0, x + 0.52, 2.12, 0.05, S.dark, 'frlt');
       m.box(x - 0.45, 0.02, 0.05, x + 0.45, 2.05, 0.07, s, 'frlt');
       for (const [y0, y1] of [[0.2, 0.95], [1.1, 1.9]]) m.box(x - 0.33, y0, 0.07, x + 0.33, y1, 0.085, s, 'frltd');
       m.lathe(x + 0.36, 1, 0.1, [[0.001, 0], [0.028, 0.02], [0.028, 0.035], [0.001, 0.055]], 8, S.brass);
     });
-    m.thing('leave', '밖으로 나가기', door.x, 1.1, -0.1, 1.15);
+    m.thing('leave', rear ? '계단으로 내려가기' : '밖으로 나가기', door.x, 1.1, rear ? -this.d + 0.1 : -0.1, 1.15);
   }
 
   /** 안쪽 벽 앞에 계산대를 가로로 놓는다. 계산대 뒤로는 들어가지 않는다. */
@@ -273,7 +284,7 @@ const bright = (r: Room): Zone => (r.zones[0].w >= r.zones[1].w ? r.zones[0] : r
 const other = (r: Room): Zone => (bright(r) === r.zones[0] ? r.zones[1] : r.zones[0]);
 
 function cafe(r: Room, m: Maker): void {
-  const tones = m.pick([['#e6d9c4', '#a97b52', '#3f5a4c'], ['#dfe3dc', '#c49a6a', '#8a4a3a'], ['#efe2d6', '#8f6440', '#33485c']]);
+  const tones = [['#e6d9c4', '#a97b52', '#3f5a4c'], ['#dfe3dc', '#c49a6a', '#8a4a3a'], ['#efe2d6', '#8f6440', '#33485c']][toneOf(m.site)];
   const pad = skin(tones[2], PAT.fabric, 0.9);
   r.shell({ wall: paint(tones[0]), back: skin('#b5735a', PAT.brick, 0.9), floor: woodFloor(tones[1]) });
   r.lights('pendant', '#ffd29a', 0.62, skin(tones[2], PAT.none, 0.4));
@@ -774,19 +785,9 @@ function hotel(r: Room, m: Maker): void {
     m.lamp(x, 2.45, -r.d / 2, '#ffdca4', 1.5);
   }
   const zc = -r.d + 1.85;
-  // 승강기
-  const lx = b.side < 0 ? b.x0 + 0.85 : b.x1 - 0.85;
-  back(r, lx, () => {
-    m.box(-0.78, 0, 0, 0.78, 2.55, 0.06, S.brass, 'frltd');
-    for (const k of [-1, 1]) m.box(k < 0 ? -0.6 : 0.008, 0.02, 0.06, k < 0 ? -0.008 : 0.6, 2.25, 0.075, skin('#b9a98a', PAT.none, 0.22, 0.85), 'frlt');
-    m.box(-0.2, 2.32, 0.06, 0.2, 2.47, 0.08, skin('#ffcf7a', PAT.none, 1, 0, 0.9), 'frltd');
-    m.box(0.66, 1.05, 0.06, 0.73, 1.25, 0.08, S.steel, 'frltd');
-    m.lathe(0.695, 1.15, 0.08, [[0.018, 0], [0.018, 0.01]], 8, skin('#fff0c0', PAT.none, 1, 0, 1));
-    m.lamp(0, 2.3, 0.6, '#ffdca4', 0.35);
-    m.thing('lift', '옥상 전망대로 올라가기', 0, 1.2, 0.5, 1.5);
-  });
+  // 승강기가 있는 쪽의 뒷벽은 비워 둔다.
   // 안내대
-  const [x0, x1] = b.side < 0 ? [b.x0 + 1.9, r.w / 2 - 0.1] : [-r.w / 2 + 0.1, b.x1 - 1.9];
+  const [x0, x1] = b.side < 0 ? [b.x0 + 2.5, r.w / 2 - 0.1] : [-r.w / 2 + 0.1, b.x1 - 2.5];
   counter(m, (x0 + x1) / 2, zc, x1 - x0, S.dark, S.stone, 1.05);
   m.solid((x0 + x1) / 2, -r.d + 0.92, (x1 - x0) / 2, 0.95);
   const cx = Math.max(x0 + 0.8, Math.min(x1 - 0.8, r.dx));
@@ -997,13 +998,75 @@ function shed(r: Room, m: Maker): void {
   stool(m, -0.75 * a.side * -1, -r.d * 0.4, 2, 0.45, S.wood, S.dark);
 }
 
-/** 옥상 전망대. 문 앞의 좌표가 아니라 옥상 바닥의 한가운데를 원점으로 짓는다. */
-export function roofDeck(m: Maker): void {
-  const roof = m.site.roof;
-  if (!roof) return;
-  const [x0, z0, x1, z1] = roof.area;
-  const [w, d] = [x1 - x0, z1 - z0];
-  m.at((x0 + x1) / 2, (z0 + z1) / 2, 0, () => {
+/** 승강기 문과 부르는 단추. 원점은 문 앞의 바닥 가운데이고 문은 z=0에 있다. */
+function landing(m: Maker): void {
+  const half = CABIN.door / 2;
+  const steel = skin('#b9a98a', PAT.none, 0.22, 0.85);
+  for (const side of [-1, 1]) m.box(side < 0 ? -half - 0.1 : half, 0, -0.12, side < 0 ? -half : half + 0.1, 2.2, 0.05, S.brass, 'frl');
+  m.box(-half - 0.1, 2.14, -0.12, half + 0.1, 2.26, 0.05, S.brass, 'frltd');
+  for (const side of [-1, 1]) m.moving(side < 0 ? MOVE.left : MOVE.right, () => {
+    const [a, b] = side < 0 ? [-half, -0.004] : [0.004, half];
+    m.box(a, 0.01, -0.09, b, 2.14, -0.06, steel, 'fbrl');
+    m.box(a + 0.12, 0.3, -0.06, b - 0.12, 1.9, -0.054, skin('#a39474', PAT.none, 0.3, 0.8), 'f');
+  });
+  m.box(-0.2, 2.3, 0, 0.2, 2.42, 0.03, skin('#ffcf7a', PAT.none, 1, 0, 0.9), 'frltd');
+  m.box(half + 0.2, 1.02, 0, half + 0.28, 1.26, 0.02, S.steel, 'frltd');
+  m.lathe(half + 0.24, 1.13, 0.02, [[0.02, 0], [0.02, 0.012]], 8, skin('#fff0c0', PAT.none, 1, 0, 1));
+  m.lamp(0, 2.2, 0.7, '#ffdca4', 0.35);
+  m.thing('lift', '승강기 부르기', 0, 1.2, 0.5, 1.5);
+}
+
+/** 가운데에 선 승강기 탑. 바닥에서 height까지 네모난 벽을 두르고 앞에 문을 낸다. */
+function tower(m: Maker, height: number, wall: Skin): void {
+  const { x, z } = liftAt(m.site);
+  const [hw, d] = [CABIN.w / 2 + SHAFT, CABIN.d + SHAFT];
+  const half = CABIN.door / 2;
+  m.at(x, z, 0, () => {
+    for (const side of [-1, 1]) m.box(side < 0 ? -hw : half, 0, -0.12, side < 0 ? -half : hw, height, 0, wall, 'f');
+    m.box(-half, 2.2, -0.12, half, height, 0, wall, 'f');
+    m.box(-hw, 0, -d, hw, height, 0, wall, 'brlt');
+    landing(m);
+  });
+}
+
+/** 승강기 칸. 앞쪽(z=0)에 문이 있다. */
+function cabin(_r: Room, m: Maker): void {
+  const { w, d, h } = m.site;
+  const half = CABIN.door / 2;
+  const panel = skin('#8a6244', PAT.wood, 0.45);
+  const steel = skin('#c9c2b4', PAT.none, 0.25, 0.8);
+  m.quad([-w / 2, 0, -0.01], [w / 2, 0, -0.01], [w / 2, 0, -d], [-w / 2, 0, -d], skin('#6d3a34', PAT.carpet, 1));
+  m.panel([-w / 2, h, -d], [w / 2, h, -d], [-w / 2, h, 0], S.pale, 0.9);
+  const face = (length: number, s: Skin) => (m.panel([-length / 2, 0, 0], [length / 2, 0, 0], [-length / 2, h, 0], s, 0.7), m.box(-length / 2, 0, 0, length / 2, 0.12, 0.02, steel, 'ft'));
+  const rail = (length: number) => m.tube([-length / 2 + 0.15, 0.92, 0.07], 0.02, [length / 2 - 0.15, 0.92, 0.07], 0.02, 7, steel);
+  m.at(0, -d, 0, () => {
+    face(w, panel);
+    m.box(-w / 2 + 0.25, 1.05, 0, w / 2 - 0.25, 2.1, 0.02, skin('#dfe6ea', PAT.none, 0.05, 1), 'frltd');
+    rail(w);
+  });
+  for (const side of [-1, 1]) m.at((side * w) / 2, -d / 2, -side * T, () => (face(d, panel), rail(d)));
+  m.at(0, -0.2, Math.PI, () => {
+    for (const side of [-1, 1]) m.box(side < 0 ? -w / 2 : half, 0, -0.02, side < 0 ? -half : w / 2, h, 0, steel, 'f');
+    m.box(-half, 2.14, -0.02, half, h, 0, steel, 'f');
+    // 단추판과, 올라가는 만큼 따라 오르는 불빛
+    m.at(-half - 0.35, 0, 0, () => {
+      m.box(-0.13, 0.85, 0, 0.13, 1.9, 0.02, S.black, 'frltd');
+      for (let i = 0; i < 8; i++) m.lathe(0.05, 0.93 + i * 0.12, 0.02, [[0.026, 0], [0.026, 0.01]], 9, skin('#ffe7b0', PAT.none, 1, 0, 0.7));
+      m.moving(MOVE.rise, () => m.box(-0.1, 0.92, 0.02, -0.04, 0.98, 0.03, skin('#ff8a5a', PAT.none, 1, 0, 1), 'frltd'));
+    });
+  });
+  for (const side of [-1, 1]) m.moving(side < 0 ? MOVE.left : MOVE.right, () => {
+    const [a, b] = side < 0 ? [-half, -0.004] : [0.004, half];
+    m.box(a, 0.01, -0.17, b, 2.14, -0.13, steel, 'fbrl');
+  });
+  for (const x of [-0.7, 0.7]) spot(m, x, -d / 2, '#ffe6c0', 0.8);
+  m.thing('floors', '몇 층으로 갈까요?', 0, 1.2, -d / 2, 2.4);
+}
+
+/** 옥상. 바닥이 방의 자리와 같다. */
+export function roofDeck(_r: Room, m: Maker): void {
+  const { w, d } = m.site;
+  m.at(0, -d / 2, 0, () => {
     const deck = skin('#a8845c', PAT.floorWood, 0.7);
     m.panel([-w / 2, 0.01, d / 2], [w / 2, 0.01, d / 2], [-w / 2, 0.01, -d / 2], { ...deck, pat: PAT.floorWood }, 0.9);
     // 옥상 위로 올린 마루의 옆면
@@ -1020,20 +1083,6 @@ export function roofDeck(m: Maker): void {
     rail(-hw, -hd, -hw, hd);
     rail(hw, hd, hw, -hd);
     rail(hw, -hd, -hw, -hd);
-    const wall = (x: number, z: number, hx: number, hz: number) => m.solid(x, z, hx, hz);
-    wall(0, hd + 0.12, w / 2, 0.14);
-    wall(0, -hd - 0.12, w / 2, 0.14);
-    wall(-hw - 0.12, 0, 0.14, d / 2);
-    wall(hw + 0.12, 0, 0.14, d / 2);
-    // 승강기 탑
-    m.at(-hw + 0.95, -hd + 0.7, 0, () => {
-      m.block(0, 0, 0, 1.7, 2.5, 1.3, paint('#d8cfc0'), 'fbrlt');
-      m.box(-0.55, 0.02, 0.65, 0.55, 2.1, 0.68, skin('#b9a98a', PAT.none, 0.25, 0.85), 'frlt');
-      m.box(-0.18, 2.2, 0.65, 0.18, 2.34, 0.68, skin('#ffcf7a', PAT.none, 1, 0, 0.9), 'frltd');
-      m.lamp(0, 2.1, 1.1, '#ffdca4', 0.6);
-      m.solid(0, 0, 0.88, 0.68);
-      m.thing('lift', '아래층으로 내려가기', 0, 1.1, 1, 1.4);
-    });
     // 바다를 향한 긴 의자와 망원경
     const n = Math.min(3, Math.floor((w - 1) / 2.3));
     for (let i = 0; i < n; i++) sofa(m, -w / 2 + ((i + 0.5) * w) / n, hd - 1.9, 0, 1.9, skin(['#6a7f78', '#b98a5a', '#4a5f6c'][i], PAT.fabric, 0.95), S.dark);
@@ -1041,7 +1090,9 @@ export function roofDeck(m: Maker): void {
       m.lathe(0, 0, 0, [[0.16, 0], [0.15, 0.04], [0.04, 0.08], [0.035, 1.1]], 10, S.steel);
       m.tube([0, 1.2, -0.25], 0.05, [0, 1.26, 0.3], 0.075, 10, skin('#3a6f9a', PAT.none, 0.4, 0.4), true);
       m.round(0, 0, 0.16);
+      m.thing('scope', '망원경 보기', 0, 1.25, -0.4, 1.1);
     });
+    m.thing('photo', '사진 찍기', 0, 1, hd - 0.7, 1.3);
     // 줄전구
     for (let k = 0; k < 2; k++) {
       const z = k ? -hd * 0.35 : hd - 0.15;
@@ -1058,10 +1109,223 @@ export function roofDeck(m: Maker): void {
     for (const x of [-1, 1]) potted(m, x * (hw - 0.35), hd * 0.15, 1.4, S.white);
     m.at(hw - 0.7, -hd + 0.6, 0, () => (counter(m, 0, 0.3, 1.1, S.wood, S.white), m.solid(0, 0, 0.58, 0.33), cup(m, 0.2, 1, 0), cup(m, 0.34, 1, 0.05), m.thing('order', '따뜻한 것 고르기', 0, 1, 0.5, 1.2)));
   });
+  tower(m, 2.7, paint('#d8cfc0'));
+}
+
+/** 유리 탑 꼭대기의 전망대. 유리벽이 탑의 둘레를 따라 돌고, 가운데에 승강기 탑이 있다. */
+function sky(_r: Room, m: Maker): void {
+  const { outline = [], h, w, d } = m.site;
+  const floor = skin('#8a6a4c', PAT.floorWood, 0.35);
+  const ceiling = skin('#6a6660', PAT.plaster, 0.9);
+  const frame_ = skin(m.site.trim, PAT.none, 0.4, 0.3);
+  const mid = [0, -d / 2] as const;
+  outline.forEach(([x0, z0], i) => {
+    const [x1, z1] = outline[(i + 1) % outline.length];
+    // 가운데에서 부채처럼 편 바닥과 천장
+    for (const [a, b] of [[0, 0.5], [0.5, 1]]) {
+      const p = (x: number, z: number, t: number, y: number) => [mid[0] + (x - mid[0]) * t, y, mid[1] + (z - mid[1]) * t] as const;
+      m.quad(p(x0, z0, b, 0), p(x0, z0, a, 0), p(x1, z1, a, 0), p(x1, z1, b, 0), floor);
+      m.quad(p(x1, z1, b, h), p(x1, z1, a, h), p(x0, z0, a, h), p(x0, z0, b, h), ceiling);
+    }
+    m.pane([x1, 0.12, z1], [x0, 0.12, z0], [x0, h - 0.1, z0], [x1, h - 0.1, z1]);
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    const turn = Math.atan2(-(z1 - z0), x1 - x0);
+    m.at((x0 + x1) / 2, (z0 + z1) / 2, turn, () => {
+      m.box(-length / 2, 0, -0.05, length / 2, 0.14, 0.06, frame_, 'fbt');
+      m.box(-length / 2, h - 0.12, -0.05, length / 2, h, 0.06, frame_, 'fbd');
+      m.box(-length / 2 - 0.03, 0, -0.05, -length / 2 + 0.03, h, 0.05, frame_, 'fbrl');
+      m.tube([-length / 2, 1.05, 0.16], 0.025, [length / 2, 1.05, 0.16], 0.025, 7, S.brass);
+    });
+  });
+  tower(m, h, skin('#5a4634', PAT.wood, 0.55));
+  // 유리 앞에 둘러 놓은 의자와 망원경
+  outline.forEach(([x0, z0], i) => {
+    const [x1, z1] = outline[(i + 1) % outline.length];
+    const length = Math.hypot(x1 - x0, z1 - z0);
+    if (length < 2.2) return;
+    const face = Math.atan2(z1 - z0, -(x1 - x0));
+    m.at((x0 + x1) / 2, (z0 + z1) / 2, face, () => {
+      if (i % 2 === 0) sofa(m, 0, -1.15, 0, Math.min(1.9, length - 0.8), skin(['#6a7f78', '#b98a5a', '#4a5f6c', '#7a4a52'][i % 4], PAT.fabric, 0.95), S.dark);
+      else {
+        m.lathe(0, 0, -0.55, [[0.16, 0], [0.15, 0.04], [0.04, 0.08], [0.035, 1.1]], 10, S.steel);
+        m.tube([0, 1.2, -0.8], 0.05, [0, 1.26, -0.25], 0.075, 10, skin('#3a6f9a', PAT.none, 0.4, 0.4), true);
+        m.round(0, -0.55, 0.16);
+        m.thing('scope', '망원경 보기', 0, 1.25, -0.95, 1);
+      }
+    });
+  });
+  const { x, z } = liftAt(m.site);
+  const side = CABIN.w / 2 + SHAFT;
+  // 승강기 탑의 옆면에 붙은 작은 찻집과 새해 그림
+  m.at(x + side, z - CABIN.d / 2, T, () => {
+    counter(m, 0, 0.75, 1.9, S.dark, S.stone);
+    m.solid(0, 0.42, 0.95, 0.42);
+    espresso(m, -0.55, 1, 0.42);
+    for (const k of [0.2, 0.34, 0.48]) cup(m, k, 1, 0.45);
+    m.lamp(0, 2.2, 1, '#ffd29a', 0.5);
+    m.thing('order', '따뜻한 것 고르기', 0, 1.05, 1.1, 1.3);
+  });
+  m.at(x - side, z - CABIN.d / 2, -T, () => {
+    frame(m, 'sunrise', 0, 1, 1.1, 1.5, S.brass, 0.25);
+    m.thing('photo', '사진 찍기', 0, 1.2, 0.6, 1.3);
+  });
+  // 밤 풍경이 잘 보이도록 등은 낮고 은은하다.
+  for (const [u, v] of [[-0.28, 0.3], [0.28, 0.3], [-0.28, 0.7], [0.28, 0.7]]) spot(m, u * w, -v * d, '#ffcf9a', 1.5);
+}
+
+/** 아파트의 집. 창 쪽에 거실, 안쪽에 부엌과 침대가 있고, 승강기에서 내리면 바로 현관이다. */
+function flat(r: Room, m: Maker): void {
+  const [a, b] = [bright(r), other(r)];
+  r.shell({ wall: paint('#eae6dc'), floor: woodFloor(['#c19a6b', '#a9825a', '#d0b088'][m.site.seed % 3]), ceiling: paint('#f4f1ea') });
+  r.lights('spot', '#ffe9cc', 0.8);
+  const cloth = skin(['#6a7f78', '#8a6a5a', '#5a6f8a'][m.site.seed % 3], PAT.fabric, 0.9);
+  // 거실: 텔레비전과 마주 보는 소파
+  const z = -1.75;
+  const x = (a.side < 0 ? a.x0 : a.x1) - a.side * 0.42;
+  r.onWall(a, z, () => {
+    m.box(-0.95, 0, 0, 0.95, 0.42, 0.4, S.pale, 'frlt');
+    screen(m, 'tv', 0, 0.55, 0.22, 1.5, 0.75);
+    m.solid(0, 0.2, 0.95, 0.2);
+    m.thing('tv', '텔레비전', 0, 0.9, 0.6, 1.7);
+  });
+  if (a.w > 3) {
+    sofa(m, x - a.side * 2.5, z, -a.turn, 2.2, cloth, S.dark, { y: 0.4, ahead: 0.75 });
+    rug(m, x - a.side * 1.4, z, 2, 2.4, 'quilt');
+    table(m, x - a.side * 1.5, z, 0.6, 1.1, 0.4, S.wood, S.dark);
+    bowl(m, 'tangerines', x - a.side * 1.5, 0.405, z + 0.2, 0.3);
+    cup(m, x - a.side * 1.5, 0.4, z - 0.25, '#e8e0d0', '#a86a2a');
+  }
+  // 안쪽의 침대와 책꽂이
+  if (r.d > 5) {
+    const bx = (a.side < 0 ? a.x0 : a.x1) - a.side * 1.05;
+    m.at(bx, -r.d + 0.85, a.turn, () => {
+      m.box(-0.75, 0, -1, 0.75, 0.3, 1, S.wood, 'fbrl');
+      m.box(-0.72, 0.3, -0.98, 0.72, 0.5, 0.96, S.white, 'fbrlt');
+      m.box(-0.75, 0.42, -0.35, 0.75, 0.56, 1, cloth, 'fbrlt');
+      for (const k of [-0.36, 0.36]) m.box(k - 0.28, 0.5, -0.92, k + 0.28, 0.62, -0.55, S.cream, 'fbrlt');
+      m.box(-0.78, 0, -1.06, 0.78, 0.95, -1, S.wood, 'fbrlt');
+      m.solid(0, 0, 0.78, 1.04);
+      for (const k of [-0.4, 0.4]) m.seat(k, 0.56, 0.78, 0);
+    });
+    frameOn(r, a, -r.d + 0.85, 'photoB');
+  }
+  // 부엌과 식탁
+  const kx = (b.x0 + b.x1) / 2;
+  const kw = Math.min(b.w - 0.25, 2.6);
+  back(r, kx, () => kitchen(m, kw));
+  if (r.d > 4.6 && b.w > 1.7) {
+    table(m, kx, -r.d * 0.45, Math.min(1.4, b.w - 0.4), 0.78, 0.72, S.pale, S.steel);
+    bowl(m, 'sides', kx, 0.725, -r.d * 0.45, 0.4, 0.2);
+    for (const k of [-0.34, 0.34]) {
+      chair(m, kx + k, -r.d * 0.45 + 0.58, Math.PI, S.steel, cloth, { y: 0.72, ahead: 0.38 });
+      chair(m, kx + k, -r.d * 0.45 - 0.58, 0, S.steel, cloth, { y: 0.72, ahead: 0.38 });
+    }
+    pendant(m, kx, -r.d * 0.45, 1.75, S.brass, '#ffdcac', 0.7, 0.16);
+  } else {
+    // 좁은 쪽에는 벽에 붙인 두 사람 상을 놓는다.
+    const tx = (b.side < 0 ? b.x0 : b.x1) - b.side * 0.45;
+    const tz = -r.d * 0.5;
+    table(m, tx, tz, 0.78, 0.7, 0.72, S.pale, S.steel);
+    bowl(m, 'sides', tx, 0.725, tz, 0.36, 0.18);
+    chair(m, tx, tz + 0.58, Math.PI, S.steel, cloth, { y: 0.72, ahead: 0.38 });
+    chair(m, tx, tz - 0.58, 0, S.steel, cloth, { y: 0.72, ahead: 0.38 });
+    frameOn(r, b, tz, 'photoA');
+  }
+  r.onWall(b, -1.1, () => (shelf(m, 1.1, 1.5, 0.3, ['booksA', 'booksB', 'booksA'], S.wood), m.thing('read', '책꽂이 보기', 0, 1.1, 0.45, 1.1)));
+  potted(m, (b.side < 0 ? b.x0 : b.x1) - b.side * 0.35, -0.4, 1.3, S.white);
+  m.site.windows.forEach(([x0, y0, x1, y1]) => curtains(m, (x0 + x1) / 2, y0 - 0.1, 0, x1 - x0, y1 - y0 + 0.2, Math.PI));
+}
+
+const frameOn = (r: Room, zone: Zone, z: number, name: PictureName) => r.onWall(zone, z, () => frame(r.m, name, 0, 1.45, 0.8, 0.53, S.wood));
+
+/** 벽에 붙인 부엌. 원점은 벽면의 가운데이다. */
+function kitchen(m: Maker, w: number): void {
+  m.box(-w / 2, 0, 0, w / 2, 0.86, 0.58, S.white, 'frl');
+  m.box(-w / 2 - 0.02, 0.86, 0, w / 2 + 0.02, 0.9, 0.62, S.stone, 'frltd');
+  m.box(-w / 2, 1.55, 0, w / 2, 2.2, 0.34, S.white, 'frltd');
+  m.quad([-w / 2, 0.9, 0.01], [w / 2, 0.9, 0.01], [w / 2, 1.55, 0.01], [-w / 2, 1.55, 0.01], skin('#dfe8e2', PAT.tile, 0.25));
+  for (let i = 1; i < 4; i++) m.box(-w / 2 + (i * w) / 4 - 0.006, 0.1, 0.58, -w / 2 + (i * w) / 4 + 0.006, 0.8, 0.584, S.steel, 'f');
+  espresso(m, -w / 4, 0.9, 0.3);
+  m.lathe(w / 4, 0.9, 0.32, [[0.13, 0], [0.14, 0.12], [0.1, 0.14], [0.02, 0.17]], 12, skin('#c65b5f', PAT.none, 0.35));
+  m.lamp(0, 1.5, 0.5, '#ffe9c8', 0.35);
+  m.solid(0, 0.3, w / 2, 0.31);
+  m.thing('order', '먹을 것 고르기', 0, 1, 0.8, 1.2);
+}
+
+/** 호텔 객실: 침대 둘과 바다를 보는 자리 */
+function suite(r: Room, m: Maker): void {
+  const [a, b] = [bright(r), other(r)];
+  r.shell({ wall: paint('#e6dcc8'), dado: skin('#8a6244', PAT.wood, 0.5), floor: skin('#5f6f7a', PAT.carpet, 1), ceiling: paint('#f3ede0') });
+  r.lights('spot', '#ffe2b8', 0.75);
+  const cover = skin('#b5503c', PAT.fabric, 0.95);
+  for (const z of [-r.d * 0.5, -r.d * 0.5 - 2]) if (z > -r.d + 0.7) m.at((a.side < 0 ? a.x0 : a.x1) - a.side * 1.05, z, a.turn, () => {
+    m.box(-0.62, 0, -1, 0.62, 0.34, 1, S.dark, 'fbrl');
+    m.box(-0.6, 0.34, -0.98, 0.6, 0.56, 0.98, S.white, 'fbrlt');
+    m.box(-0.62, 0.5, 0.35, 0.62, 0.59, 0.85, cover, 'fbrlt');
+    m.box(-0.34, 0.56, -0.92, 0.34, 0.7, -0.55, S.white, 'fbrlt');
+    m.box(-0.66, 0, -1.06, 0.66, 1.05, -1, S.dark, 'fbrlt');
+    m.solid(0, 0, 0.64, 1.04);
+    m.seat(0, 0.58, 0.8, 0);
+  });
+  // 창가의 자리
+  const x = (a.side < 0 ? a.x0 : a.x1) - a.side * 1.5;
+  roundTable(m, x, -1.1, 0.36, 0.5, S.stone, S.brass);
+  bowl(m, 'tangerines', x, 0.505, -1.1, 0.26);
+  for (const k of [-1, 1]) sofa(m, x + k * 0.95, -1.1, -k * T, 0.85, skin('#4a5f6c', PAT.fabric, 0.9), S.brass, { y: 0.5, ahead: 0.6 });
+  r.onWall(b, -r.d * 0.5, () => {
+    m.box(-1, 0, 0, 1, 0.7, 0.45, S.dark, 'frlt');
+    screen(m, 'tv', 0, 0.85, 0.12, 1.5, 0.75);
+    m.solid(0, 0.22, 1, 0.23);
+    m.thing('tv', '텔레비전', 0, 1.1, 0.7, 1.8);
+  });
+  r.onWall(b, -1.1, () => (m.box(-0.45, 0, 0, 0.45, 0.85, 0.45, S.dark, 'frlt'), espresso(m, -0.15, 0.85, 0.22), cup(m, 0.25, 0.85, 0.25), m.solid(0, 0.22, 0.45, 0.23), m.thing('order', '차와 간식 고르기', 0, 1, 0.6, 1.2)));
+  r.gallery(a, -r.d * 0.5, ['bridge'], S.brass);
+  floorLamp(m, (a.side < 0 ? a.x0 : a.x1) - a.side * 0.3, -0.5);
+  m.site.windows.forEach(([x0, y0, x1, y1]) => curtains(m, (x0 + x1) / 2, y0, 0, x1 - x0, y1 - y0 + 0.12, Math.PI));
+}
+
+/** 아파트의 1층 현관: 우편함과 알림판, 기다리는 의자 */
+function lobby(r: Room, m: Maker): void {
+  r.shell({ wall: paint('#e3ddd0'), back: skin('#8f8577', PAT.granite, 0.35), floor: skin('#cfc8ba', PAT.floorTile, 0.15) });
+  r.lights('panel', '#fff1da', 1);
+  const [a, b] = [bright(r), other(r)];
+  r.onWall(a, -2.6, () => {
+    m.box(-1.2, 0.55, 0, 1.2, 1.75, 0.28, skin('#5b6670', PAT.none, 0.4, 0.4), 'frltd');
+    for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) m.box(-1.14 + i * 0.385, 0.6 + k * 0.28, 0.28, -0.8 + i * 0.385, 0.84 + k * 0.28, 0.292, skin((i + k) % 5 === 0 ? '#d9a441' : '#a9b2b8', PAT.none, 0.35, 0.5), 'f');
+    m.solid(0, 0.14, 1.2, 0.14);
+    m.thing('read', '우편함 열어 보기', 0, 1.2, 0.6, 1.4);
+  });
+  r.onWall(b, -2.4, () => (frame(m, 'notice', 0, 1.25, 1.2, 0.7, S.steel, 0.1), bench(m, 0, 0.02, 0, 1.7, S.wood, S.steel), m.solid(0, 0.24, 0.85, 0.24), [-0.45, 0.45].forEach((k) => m.seat(k, 0.47, 0.24, 0))));
+  r.gallery(b, -4.4, ['sunrise'], S.steel);
+  for (const zone of r.zones) potted(m, zone.side < 0 ? zone.x0 + 0.4 : zone.x1 - 0.4, -0.6, 1.5, S.white);
+  // 새해 인사 금귤나무
+  const px = (a.side < 0 ? a.x0 : a.x1) - a.side * 0.55;
+  potted(m, px, -r.d + 0.6, 1.8, S.brass);
+  for (let i = 0; i < 12; i++) m.lathe(px + m.r(-0.42, 0.42), m.r(0.8, 1.7), -r.d + 0.6 + m.r(-0.42, 0.42), [[0.001, 0], [0.04, 0.035], [0.001, 0.075]], 6, skin('#f08a24', PAT.none, 0.5, 0, 0.1));
+}
+
+/** 전망대 건물의 로비: 표를 나눠 주는 안내대와 큰 해돋이 그림 */
+function atrium(r: Room, m: Maker): void {
+  r.shell({ wall: paint('#dcd6ca'), back: skin('#6b5a48', PAT.wood, 0.5), floor: skin('#bfb8ac', PAT.floorTile, 0.1), ceiling: paint('#ece8de') });
+  r.lights('spot', '#ffe2b8', 0.85);
+  const [a, b] = [bright(r), other(r)];
+  r.onWall(a, -r.d * 0.62, () => {
+    counter(m, 0, 1.15, 1.9, S.dark, S.stone);
+    m.solid(0, 0.75, 0.95, 0.45);
+    bell(m, -0.5, 1, 1);
+    vase(m, 0.6, 1, 0.9, 'flowersA', 0.45, S.brass);
+    m.thing('order', '전망대 간식 고르기', 0.1, 1.05, 1.4, 1.2);
+    m.thing('bell', '안내대 종 울리기', -0.6, 1.05, 1.3, 0.7);
+    frame(m, 'bridge', 0, 1.35, 0.95, 1.25, S.brass, 0.2);
+  });
+  r.onWall(b, -r.d * 0.62, () => (frame(m, 'sunrise', 0, 1, 1.2, 1.6, S.brass, 0.25), m.thing('read', '해돋이 이야기 읽기', 0, 1.4, 0.5, 1.4)));
+  sofa(m, (b.side < 0 ? b.x0 : b.x1) - b.side * 0.45, -1.7, b.turn, 1.8, skin('#4a5f6c', PAT.fabric, 0.9), S.brass);
+  sofa(m, (a.side < 0 ? a.x0 : a.x1) - a.side * 0.45, -1.5, a.turn, 1.5, skin('#b98a5a', PAT.fabric, 0.9), S.brass);
+  for (const zone of r.zones) potted(m, zone.side < 0 ? zone.x0 + 0.4 : zone.x1 - 0.4, -0.45, 1.6, S.brass);
 }
 
 const plans: Record<RoomKind, (r: Room, m: Maker) => void> = {
-  cafe, lounge: cafe, bakery, icecream, mart, pharmacy, stationery, florist, salon, optician, studio, books, office, laundry, classroom, hotel, karaoke, ondol, farmhouse, living, shed,
+  cafe, lounge: cafe, bakery, icecream, mart, pharmacy, stationery, florist, salon, optician, studio, books, office, laundry, classroom, hotel, karaoke, ondol, farmhouse, living, shed, flat, suite, lobby, atrium, sky, cabin, deck: roofDeck,
   diner: (r, m) => eatery(r, m, false),
   seafood: (r, m) => eatery(r, m, true),
 };
@@ -1071,14 +1335,6 @@ export function furnish(site: RoomSite, drawing: boolean): Maker {
   const m = new Maker(site, drawing);
   const room = new Room(m);
   plans[site.kind](room, m);
-  room.switch();
-  return m;
-}
-
-/** 옥상은 높이가 달라서 따로 짓는다. */
-export function furnishRoof(site: RoomSite, drawing: boolean): Maker | null {
-  if (!site.roof) return null;
-  const m = new Maker(site, drawing);
-  roofDeck(m);
+  if (!site.open && site.kind !== 'cabin' && site.kind !== 'sky') room.switch();
   return m;
 }

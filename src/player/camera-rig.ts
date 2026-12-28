@@ -65,6 +65,10 @@ export class CameraRig {
 
   /** 들어와 있는 방. 카메라가 벽과 천장을 뚫고 나가지 않는다. */
   indoors: RoomSite | null = null;
+  /** 망원경을 볼 때 시야를 좁히는 비율 */
+  zoom = 1;
+  private liftY: number | null = null;
+  private narrow = 1;
 
   private readonly position = new Vector3();
   private readonly target = new Vector3();
@@ -150,6 +154,13 @@ export class CameraRig {
       this.follow(dt, subject);
     }
 
+    // 승강기를 타면 화면도 칸과 함께 오르내린다.
+    const lift = this.indoors?.kind === 'cabin' ? this.indoors.y : null;
+    if (lift !== null && this.liftY !== null) {
+      this.position.y += lift - this.liftY;
+      this.target.y += lift - this.liftY;
+    }
+    this.liftY = lift;
     const mode = shot ?? view;
     if (!this.settled) {
       this.slack.set(0, 0, 0);
@@ -180,8 +191,9 @@ export class CameraRig {
       this.shake *= Math.exp(-7 * dt);
     }
     this.camera.lookAt(this.target);
+    this.narrow += (this.zoom - this.narrow) * (1 - Math.exp(-3 * dt));
     this.extraFov += (fov - this.extraFov) * (1 - Math.exp(-(shot ? 3.2 : 2.4) * dt));
-    const wanted = this.baseFov + this.extraFov;
+    const wanted = (this.baseFov + this.extraFov) * this.narrow;
     if (Math.abs(this.camera.fov - wanted) > 0.02) {
       this.camera.fov = wanted;
       this.camera.updateProjectionMatrix();

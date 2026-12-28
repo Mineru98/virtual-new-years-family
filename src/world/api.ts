@@ -9,15 +9,28 @@ export type Surface = 'sand' | 'wet' | 'grass' | 'road' | 'rock' | 'snow' | 'woo
 
 /** 원기둥이나 돌린 상자 모양의 장애물. y는 보지 않는다. */
 export type Collider =
-  | { type: 'circle'; x: number; z: number; r: number; for?: Blocks }
+  | ({ type: 'circle'; x: number; z: number; r: number } & Reach)
   /** half는 가로와 세로의 절반, angle은 y축으로 돌린 각도이다. */
-  | { type: 'box'; x: number; z: number; half: [number, number]; angle: number; for?: Blocks };
+  | ({ type: 'box'; x: number; z: number; half: [number, number]; angle: number } & Reach);
+
+interface Reach {
+  for?: Blocks;
+  /** 그 층에 있는 사람만 막는다. 적지 않거나 0이면 땅에 있다. */
+  floor?: number;
+  /** 열린 문처럼 잠시 막지 않는다. */
+  ajar?: boolean;
+}
 
 /** 몸만 막거나 카메라만 막는 장애물. 적지 않으면 둘 다 막는다. 들어갈 수 있는 건물은 벽이 몸을, 건물 전체가 카메라를 막는다. */
 type Blocks = 'body' | 'camera';
 
 export interface Terrain {
-  heightAt(x: number, z: number): number;
+  /** 내가 서 있는 층의 번호(indoors/site.ts의 floorOf). 땅이면 0이다. */
+  floor: number;
+  /** 위층 바닥의 높이를 찾는다. 월드가 채워 넣는다. */
+  storey: (floor: number, x: number, z: number) => number | null;
+  /** floor를 적지 않으면 내가 있는 층으로 본다. */
+  heightAt(x: number, z: number, floor?: number): number;
   /** 땅의 법선을 target에 넣어 돌려준다. */
   normalAt(x: number, z: number, target: Vector3): Vector3;
   surfaceAt(x: number, z: number): Surface;

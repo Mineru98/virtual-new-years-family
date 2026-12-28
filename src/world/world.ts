@@ -152,7 +152,8 @@ export class World implements WorldApi {
     this.plots = city?.plots ?? [];
     this.lanes = city?.lanes ?? [];
     this.rooms = new RoomMap([...(city?.rooms ?? []), ...village.rooms]);
-    addFloors(terrain, this.rooms.sites);
+    addFloors(terrain, this.rooms.sites.filter((site) => !site.aloft));
+    terrain.storey = (floor, x, z) => this.rooms.storey(floor, x, z);
     this.group.traverse((node) => {
       if (NIGHT_ONLY.has(node.name)) this.nightly.push(node);
     });
@@ -165,6 +166,7 @@ export class World implements WorldApi {
     this.group.add(outside);
     this.keeper = new RoomKeeper({
       rooms: this.rooms,
+      floor: () => terrain.floor,
       parent: this.group,
       outside,
       tier: quality.tier,
@@ -192,7 +194,7 @@ export class World implements WorldApi {
       picture('textures/pine-far.webp', { mipmaps: true, srgb: true }),
       picture('textures/pine-far-normal.webp', { mipmaps: true }),
       assets.optional(`${mapFolder}/village.json`, () => assets.json<VillageData>(`${mapFolder}/village.json`)),
-      landing.then((ground) => assets.optional(`${mapFolder}/city.json`, () => createCity({ assets, land: ground, quality, pointScale: () => engine.pointScale }))),
+      landing.then((ground) => assets.optional(`${mapFolder}/city.json`, () => createCity({ assets, land: ground, quality, renderer, pointScale: () => engine.pointScale }))),
       models.load(['nature', 'far', 'car-low', 'bus-low', 'bicycle', 'bicycle-low', 'motorbike', 'motorbike-low', ...(tier === 0 ? [] : ['car', 'bus']), 'boat', ...LOCAL[currentMap()], ...HEROES.map((hero) => hero.model), ...PROPS]),
     ]);
     groundUniforms.uGroundColor.value = textures.color;
@@ -515,18 +517,21 @@ function clearPlants(land: Land, rooms: readonly RoomSite[]): void {
   const outdoors = ([x, z]: readonly number[]) => !map.near(x, z).some((room) => contains(room, x, z, 0.6));
   land.data.shrubs = land.data.shrubs.filter(outdoors);
   land.data.rocks = land.data.rocks.filter(outdoors);
+  // 가지가 방 안으로 들어오는 나무도 치운다.
+  land.data.pines = land.data.pines.filter(([x, z]) => {
+    const clear = !map.near(x, z).some((room) => !room.lift && contains(room, x, z, 2.2));
+    if (!clear) land.clear(x, z);
+    return clear;
+  });
 }
 
-/** 방과 옥상의 바닥 */
+/** 땅에 닿은 방의 바닥 */
 function addFloors(land: Land, rooms: readonly RoomSite[]): void {
   digUnder(land.heights, WORLD_HALF * 2, WORLD_HALF, rooms.filter((room) => !room.glass));
   for (const room of rooms) {
     // 가게는 문턱까지 바닥이 이어진다.
     const front = room.glass ? 0.44 : 0;
     land.addPlatform({ ...outward(room, 0, (front - room.d) / 2), half: [room.w / 2, (front + room.d) / 2], angle: room.angle, y: room.y, surface: 'wood' });
-    if (!room.roof) continue;
-    const [x0, z0, x1, z1] = room.roof.area;
-    land.addPlatform({ ...outward(room, (x0 + x1) / 2, (z0 + z1) / 2), half: [(x1 - x0) / 2, (z1 - z0) / 2], angle: room.angle, y: room.roof.y, surface: 'wood' });
   }
 }
 

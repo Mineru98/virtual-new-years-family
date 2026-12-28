@@ -44,7 +44,7 @@ export class Windows {
     const { me } = sync;
     const { x, z } = walker.motion.position;
     return [
-      { id: sync.id, name: me.name, figure: me.figure, tint: me.tint, away: false, where: whereabouts(walker.place, 0, x, z, roomName(this.parts.world.rooms, x, z)), go: null },
+      { id: sync.id, name: me.name, figure: me.figure, tint: me.tint, away: false, where: whereabouts(walker.place, 0, x, z, roomName(this.parts.world.rooms, x, z, this.parts.world.terrain.floor)), go: null },
       ...sync.peers.map(({ id, profile }) => {
         const { name, figure, tint, away } = profile;
         const member = crew.member(id);

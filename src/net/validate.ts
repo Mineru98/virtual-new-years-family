@@ -16,7 +16,7 @@ export const POUCHES = 12;
 export const COUNTS_KEPT = 16;
 
 /** 자리의 번호는 이보다 작다(src/game/seats.ts). */
-const SEATS = 10000;
+const SEATS = 40000;
 export const ROOMS_KEPT = 48;
 /** 2100년. 엉터리 시각이 적힌 편지가 늘 가장 새것이 되어 다른 편지를 밀어내지 않게 한다. */
 const LATEST_TIME = 4.1e12;
@@ -103,9 +103,9 @@ export const isShared = (value: unknown): value is Shared =>
 export const isClock = (value: unknown): value is ClockData => isTuple(value, 3) && isCount(value[0]) && isCount(value[1], 1) && value[2] >= -2 && value[2] <= 2;
 
 /** 자세와 차의 상태. 첫 번째 값은 시각이고 나머지는 숫자이다. */
-const isRow = (value: unknown): value is number[] => Array.isArray(value) && value.length === 10 && isTime(value[0]) && value.slice(1).every((item) => isNumber(item, 1e4));
-const isPose = (value: unknown): boolean => isRow(value) && isCount(value[4], 200) && isCount(value[5], 50) && isCount(value[6], SEATS) && isCount(value[7], FAMILY_LIMIT);
-const isCar = (value: unknown): boolean => isRow(value) && isCount(value[8], 255) && isCount(value[9], VEHICLES + BIKES - 1);
+const isRow = (value: unknown, length: number): value is number[] => Array.isArray(value) && value.length === length && isTime(value[0]) && value.slice(1).every((item) => isNumber(item, 1e5));
+const isPose = (value: unknown): boolean => isRow(value, 11) && isCount(value[4], 200) && isCount(value[5], 50) && isCount(value[6], SEATS) && isCount(value[7], FAMILY_LIMIT) && isCount(value[10], 9999);
+const isCar = (value: unknown): boolean => isRow(value, 10) && isCount(value[8], 255) && isCount(value[9], VEHICLES + BIKES - 1);
 
 const isEvent = (value: unknown): value is GameEvent => {
   if (!isObject(value)) return false;

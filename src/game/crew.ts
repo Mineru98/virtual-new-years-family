@@ -103,7 +103,7 @@ export class Crew {
     let least = range;
     for (const member of this.family) {
       const away = flatDistance(at, member.player.position);
-      if (away > least || member === accept || (typeof accept === 'function' && !accept(member))) continue;
+      if (away > least || Math.abs(member.player.position.y - at.y) > 3 || member === accept || (typeof accept === 'function' && !accept(member))) continue;
       least = away;
       best = member;
     }

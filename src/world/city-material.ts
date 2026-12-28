@@ -1,4 +1,5 @@
 import { Color, FrontSide, ShaderMaterial, Vector2, type DataArrayTexture, type Texture } from 'three';
+import { PORTRAIT } from './indoors/portraits';
 import { airChunk, light, litChunk, outputChunk, panoChunk } from './light';
 
 export interface CityTextures {
@@ -6,7 +7,7 @@ export interface CityTextures {
   color: DataArrayTexture;
   /** [법선 x, y, 그늘, 건물 색을 입히는 정도]. 유리에서는 [가운데에서 떨어진 정도, 높이, 그늘, 불이 켜지는 창] */
   relief: DataArrayTexture;
-  /** 가게의 실내. 위쪽 절반은 안쪽 벽, 아래쪽 절반은 앞쪽 물건 */
+  /** 가게의 실내(indoors/portraits.ts) */
   room: Texture;
   /** 간판 글자의 거리장 */
   glyph: Texture;
@@ -40,6 +41,8 @@ const fragmentShader = /* glsl */ `
 precision highp sampler2DArray;
 uniform sampler2DArray uWallColor, uWallRelief;
 uniform sampler2D uGlyph, uRoom, uNoise;
+/** 실내 그림의 1 m에 들어 있는 화소의 수 */
+uniform float uRoomGrain;
 uniform vec2 uCell[LAYERS];
 uniform vec3 uBoard[16];
 uniform float uTime, uNight, uSunAngle, uShow, uGala;
@@ -83,14 +86,13 @@ float insideRoom(vec2 p, vec2 size, vec3 dir, float seed) {
   return 0.62 + 0.16 * q.y / size.y - 0.34 * dark - 0.2 * frame;
 }
 
-/** 가게의 실내 그림을 안쪽 벽과 앞쪽 물건으로 나누어 읽는다. */
-vec4 roomPicture(float id, vec2 at, float row, float lod) {
-  // 가게가 그림보다 넓으면 거울처럼 이어 붙인다.
-  float u = abs(fract(at.x / 12.0) * 2.0 - 1.0);
-  vec2 cell = vec2(mod(id, 4.0), floor(id / 4.0) + row);
-  vec2 inside = clamp(vec2(u, 1.0 - at.y / 3.0), vec2(0.006), vec2(0.994));
-  return textureLod(uRoom, (cell + inside) / 4.0, lod);
+/** 가게의 실내 그림(indoors/portraits.ts)을 읽는다. at는 칸 안의 자리(0..1)이다. */
+vec4 roomPicture(float id, vec2 at, float layer, float lod) {
+  vec2 cell = vec2(mod(id, ROOM_COLUMNS), floor(id / ROOM_COLUMNS) + layer * ROOM_ROWS);
+  return textureLod(uRoom, (cell + clamp(at, vec2(0.006, 0.02), vec2(0.994, 0.98))) / vec2(ROOM_COLUMNS, ROOM_ROWS * ROOM_LAYERS), lod);
 }
+/** 두 면이 나누어 쓰는 칸. 이웃한 면의 색이 섞이지 않게 가운데를 조금 비운다. */
+vec2 halfOf(float side, float u, float v) { return vec2(0.5 * side + 0.5 * clamp(u, 0.02, 0.98), v); }
 
 void main() {
   int kind = int(vInfo.x + 0.5);
@@ -150,13 +152,13 @@ void main() {
           // 카페의 위층은 아래층과 같은 실내가 이어진다.
           if (detail > 0.0) {
             vec2 at = fract(vUv) * size - vec2(0.0, 0.3) + dir.xy * (3.4 / max(-dir.z, 0.06));
-            float lod = log2(max(max(px.x * size.x, px.y * size.y) * 43.0, 0.02)) + 0.8;
+            float lod = log2(max(max(px.x * size.x, px.y * size.y) * uRoomGrain, 0.02)) + 0.8;
             vec2 spot = vec2(at.x * 0.7, (2.95 + 0.3 - fract(vUv.y) * size.y) / max(dir.y, 0.02) * -dir.z);
             spot = (fract(spot / 1.3) - 0.5) * 1.3;
-            vec3 back = at.y > 2.95 ? vec3(0.78, 0.6, 0.42) + 1.6 * exp(-dot(spot, spot) * 22.0) : at.y < 0.0 ? vec3(0.3, 0.2, 0.13) : roomPicture(h > 0.5 ? 0.0 : 5.0, vec2(at.x + h2 * 6.0, at.y), 0.0, lod).rgb;
+            vec3 back = at.y > 2.95 ? vec3(0.78, 0.6, 0.42) + 1.6 * exp(-dot(spot, spot) * 22.0) : at.y < 0.0 ? vec3(0.3, 0.2, 0.13) : roomPicture(floor(h * 2.99), vec2(abs(mod(at.x / 8.0 + h2, 2.0) - 1.0), at.y / ROOM_HEIGHT), 0.0, lod).rgb;
             vec2 m = fract(vUv) * size - vec2(0.0, 0.3) + dir.xy * (1.2 / max(-dir.z, 0.06));
             if (m.y > 0.0 && m.y < 3.0) {
-              vec4 thing = roomPicture(h > 0.5 ? 0.0 : 4.0, vec2(m.x + h2 * 11.0, m.y), 2.0, lod);
+              vec4 thing = roomPicture(floor(h * 2.99), vec2(abs(mod(m.x / 8.0 + h2, 2.0) - 1.0), m.y / ROOM_HEIGHT), 1.0, lod);
               back = mix(back, thing.rgb * 0.8, smoothstep(0.35, 0.65, thing.a));
             }
             scene = back * 1.25;
@@ -204,41 +206,35 @@ void main() {
     float open_ = vTint.a;
     vec3 ray = vec3(dir.xy, max(-dir.z, 0.06));
     // 유리에서의 화소 크기로 그림의 흐린 정도를 정한다.
-    float grain = log2(max(max(px.x, px.y) * 43.0, 0.02));
-    float shift = info.y * 0.37;
-    float back = 4.4 / ray.z;
-    vec2 q = vUv + ray.xy * back;
-    vec3 wash = roomPicture(info.x, vec2(3.0, 1.4), 0.0, 6.0).rgb;
-    if (q.y > 2.95) {
-      float t = (2.95 - y) / max(ray.y, 1e-3);
-      vec2 c = vec2(x + ray.x * t, ray.z * t);
-      vec2 spot = (fract(c / vec2(1.5, 1.4)) - 0.5) * vec2(1.5, 1.4);
-      inside = wash * (0.55 + 3.2 * exp(-dot(spot, spot) * 26.0));
-    } else if (q.y < 0.0) {
-      float t = y / max(-ray.y, 1e-3);
-      inside = wash * vec3(0.5, 0.42, 0.36) * (0.5 + 0.3 * step(0.5, fract((x + ray.x * t) * 0.8)));
-    } else if (q.x < 0.0 || q.x > width) {
-      // 옆벽에는 안쪽 벽의 그림이 이어진다.
-      float t = (q.x < 0.0 ? x : width - x) / max(abs(ray.x), 1e-3);
-      float along = q.x < 0.0 ? 4.4 - ray.z * t : width + 4.4 - ray.z * t;
-      inside = roomPicture(info.x, vec2((q.x < 0.0 ? -along : along) + shift, y + ray.y * t), 0.0, grain + 1.0).rgb * 0.72;
+    float grain = log2(max(max(px.x * 8.0 / width, px.y) * uRoomGrain, 0.02));
+    float deep = info.x > 20.5 ? 5.7 : 8.2;
+    // 방을 상자로 보고, 시선이 가장 먼저 닿는 면의 그림을 읽는다.
+    float tz = deep / ray.z, tx = (ray.x > 0.0 ? width - x : x) / max(abs(ray.x), 1e-3), ty = (ray.y > 0.0 ? ROOM_HEIGHT - y : y) / max(abs(ray.y), 1e-3);
+    vec3 wash = roomPicture(info.x, vec2(0.5, 0.5), 0.0, 6.0).rgb;
+    if (tz <= tx && tz <= ty) {
+      vec2 q = vUv + ray.xy * tz;
+      inside = roomPicture(info.x, vec2(q.x / width, q.y / ROOM_HEIGHT), 0.0, grain + 0.4).rgb;
+    } else if (tx <= ty) {
+      float along = ray.z * tx / deep;
+      inside = roomPicture(info.x, halfOf(step(0.0, ray.x), ray.x > 0.0 ? 1.0 - along : along, (y + ray.y * tx) / ROOM_HEIGHT), 2.0, grain + 1.0).rgb;
     } else {
-      inside = roomPicture(info.x, vec2(q.x + shift, q.y), 0.0, grain + 0.6).rgb;
+      float along = ray.z * ty / deep;
+      inside = roomPicture(info.x, halfOf(step(ray.y, 0.0), (x + ray.x * ty) / width, ray.y > 0.0 ? 1.0 - along : along), 3.0, grain + 1.0).rgb;
     }
-    vec2 m = vUv + ray.xy * (1.5 / ray.z);
+    vec2 m = vUv + ray.xy * (1.4 / ray.z);
     if (m.x > 0.0 && m.x < width && m.y > 0.0 && m.y < 3.0) {
-      vec4 thing = roomPicture(info.x, vec2(m.x + shift, m.y), 2.0, grain);
-      inside = mix(inside, thing.rgb * (0.62 + 0.3 * m.y), smoothstep(0.35, 0.65, thing.a));
+      vec4 thing = roomPicture(info.x, vec2(m.x / width, m.y / ROOM_HEIGHT), 1.0, grain);
+      inside = mix(inside, thing.rgb / max(thing.a, 0.05), smoothstep(0.35, 0.65, thing.a));
     }
-    float lampOn = mix(0.42, 1.0, uNight) * open_ * calm;
-    inside = inside * inside * 0.35 + inside * 0.75;
+    // 그림은 방의 불빛을 그대로 담고 있다.
+    float lampOn = mix(0.72, 1.0, uNight) * open_;
     vec3 lit = ambient(N) * ao + uSun * seen * max(dot(N, uSunDir), 0.0) + lampLight(P, N, 0.15) + street;
     vec3 pane = inside * lit * 0.12;
     float nv = max(dot(N, V), 0.0), F = 0.08 + 0.92 * pow(1.0 - nv, 5.0);
     pane = pane * (1.0 - F) + mirroredCity(reflect(-V, N), 0.1) * F;
     pane += uSun * seen * min(specular(N, V, uSunDir, 0.1), 20.0) * F;
     color = mix(pane, vTint.rgb * (lit + wash * lampOn * 0.16), frame);
-    shine = inside * lampOn * 1.15 * (1.0 - F) * (1.0 - frame);
+    shine = inside * lampOn * (1.0 - F) * (1.0 - frame);
   } else if (kind == 2) {
     // 간판
     float s = texture2D(uGlyph, vUv).r;
@@ -312,7 +308,7 @@ export function cityMaterial({ color, relief, room, glyph }: CityTextures, cells
   return new ShaderMaterial({
     name: ground ? 'city-floor' : 'city',
     side: FrontSide,
-    defines: { LAYERS: cells.length, LOFT: `${loft}.0`, ...(interior ? { INTERIOR: '' } : {}) },
+    defines: { LAYERS: cells.length, ROOM_COLUMNS: `${PORTRAIT.columns}.0`, ROOM_ROWS: `${PORTRAIT.rows}.0`, ROOM_LAYERS: `${PORTRAIT.layers}.0`, ROOM_HEIGHT: PORTRAIT.height.toFixed(2), LOFT: `${loft}.0`, ...(interior ? { INTERIOR: '' } : {}) },
     polygonOffset: ground,
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -6,
@@ -321,6 +317,7 @@ export function cityMaterial({ color, relief, room, glyph }: CityTextures, cells
       uWallColor: { value: color },
       uWallRelief: { value: relief },
       uRoom: { value: room },
+      uRoomGrain: { value: ((room as { image?: { width: number } }).image?.width ?? 1024) / PORTRAIT.columns / PORTRAIT.width },
       uGlyph: { value: glyph },
       uCell: { value: cells.map(([w, h]) => new Vector2(w, h)) },
       uBoard: { value: BOARDS.map((hex) => new Color(hex)) },

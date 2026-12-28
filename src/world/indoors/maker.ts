@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 import type { Collider } from '../api';
 import { cellOf, type PictureName } from './pictures';
-import { outward, SEATS_PER_ROOM, type RoomSite } from './site';
+import { floorOf, outward, SEATS_PER_ROOM, type RoomSite } from './site';
 
 /** kit의 무늬 번호(materials.ts)와, 실내에만 있는 무늬 */
 export const PAT = { none: 0, plaster: 1, wood: 2, brick: 3, metal: 5, stone: 6, fabric: 7, rope: 9, concrete: 10, paint: 12, granite: 15, picture: 20, floorWood: 21, floorTile: 22, floorStone: 23, floorHanji: 24, carpet: 25, tile: 26, screen: 27, water: 28, party: 29, fire: 30 } as const;
@@ -28,7 +28,7 @@ export interface SeatPlan {
   floor?: boolean;
 }
 
-export type ThingKind = 'order' | 'serve' | 'light' | 'tv' | 'karaoke' | 'claw' | 'bell' | 'lift' | 'read' | 'studio' | 'warm' | 'feed' | 'wash' | 'mirror' | 'arcade' | 'radio' | 'leave';
+export type ThingKind = 'order' | 'serve' | 'light' | 'tv' | 'karaoke' | 'claw' | 'bell' | 'lift' | 'read' | 'studio' | 'warm' | 'feed' | 'wash' | 'mirror' | 'arcade' | 'radio' | 'leave' | 'floors' | 'photo' | 'scope';
 
 /** 방 안에서 할 수 있는 일 */
 export interface ThingPlan {
@@ -49,7 +49,7 @@ export interface LampPlan {
 }
 
 /** 문, 물고기처럼 셰이더가 움직이는 부분. 번호는 material.ts와 같아야 한다. */
-export const MOVE = { none: 0, door: 1, swim: 2, spin: 3 } as const;
+export const MOVE = { none: 0, door: 1, swim: 2, spin: 3, left: 4, right: 5, rise: 6 } as const;
 
 const FLOOR_MAP = 64;
 /** 구워 넣는 등불의 밝기의 가장 큰 값 */
@@ -142,13 +142,13 @@ export class Maker {
 
   solid(x: number, z: number, hx: number, hz: number): void {
     const p = this.place([x, 0, z]);
-    this.solids.push({ type: 'box', ...outward(this.site, p[0], p[2]), half: [hx, hz], angle: this.site.angle + this.angle, for: 'body' });
+    this.solids.push({ type: 'box', ...outward(this.site, p[0], p[2]), half: [hx, hz], angle: this.site.angle + this.angle, for: 'body', floor: floorOf(this.site) });
     this.shade(x, z, hx, hz);
   }
 
   round(x: number, z: number, r: number): void {
     const p = this.place([x, 0, z]);
-    this.solids.push({ type: 'circle', ...outward(this.site, p[0], p[2]), r, for: 'body' });
+    this.solids.push({ type: 'circle', ...outward(this.site, p[0], p[2]), r, for: 'body', floor: floorOf(this.site) });
     this.shade(x, z, r * 0.8, r * 0.8);
   }
 

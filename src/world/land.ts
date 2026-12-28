@@ -107,7 +107,12 @@ export class Land implements Terrain {
     return u + v < 1 ? h[i] + (h[i + 1] - h[i]) * u + (h[i + N] - h[i]) * v : h[i + N + 1] + (h[i + N] - h[i + N + 1]) * (1 - u) + (h[i + 1] - h[i + N + 1]) * (1 - v);
   }
 
-  heightAt(x: number, z: number): number {
+  floor = 0;
+  storey: Terrain['storey'] = () => null;
+
+  heightAt(x: number, z: number, floor = this.floor): number {
+    const above = floor ? this.storey(floor, x, z) : null;
+    if (above !== null) return above;
     const platform = this.platformAt(x, z);
     const ground = this.groundAt(x, z);
     const road = this.roadSurface(x, z);
@@ -115,11 +120,13 @@ export class Land implements Terrain {
   }
 
   normalAt(x: number, z: number, target: Vector3): Vector3 {
+    if (this.floor) return target.set(0, 1, 0);
     const e = 0.7;
     return target.set(this.heightAt(x - e, z) - this.heightAt(x + e, z), 2 * e, this.heightAt(x, z - e) - this.heightAt(x, z + e)).normalize();
   }
 
   surfaceAt(x: number, z: number): Surface {
+    if (this.floor && this.storey(this.floor, x, z) !== null) return 'wood';
     const ground = this.groundAt(x, z);
     const platform = this.platformAt(x, z);
     if (platform && platform.y >= ground) return platform.surface;
@@ -167,10 +174,11 @@ export class Land implements Terrain {
       const z1 = cell(position.z + radius + 3);
       for (let cz = z0; cz <= z1; cz++) {
         for (let cx = x0; cx <= x1; cx++) {
-          for (const collider of this.grid[cz * CELLS + cx] ?? []) hit = pushOut(collider, position, radius) || hit;
+          for (const collider of this.grid[cz * CELLS + cx] ?? []) if ((collider.floor ?? 0) === this.floor) hit = pushOut(collider, position, radius) || hit;
         }
       }
     }
+    if (this.floor) return hit;
     hit = this.keepOnDeck(position, radius) || hit;
     // 깊은 물이면 얕아지는 쪽으로 민다.
     for (let i = 0; i < 6 && this.heightAt(position.x, position.z) < WADE; i++) {
@@ -209,6 +217,15 @@ export class Land implements Terrain {
     }
   }
 
+  /** (x, z)에 선 나무나 돌의 장애물을 치운다. */
+  clear(x: number, z: number): void {
+    const key = cell(z) * CELLS + cell(x);
+    for (const at of [key - CELLS - 1, key - CELLS, key - CELLS + 1, key - 1, key, key + 1, key + CELLS - 1, key + CELLS, key + CELLS + 1]) {
+      const list = this.grid[at];
+      if (list) this.grid[at] = list.filter((c) => c.type !== 'circle' || Math.hypot(c.x - x, c.z - z) > 0.1);
+    }
+  }
+
   addPlatform(platform: Platform): void {
     const reach = Math.hypot(...platform.half);
     for (let cz = cell(platform.z - reach); cz <= cell(platform.z + reach); cz++) {
@@ -230,8 +247,9 @@ export class Land implements Terrain {
 
   /** 카메라가 큰 장애물 안으로 들어가는지 본다. 가는 나무나 기둥은 무시한다. */
   private blocked(x: number, y: number, z: number, radius: number): boolean {
+    if (this.floor) return false;
     for (const c of this.grid[cell(z) * CELLS + cell(x)] ?? []) {
-      if (c.for === 'body') continue;
+      if (c.for === 'body' || c.floor) continue;
       if (c.type === 'circle') {
         if (c.r > 0.9 && Math.hypot(x - c.x, z - c.z) < c.r + radius && y < this.groundAt(c.x, c.z) + c.r * 1.6) return true;
         continue;
@@ -321,7 +339,7 @@ const cell = (v: number): number => Math.max(0, Math.min(CELLS - 1, Math.floor((
 const cellOf = (x: number, z: number): number => cell(z) * CELLS + cell(x);
 
 function pushOut(c: Collider, position: Vector3, radius: number): boolean {
-  if (c.for === 'camera') return false;
+  if (c.for === 'camera' || c.ajar) return false;
   const dx = position.x - c.x;
   const dz = position.z - c.z;
   if (c.type === 'circle') {

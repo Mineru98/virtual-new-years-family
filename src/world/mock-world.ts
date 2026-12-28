@@ -21,7 +21,7 @@ import { currentMap } from './map-choice';
 import { bikeSpecs, vehicles, type VehicleSpec } from '../player/vehicles';
 import type { BikeSpot } from './maps/types';
 import type { RoomSwitches } from './indoors/keeper';
-import { outward, RoomMap, wallsOf, type RoomKind, type RoomSite } from './indoors/site';
+import { RoomMap, wallsOf, type RoomKind, type RoomSite } from './indoors/site';
 import type { BikeModel, Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
 
 /**
@@ -86,7 +86,12 @@ export class MockTerrain implements Terrain {
 
   constructor(private readonly colliders: Collider[] = []) {}
 
-  heightAt(x: number, z: number): number {
+  floor = 0;
+  storey: Terrain['storey'] = () => null;
+
+  heightAt(x: number, z: number, floor = this.floor): number {
+    const above = floor ? this.storey(floor, x, z) : null;
+    if (above !== null) return above;
     let height = groundAt(x, z);
     for (const platform of this.platforms) {
       const [u, v] = inBox(platform, x, z);
@@ -111,7 +116,7 @@ export class MockTerrain implements Terrain {
   resolve(position: Vector3, radius: number): boolean {
     let hit = false;
     for (const collider of this.colliders) {
-      if (collider.for === 'camera') continue;
+      if (collider.for === 'camera' || collider.ajar || (collider.floor ?? 0) !== this.floor) continue;
       if (collider.type === 'box') {
         hit = this.leaveBox(collider, position, radius) || hit;
         continue;
@@ -255,11 +260,10 @@ export class MockWorld implements WorldApi {
     this.headings = Object.fromEntries(names.map((name) => [name, spots[name].heading])) as Record<SpotName, number>;
     this.pouches = pouchSpots.map(({ x, z }) => place(x, z));
     for (const room of this.rooms.sites) {
-      for (const wall of wallsOf(room)) this.terrain.add(wall);
-      if (!room.roof) continue;
-      const [x0, z0, x1, z1] = room.roof.area;
-      this.terrain.addPlatform({ ...outward(room, (x0 + x1) / 2, (z0 + z1) / 2), half: [(x1 - x0) / 2, (z1 - z0) / 2], angle: room.angle, y: room.roof.y, surface: 'wood' });
+      // 위층의 벽은 들어갈 때 놓는다.
+      if (!room.aloft) for (const wall of wallsOf(room)) this.terrain.add(wall);
     }
+    this.terrain.storey = (floor, x, z) => this.rooms.storey(floor, x, z);
 
     const edge = currentMap() === 'gwangalli' ? 60 : 150;
     const land = new Mesh(new PlaneGeometry(WORLD_HALF + edge, WORLD_HALF * 2).rotateX(-Math.PI / 2), paint('#b9a37f'));

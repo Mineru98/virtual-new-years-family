@@ -1,4 +1,4 @@
-import { DataArrayTexture, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, RedFormat, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector3, type Material } from 'three';
+import { DataArrayTexture, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, NoColorSpace, RedFormat, RepeatWrapping, RGBAFormat, SRGBColorSpace, UnsignedByteType, Vector3, type Material, type WebGLRenderer } from 'three';
 import type { Assets, Pixels } from '../core/assets';
 import { REFLECT_LAYER } from '../core/engine';
 import type { Quality } from '../core/quality';
@@ -12,11 +12,13 @@ import { Parts } from './city-parts';
 import { Skyline } from './city-skyline';
 import { Street } from './city-street';
 import type { Lamp } from './lamps';
+import { buildingRooms, lobbyWalls, seedOf } from './indoors/buildings';
 import { digUnder, shopKey, shopRooms, shopWalls } from './indoors/rooms';
+import { takePortraits } from './indoors/portraits';
 import type { RoomSite } from './indoors/site';
 import type { Land } from './land';
 import { mapFolder, WORLD_HALF } from './layout';
-import { dataTexture, release } from './textures';
+import { release } from './textures';
 
 export interface City {
   readonly plots: CityData['footprints'];
@@ -38,6 +40,7 @@ export interface CityOptions {
   assets: Assets;
   land: Land;
   quality: Quality;
+  renderer: WebGLRenderer;
   /** 거리 1에서 높이 1인 물체의 화소 수(engine.pointScale) */
   pointScale: () => number;
 }
@@ -47,13 +50,17 @@ const REACH = [[50, 26], [76, 40], [105, 60]] as const;
 const TILE = 256;
 
 /** 광안리의 도시. 배치(city.json)를 읽어 건물과 거리를 짓고, 구역별로 합친다. */
-export async function createCity({ assets, land, quality, pointScale }: CityOptions): Promise<City> {
-  const [data, textures] = await Promise.all([assets.json<CityData>(`${mapFolder}/city.json`), loadTextures(assets, quality)]);
+export async function createCity({ assets, land, quality, renderer, pointScale }: CityOptions): Promise<City> {
+  const [data, textures] = await Promise.all([assets.json<CityData>(`${mapFolder}/city.json`), loadTextures(assets, quality, renderer)]);
   const { footprints } = data;
   const parts = new Parts(data);
   const mason = new Mason(parts);
   const skyline = new Skyline(land, data);
-  const rooms = shopRooms(data, (i) => skyline.groundOf(i), (x, z) => land.groundAt(x, z));
+  const groundOf = (i: number) => skyline.groundOf(i);
+  const groundAt = (x: number, z: number) => land.groundAt(x, z);
+  const rooms = shopRooms(data, groundOf, groundAt);
+  const lobbies = new Map(data.front.flatMap(({ i, style }) => (style === 'hotel' && rooms.has(shopKey(i, 0)) ? [[i, rooms.get(shopKey(i, 0))!] as const] : [])));
+  const buildings = buildingRooms(data, groundOf, groundAt, data.front.reduce((sum, { shops }) => sum + shops.length, 0) + data.mid.reduce((sum, [, , , shops]) => sum + shops.length, 0), lobbies);
   const interior = quality.tier > 0;
   const cells = data.layers.map(([, w, h]) => [w, h] as const);
   const material = cityMaterial(textures, cells, { interior, loft: parts.layer('loft') });
@@ -74,13 +81,15 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
     return `${wedge(x, z, back ? 8 : 13)}/${back ? 1 : 0}`;
   };
   const nearAt = (x: number, z: number) => shell(nears, nearKey(x, z));
+  /** 집과 아파트의 문은 작은 구역으로 나누어 가까이에서만 그린다. */
+  const doorsAt = (i: number) => shell(nears, `doors/${Math.floor(footprints[i][0] / 110)},${Math.floor(footprints[i][1] / 110)}/1`);
 
   const site = (i: number, base: Shell, near: Shell, shops: readonly string[] = []): Site => {
     const [x, z, hx, hz, a, height] = footprints[i];
     const y = skyline.groundOf(i);
     base.shade = near.shade = skyline.shadeOf(i);
     base.ground = near.ground = y;
-    return { frame: new Frame(x, y, z, a), hx, hz, height, foot: Math.max(0.3, y - skyline.footOf(i) + 0.4), seed: i * 13 + 5, base, near, rooms: shops.map((_, k) => rooms.get(shopKey(i, k))) };
+    return { frame: new Frame(x, y, z, a), hx, hz, height, foot: Math.max(0.3, y - skyline.footOf(i) + 0.4), seed: seedOf(i), base, near, rooms: shops.map((_, k) => rooms.get(shopKey(i, k))), openings: buildings.openings.get(i) };
   };
 
   for (const front of data.front) {
@@ -94,15 +103,15 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   const district = (z: number) => `town/${z < -150 ? 'north' : z > 150 ? 'south' : 'hill'}`;
   for (const [i, slab, floors, number] of data.blocks) {
     const base = shell(bases, district(footprints[i][1]));
-    mason.block(site(i, base, base), slab === 1, floors, number);
+    mason.block(site(i, base, doorsAt(i)), slab === 1, floors, number);
   }
   for (const [i, floors, low] of data.houses) {
     const base = shell(bases, `homes/${district(footprints[i][1])}`);
-    mason.house(site(i, base, base), floors, low === 1);
+    mason.house(site(i, base, doorsAt(i)), floors, low === 1);
   }
   for (const [i, taper, twist, cut] of data.towers) {
     const base = shell(bases, 'marine');
-    mason.sail(site(i, base, base), taper, twist, cut);
+    mason.sail(site(i, base, doorsAt(i)), footprints[i], taper, twist, cut);
   }
   const horizon = shell(bases, 'far');
   data.far.forEach(([x, z, hx, hz, a, height, kind], i) => mason.distant(horizon, new Frame(x, -4, z, a), hx, hz, height, kind, i + 3));
@@ -147,11 +156,15 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   footprints.forEach((footprint, i) => {
     const [x, z, hx, hz, a] = footprint;
     const inside = (shopsOf.get(i) ?? []).map((_, k) => rooms.get(shopKey(i, k)));
+    const lobby = buildings.openings.get(i)?.lobby;
     if (inside.some(Boolean)) colliders.push(...shopWalls(footprint, inside));
+    else if (lobby) colliders.push(...lobbyWalls(footprint, lobby));
     else colliders.push({ type: 'box', x, z, half: [hx, hz], angle: a });
   });
   // 건물의 높이를 모두 잰 뒤에 땅을 고른다.
-  digUnder(land.heights, 1024, WORLD_HALF, rooms.values());
+  const all = [...rooms.values(), ...buildings.rooms];
+  // 비탈에 지은 집은 방으로 들어온 흙만 치운다.
+  digUnder(land.heights, 1024, WORLD_HALF, all.filter((room) => !room.aloft || !room.lift));
   const { lamps } = street;
   const reach = REACH[quality.tier];
   return {
@@ -160,7 +173,7 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
     group,
     lamps,
     colliders,
-    rooms: [...rooms.values()],
+    rooms: all,
     open(room, on) {
       const panel = mason.panels.get(room);
       const index = panel && built.get(panel.shell)?.geometry.getIndex();
@@ -231,11 +244,11 @@ function reflections(data: CityData, skyline: Skyline, parts: Parts, shade: Shel
   return out;
 }
 
-async function loadTextures(assets: Assets, quality: Quality): Promise<CityTextures> {
+async function loadTextures(assets: Assets, quality: Quality, renderer: WebGLRenderer): Promise<CityTextures> {
   const half = quality.tier === 0;
   const size = half ? TILE / 2 : TILE;
   const sheet = (name: string): Promise<Pixels> => assets.pixels(`textures/city-${name}.webp`);
-  const [color, relief, mask, room, glyph] = await Promise.all(['wall-color', 'wall-relief', 'wall-mask', 'room', 'glyph'].map(sheet));
+  const [color, relief, mask, glyph] = await Promise.all(['wall-color', 'wall-relief', 'wall-mask', 'glyph'].map(sheet));
   const columns = color.width / TILE;
   const layers = columns * (color.height / TILE);
   const a = new Uint8Array(size * size * 4 * layers);
@@ -275,18 +288,7 @@ async function loadTextures(assets: Assets, quality: Quality): Promise<CityTextu
     texture.needsUpdate = true;
     return release(texture);
   };
-  return { color: array(a, true), relief: array(b, false), room: roomTexture(room), glyph: glyphTexture(glyph) };
-}
-
-/** 앞쪽 물건의 가림은 그림의 아래쪽에 따로 적혀 있다. */
-function roomTexture({ width, height, data }: Pixels): DataTexture {
-  const rows = (height * 2) / 3;
-  const out = new Uint8ClampedArray(width * rows * 4);
-  for (let i = 0; i < width * rows; i++) {
-    out.set(data.subarray(i * 4, i * 4 + 3), i * 4);
-    out[i * 4 + 3] = i < (width * rows) / 2 ? 255 : data[(i + (width * rows) / 2) * 4];
-  }
-  return dataTexture({ width, height: rows, data: out }, { mipmaps: true, srgb: true }) as DataTexture;
+  return { color: array(a, true), relief: array(b, false), room: takePortraits(renderer, quality.tier), glyph: glyphTexture(glyph) };
 }
 
 function glyphTexture({ width, height, data }: Pixels): DataTexture {

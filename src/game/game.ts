@@ -321,6 +321,7 @@ export class Game {
       me,
       family: crew.family,
       member: (id) => crew.member(id),
+      leader: () => crew.family.find(({ peer }) => peer.profile.tint + 1 === walker.leader()) ?? null,
       nearest: (at, range, accept) => crew.nearest(at, range, accept),
       sitter: (place) => crew.sitter(place),
       get held() {
@@ -707,7 +708,7 @@ export class Game {
     const { subject, walker, rig, me, crew } = this;
     const { motion } = walker;
     const ride = rides.current ?? bikes.current;
-    rig.indoors = this.mode === 'tour' || this.mode === 'models' ? null : visits.here;
+    rig.indoors = this.mode === 'tour' || this.mode === 'models' || visits.here?.open ? null : visits.here;
     subject.heading = motion.heading;
     subject.speed = motion.speed;
     subject.eyes = onFloor(walker.place) ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
@@ -753,7 +754,7 @@ export class Game {
     if (visits.here) shore *= 0.2;
     this.sound.setPlace(shore, Math.max(0, y), Math.abs((rides.current ?? bikes.current)?.body.speed ?? 0));
     const { position } = this.walker.motion;
-    const area = nameOfRoom(this.world.rooms, position.x, position.z) ?? areaAt(position.x, position.z);
+    const area = nameOfRoom(this.world.rooms, position.x, position.z, this.world.terrain.floor) ?? areaAt(position.x, position.z);
     if (area === null || area === this.area || this.mode !== 'play') return;
     this.area = area;
     this.hud.showPlace(area);

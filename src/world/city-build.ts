@@ -1,5 +1,6 @@
 import type { Collider } from './api';
-import type { Shopfront } from './city-data';
+import type { CityData, Shopfront } from './city-data';
+import { BLOCK_BASE, PORTAL, RECESS, sailAt, sailFront, sailRing, SAIL_SIDES, VILLA_BASE, villaWall, type Openings } from './indoors/buildings';
 import type { RoomSite } from './indoors/site';
 import { seeded } from './city-data';
 import { Frame, KIND, tintOf, type Paint, type Shell } from './city-mesh';
@@ -44,15 +45,15 @@ const SIGNS: SignStyle[] = [
   { size: 0.52, mode: 0, board: 6, ink: '#fff8e8' },
 ];
 /** 실내에 어울리는 간판과 그림 */
-const LOOKS: Record<string, { signs: number[]; glass: string }> = {
-  cafe: { signs: [9, 6, 1], glass: '#1f1c1a' },
-  seafood: { signs: [3, 2, 8, 0], glass: '#2f4a5c' },
-  bakery: { signs: [6, 10, 9], glass: '#4a3524' },
-  mart: { signs: [5, 1, 3], glass: '#6f7f7a' },
-  diner: { signs: [2, 4, 0, 10], glass: '#5a3a26' },
-  lobby: { signs: [6, 9, 1], glass: '#2b2723' },
-  flower: { signs: [0, 1, 9], glass: '#4d5a4a' },
-  lounge: { signs: [7, 8], glass: '#1c1a26' },
+const LOOKS: Record<string, { signs: number[] }> = {
+  cafe: { signs: [9, 6, 1] },
+  seafood: { signs: [3, 2, 8, 0] },
+  bakery: { signs: [6, 10, 9] },
+  mart: { signs: [5, 1, 3] },
+  diner: { signs: [2, 4, 0, 10] },
+  lobby: { signs: [6, 9, 1] },
+  flower: { signs: [0, 1, 9] },
+  lounge: { signs: [7, 8] },
 };
 const ICONS: Record<string, string> = {
   카페: 'cup', 커피: 'cup', 루프탑: 'cup', 빵집: 'bread', 사진관: 'camera', 약국: 'cross', 꽃집: 'flower', 서점: 'book', 노래방: 'note', 조개구이: 'shell', 물회: 'wave', 횟집: 'fish', 생선구이: 'fish', 곰장어: 'fish',
@@ -77,6 +78,7 @@ export interface Site {
   near: Shell;
   /** 1층의 가게마다 들어갈 수 있는 방. 없으면 문을 닫은 가게이다. */
   rooms?: readonly (RoomSite | undefined)[];
+  openings?: Openings;
 }
 
 /** 멀리서 가게의 안쪽을 대신하는 그림 한 장. 진짜 방이 보이는 동안 숨긴다. */
@@ -111,7 +113,7 @@ export class Mason {
   private shops(site: Site, z: number, [x0, x1]: readonly [number, number], shops: readonly string[], r: () => number, trim: Paint, fascia: Paint, lively: boolean): void {
     const { parts } = this;
     const { frame, base, near, seed } = site;
-    const deep = z - 0.42;
+    const deep = z - RECESS;
     const unit = (x1 - x0) / Math.max(1, shops.length);
     const fasciaTop = GROUND_FLOOR;
     base.quad(frame, [x0, 3.2, z], [x1, 3.2, z], [x1, fasciaTop, z], [x0, fasciaTop, z], [0, 0, (x1 - x0) / 3.6, 0.3], fascia);
@@ -125,7 +127,8 @@ export class Mason {
       const inside = site.rooms?.[i];
       if (inside) this.panels.set(inside.id, { shell: base, quad: base.quads });
       // 들어갈 수 없는 가게는 불이 꺼져 있다.
-      parts.shop(base, frame, a + 0.24, b - 0.24, 0.1, deep, room, look.glass, inside ? 0.85 + r() * 0.15 : 0.08, seed + i * 11);
+      parts.shop(base, frame, a + 0.24, b - 0.24, 0.1, deep, inside, inside ? 0.97 : 0.08, seed + i * 11);
+      r();
       // 문 앞을 비워 두는 자리(건물 좌표의 x)
       const door = inside ? (a + b) / 2 + inside.door.x : null;
       for (const [p, q] of [[a, a + 0.24], [b - 0.24, b]]) {
@@ -367,7 +370,7 @@ export class Mason {
       this.lounge(site, topRect, top + 0.02, r);
       parts.balcony(near, frame, topRect[0] + 0.05, topRect[2] - 0.05, top + rim - 0.1, topRect[3] - 0.25, 0.2, trim, FROST, 1);
     }
-    if (name === 'food' || name === 'mixed' || name === 'old') this.strips(site, rect, step, upper - setback, walls[0], r);
+    if (name === 'food' || name === 'mixed' || name === 'old') this.strips(site, rect, step, upper - setback, walls[0], shops, r);
     if (walls[0] === 'punch' || walls[0] === 'brick' || walls[0] === 'tile' || walls[0] === 'smallwin') {
       for (let f = 0; f < upper; f++) for (let c = 0; c < count; c++) if (r() < 0.26) parts.condenser(near, frame, rect[0] + ((c + 0.5) * (rect[2] - rect[0])) / count + 0.4, GROUND_FLOOR + step * f + 0.12, rect[3]);
     }
@@ -379,11 +382,14 @@ export class Mason {
     near.tube(back, [hz * 0.7, 0, 0.12], 0.07, [hz * 0.7, top, 0.12], 0.07, 5, METAL);
 
     if (tall) {
-      const n = [...tall].length;
+      const words = shops.map((shop) => shop.split(':')[1]);
+      // 세로 간판도 1층에 있는 가게의 것이다.
+      const word = words.includes(tall) ? tall : words[seed % words.length];
+      const n = [...word].length;
       const size = Math.max(0.6, Math.min(1.15, ((top - GROUND_FLOOR) * 0.8) / n / 1.14));
       const side = r() < 0.5 ? -1 : 1;
       const look = SIGNS[pick(r, [2, 3, 4, 7, 8, 5])];
-      this.blade(site, tall, side * (hx - 0.3), rect[3], GROUND_FLOOR + 0.8 + (n * size * 1.14) / 2, { ...look, size, power: 0.72, pulse: look.mode === 1 ? 1 + (seed % 5) : 0 });
+      this.blade(site, word, side * (hx - 0.3), rect[3], GROUND_FLOOR + 0.8 + (n * size * 1.14) / 2, { ...look, size, power: 0.72, pulse: look.mode === 1 ? 1 + (seed % 5) : 0 });
     }
     if (roof) {
       const look: SignStyle = name === 'cafe' ? { size: 1.1, mode: 1, board: 5, ink: '#ffd49a', icon: 'cup' } : name === 'hotel' ? { size: 1.9, mode: 1, board: 14, ink: pick(r, ['#ffe2b0', '#a8e4ff', '#ffb07a']) } : { size: 1.5, mode: 1, board: 2, ink: '#ffffff', icon: 'fish' };
@@ -395,11 +401,12 @@ export class Mason {
     parts.glow(frame, [0, 3.2, hz + 2.2], name === 'food' ? '#ffb27a' : '#ffbe82', hx * 2.4 + 6, 0.075, 4);
   }
 
-  /** 층마다 가로로 붙은 간판. 학원과 식당이 함께 쓰는 건물의 모습이다. */
-  private strips(site: Site, rect: Rect, step: number, upper: number, wall: string, r: () => number): void {
+  /** 층마다 가로로 붙은 간판. 1층에서 들어갈 수 있는 가게의 이름만 건다. */
+  private strips(site: Site, rect: Rect, step: number, upper: number, wall: string, shops: readonly string[], r: () => number): void {
     const { frame, base } = site;
     const wide = rect[2] - rect[0];
-    const words = ['노래방', '치킨', '분식', '식당', '미용실', '학원', '치과', '당구장', '부동산', '조개구이', '밀면', '커피', '안경'];
+    const words = shops.map((shop) => shop.split(':')[1]);
+    if (words.length === 0) return;
     for (let f = 0; f < Math.min(upper, 5); f++) {
       if (r() < 0.3) continue;
       const y = GROUND_FLOOR + step * f + (wall === 'ribbon' || wall === 'curtain' ? 0.44 : 0.36);
@@ -454,16 +461,17 @@ export class Mason {
       parts.body(base, frame, rect, -foot, GROUND_FLOOR, 1, ['', 'granite', 'sidewall', 'granite'], sides, 0.4, seed);
     } else {
       // 빌라: 1층은 주차장이라 어둡다.
-      from = 2.7;
+      from = VILLA_BASE;
       count = floors;
       parts.body(base, frame, rect, -foot, from, 1, ['louvre', 'granite', 'granite', 'granite'], tintOf('#6f6a62'), 0, seed);
+      this.door(site);
     }
-    const choice: Four = name === 'villa' && k < 2 ? ['brick', 'smallwin', 'sidewall', 'smallwin'] : name === 'food' && r() < 0.5 ? ['ribbon', 'panel', 'sidewall', 'sidewall'] : name === 'tower' && r() < 0.4 ? ['hotel', 'groove', 'sidewall', 'groove'] : style.walls;
+    const choice: Four = name === 'villa' && !shops.length ? [villaWall((seed - 5) / 13), 'smallwin', k < 2 ? 'sidewall' : 'smallwin', 'smallwin'] : name === 'food' && r() < 0.5 ? ['ribbon', 'panel', 'sidewall', 'sidewall'] : name === 'tower' && r() < 0.4 ? ['hotel', 'groove', 'sidewall', 'groove'] : style.walls;
     const walls = this.facing(site, choice);
     if (count > 0) parts.body(base, frame, rect, from, height, count, walls, tint, style.lit * 0.9, seed + 5, sides);
     parts.body(base, frame, rect, height, height + RIM, 1, ['groove', 'groove', 'groove', 'groove'], tint, 0, seed);
     this.crown(site, rect, height, r, trim);
-    if (name === 'food' || name === 'mixed') this.strips(site, rect, (height - from) / Math.max(1, count), Math.min(count, 2), walls[0], r);
+    if (name === 'food' || name === 'mixed') this.strips(site, rect, (height - from) / Math.max(1, count), Math.min(count, 2), walls[0], shops, r);
     if (shops.length && r() < 0.42 && floors > 3) {
       const word = shops[Math.floor(r() * shops.length)].split(':')[1];
       const size = Math.min(0.85, ((height - from) * 0.7) / [...word].length / 1.14);
@@ -493,11 +501,12 @@ export class Mason {
     const [body, accent] = [['#d9d5cb', '#4c7088'], ['#d6cdbc', '#a2684a'], ['#cfd3d3', '#5a7f70'], ['#dccfb9', '#7a6a72']][Math.floor(number / 100) % 4];
     const tint = tintOf(body);
     const band = tintOf(accent);
-    const low = 3.2;
+    const low = BLOCK_BASE;
     const step = (height - low) / floors;
     const digits = String(number);
     if (slab) {
-      parts.body(base, frame, [-hx, -hz, hx, hz], -foot, low, 1, ['granite', 'granite', 'granite', 'granite'], tintOf('#8f8a82'), 0, seed);
+      parts.body(base, frame, [-hx, -hz, hx, hz], -foot, low, 1, ['', 'granite', 'granite', 'granite'], tintOf('#8f8a82'), 0, seed);
+      this.entrance(site, hx, tintOf('#8f8a82'), digits);
       const cut = Math.round(floors * 0.72);
       parts.wall(base, frame, [-hx, hz], [hx, hz], low, height, 'veranda', floors, tint, 0.52, seed);
       parts.wall(base, frame, [hx, -hz], [-hx, -hz], low, height, 'corridor', floors, tint, 1, seed + 3);
@@ -519,7 +528,8 @@ export class Mason {
       arms.forEach((rect, i) => {
         const h = height - (i ? 0 : step * 2);
         const n = floors - (i ? 0 : 2);
-        parts.body(base, frame, rect, -foot, low, 1, ['granite', 'granite', 'granite', 'granite'], tintOf('#7f7b75'), 0, seed);
+        parts.body(base, frame, rect, -foot, low, 1, [i ? '' : 'granite', 'granite', 'granite', 'granite'], tintOf('#7f7b75'), 0, seed);
+        if (i) this.entrance(site, rect[2], tintOf('#7f7b75'), digits);
         const walls: Four = i ? ['veranda', 'smallwin', 'veranda', 'smallwin'] : ['smallwin', 'veranda', 'smallwin', 'veranda'];
         parts.body(base, frame, rect, low, h, n, walls, tint, 0.5, seed + i * 5);
         parts.body(base, frame, rect, h, h + 1.4, 1, ['groove', 'groove', 'groove', 'groove'], band, 0, seed);
@@ -538,6 +548,58 @@ export class Mason {
     this.parts.sign(shell, frame.inner(0, 0, 0.03), digits, { size, mode: 2, board: 15, ink: '#3c4a56', power: 0.12, depth: 0 });
   }
 
+  /** 벽에 난 문. 앞에 서면 버튼으로 들어간다. */
+  private door({ frame: whole, hz, foot, near, openings }: Site): void {
+    const { door } = openings ?? {};
+    if (!door) return;
+    const { parts } = this;
+    const frame = whole.inner(door.x, 0, hz);
+    const leaf = plain(door.trim, { rough: 0.55 });
+    near.box(frame, -0.72, -foot, 0, 0.72, 0.06, 0.62, plain('#8c8880', { rough: 0.85 }), 'frlt');
+    near.box(frame, -0.6, 0.06, 0, 0.6, 2.2, 0.07, plain('#e4ddcf', { rough: 0.7 }), 'frlt');
+    near.box(frame, -0.48, 0.06, 0.07, 0.48, 2.08, 0.1, leaf, 'frlt');
+    near.box(frame, -0.26, 1.25, 0.1, 0.26, 1.8, 0.11, plain('#ffdca8', { e: 0.75 }), 'f');
+    near.box(frame, 0.32, 0.98, 0.1, 0.38, 1.12, 0.15, METAL, 'frlt');
+    near.box(frame, -0.85, 2.36, 0, 0.85, 2.44, 0.7, plain(door.trim, { rough: 0.7 }), 'frltd');
+    near.box(frame, -0.08, 2.24, 0.1, 0.08, 2.36, 0.26, BULB, 'frld');
+    parts.glow(frame, [0, 2.2, 0.35], '#ffc88a', 1, 0.5);
+  }
+
+  /** 아파트의 유리 현관. half는 앞벽 폭의 절반이다. */
+  private entrance(site: Site, half: number, tint: readonly [number, number, number], digits: string): void {
+    const { frame, hz, foot, base, near, seed, openings } = site;
+    const { parts } = this;
+    const lobby = openings?.lobby;
+    const wall = (x0: number, x1: number, y0 = -foot) => parts.wall(base, frame, [x0, hz], [x1, hz], y0, BLOCK_BASE, 'granite', 1, tint, 0, seed);
+    if (!lobby || lobby.aloft) {
+      wall(-half, half);
+      if (lobby) this.door({ ...site, openings: { door: { x: 0, trim: lobby.trim } } });
+      return;
+    }
+    const w = lobby.w / 2;
+    wall(-half, -w);
+    wall(w, half);
+    base.quad(frame, [-w, -foot, hz], [w, -foot, hz], [w, 0.1, hz], [-w, 0.1, hz], [0, 0, 1, 1], plain('#8c8880', { rough: 0.8 }));
+    this.glazing(site, lobby, hz);
+    near.box(frame, -w - 0.3, BLOCK_BASE, hz, w + 0.3, BLOCK_BASE + 0.18, hz + 1.7, plain('#39424c', { rough: 0.5 }), 'frltd');
+    parts.sign(near, frame.inner(0, BLOCK_BASE + 0.52, hz + 1.6), `${digits}동`, { size: 0.5, mode: 0, board: 2, ink: '#ffffff', power: 0.7 });
+    parts.glow(frame, [0, 2.8, hz + 0.9], '#ffd9a8', 3.6, 0.2, 4);
+  }
+
+  /** 로비의 유리와 그 둘레. z는 바깥 벽의 앞면이다. */
+  private glazing(site: Site, lobby: RoomSite, z: number): void {
+    const { frame, base, near, seed } = site;
+    const w = lobby.w / 2;
+    const deep = z - RECESS;
+    this.panels.set(lobby.id, { shell: base, quad: base.quads });
+    this.parts.shop(base, frame, -w, w, 0.1, deep, lobby, 0.95, seed);
+    near.box(frame, -w, 0, deep, w, 0.1, z + 0.02, plain('#8c8880', { rough: 0.8 }), 'ft');
+    const jamb = { ...plain('#6f6a64', { rough: 0.7 }), ao: [0.6, 0.7] as const };
+    near.quad(frame, [-w, 0, z], [-w, 0, deep], [-w, 3.2, deep], [-w, 3.2, z], [0, 0, 1, 1], jamb);
+    near.quad(frame, [w, 0, deep], [w, 0, z], [w, 3.2, z], [w, 3.2, deep], [0, 0, 1, 1], jamb);
+    near.quad(frame, [-w, 3.2, deep], [w, 3.2, deep], [w, 3.2, z], [-w, 3.2, z], [0, 0, 1, 1], { ...WHITE, e: 0.16, ao: [0.7, 0.8] });
+  }
+
   /** 산비탈과 골목의 낮은 집 */
   house(site: Site, floors: number, low: boolean): void {
     const { frame, hx, hz, height, foot, seed, base } = site;
@@ -548,6 +610,7 @@ export class Mason {
     const rect: Rect = [-hx, -hz, hx, hz];
     parts.body(base, frame, rect, -foot, 0, 1, ['granite', 'granite', 'granite', 'granite'], tintOf('#8f887c'), 0, seed);
     parts.body(base, frame, rect, 0, height, floors, [wall, 'sidewall', 'sidewall', wall], tint, 0.42, seed);
+    this.door(site);
     const roof = pick(r, ['#3f6f8f', '#4a8a6a', '#b5653a', '#8a4a34', '#6f7478', '#c07a45', '#35586f']);
     const paint = plain(roof, { rough: 0.62, layer: parts.layer('louvre') });
     if (low && r() < 0.62) {
@@ -572,44 +635,52 @@ export class Mason {
   }
 
   /** 마린시티의 유리 탑. 배의 돛처럼 휜 렌즈 모양의 평면이 위로 갈수록 좁아지고 비틀린다. */
-  sail(site: Site, taper: number, twist: number, cut: number): void {
-    const { frame, hx, hz, height, foot, seed, base } = site;
+  sail(site: Site, foot_: CityData['footprints'][number], taper: number, twist: number, cut: number): void {
+    const { frame, hx, hz, height, foot, seed, base, openings } = site;
     const { parts } = this;
     const r = seeded(seed);
-    const around = 14;
+    const around = SAIL_SIDES;
     const rings = 7;
     const [cw, ch] = parts.cell('fin');
     const glass: Paint = { kind: KIND.wall, a: parts.layer('fin'), b: seed & 255, tint: tintOf(pick(r, ['#c3cbd1', '#b4bcc4', '#d2cfc8'])), e: 0.33 + r() * 0.08 };
-    const outline = Array.from({ length: around + 1 }, (_, i) => {
-      const a = (i / around) * Math.PI * 2;
-      const c = Math.cos(a);
-      const s = Math.sin(a);
-      // 앞은 둥글고 뒤는 납작하다.
-      return [Math.sign(c) * Math.abs(c) ** 0.8 * hx, Math.sign(s) * Math.abs(s) ** (s > 0 ? 0.9 : 0.62) * hz * (s > 0 ? 1 : 0.8)] as const;
-    });
+    const at = (i: number, t: number) => sailRing(foot_, taper, twist, cut, i, t);
     const length = [0];
-    for (let i = 1; i <= around; i++) length.push(length[i - 1] + Math.hypot(outline[i][0] - outline[i - 1][0], outline[i][1] - outline[i - 1][1]));
+    for (let i = 1; i <= around; i++) {
+      const [[ax, , az], [bx, , bz]] = [at(i - 1, 0), at(i, 0)];
+      length.push(length[i - 1] + Math.hypot(ax - bx, az - bz));
+    }
     const bays = Math.round(length[around] / cw);
-    /** 높이 t(0..1)에서 둘레의 i번째 점. 꼭대기는 비스듬히 잘린다. */
-    const at = (i: number, t: number): [number, number, number] => {
-      const swell = 1 + 0.05 * Math.sin(t * Math.PI) - (1 - taper) * t ** 2.2;
-      const a = twist * t;
-      const [x, z] = outline[i];
-      const px = (x * Math.cos(a) + z * Math.sin(a)) * swell;
-      const pz = (-x * Math.sin(a) + z * Math.cos(a)) * swell;
-      return [px, t * height - cut * t ** 3 * (0.5 - (0.5 * x) / hx), pz];
-    };
     const floors = Math.round(height / ch);
-    parts.body(base, frame, [-hx * 0.96, -hz, hx * 0.96, hz], -foot - 1, 0.4, 1, ['granite', 'granite', 'granite', 'granite'], tintOf('#8f8a82'), 0, seed);
+    const lobby = openings?.lobby?.aloft ? undefined : openings?.lobby;
+    const half = lobby ? lobby.w / 2 + 0.24 : 0;
+    const stone = tintOf('#8f8a82');
+    parts.body(base, frame, [-hx * 0.96, -hz, hx * 0.96, hz], -foot - 1, 0.4, 1, [lobby ? '' : 'granite', 'granite', 'granite', 'granite'], stone, 0, seed);
+    if (lobby) for (const [x0, x1] of [[-hx * 0.96, -half], [half, hx * 0.96]]) parts.wall(base, frame, [x0, hz], [x1, hz], -foot - 1, 0.4, 'granite', 1, stone, 0, seed);
+    /** 앞쪽 가운데 면에서 로비의 지붕 아래를 비운다. */
+    const hole = lobby ? 3.3 / (height / rings) : 0;
     for (let k = 0; k < rings; k++) {
       const t0 = k / rings;
       const t1 = (k + 1) / rings;
       for (let i = 0; i < around; i++) {
         // 각도가 늘어나는 쪽이 바깥에서 볼 때 왼쪽이다.
-        const [a, b, c, d] = [at(i + 1, t0), at(i, t0), at(i, t1), at(i + 1, t1)];
+        let [a, b, c, d] = [at(i + 1, t0), at(i, t0), at(i, t1), at(i + 1, t1)];
         const u0 = (-length[i + 1] / length[around]) * bays + bays;
         const u1 = (-length[i] / length[around]) * bays + bays;
-        base.quad(frame, a, b, c, d, [u0, (floors * t0), u1, (floors * t1)], glass);
+        const cutOut = k === 0 && i === 3 ? hole : 0;
+        const up = (p: readonly number[], q: readonly number[]) => p.map((v, n) => v + (q[n] - v) * cutOut) as unknown as [number, number, number];
+        if (cutOut) [a, b, c, d] = [up(a, d), up(b, c), c, d];
+        base.quad(frame, a, b, c, d, [u0, floors * (t0 + cutOut / rings), u1, floors * t1], glass);
+      }
+    }
+    if (lobby) this.portal(site, lobby);
+    else if (openings?.lobby) this.door({ ...site, hz: sailFront(hz), openings: { door: { x: 0, trim: openings.lobby.trim } } });
+    if (openings?.sky) {
+      // 전망대가 있는 층은 바깥에서도 빛나는 띠로 보인다.
+      const floor = openings.sky.y - frame.y;
+      const band: Paint = { kind: KIND.led, a: 0, b: seed & 63, tint: tintOf('#ffe0a8'), e: 0.9 };
+      for (const [low, high] of [[floor - 0.45, floor - 0.1], [floor + 3.5, floor + 3.8]]) for (let i = 0; i < around; i++) {
+        const [p, q, s, t] = [sailAt(foot_, taper, twist, cut, i + 1, low), sailAt(foot_, taper, twist, cut, i, low), sailAt(foot_, taper, twist, cut, i, high), sailAt(foot_, taper, twist, cut, i + 1, high)].map(([x, z]) => [x * 1.012, z * 1.012]);
+        base.quad(frame, [p[0], low, p[1]], [q[0], low, q[1]], [s[0], high, s[1]], [t[0], high, t[1]], [0, 0, 1, 1], band);
       }
     }
     // 꼭대기의 빛나는 테와 지붕
@@ -628,6 +699,22 @@ export class Mason {
     }
     const tip = at(0, 1);
     parts.glow(frame, [tip[0] * 0.9, tip[1] + 1.4, tip[2]], '#ff2a1c', 4, 1.6, 1);
+  }
+
+  /** 유리 탑의 앞으로 나온 전망대 입구 */
+  private portal(site: Site, lobby: RoomSite): void {
+    const { frame, hz, foot, base, near } = site;
+    const { parts } = this;
+    const w = lobby.w / 2;
+    const [back, front] = [sailFront(hz) - 0.7, sailFront(hz) + PORTAL + RECESS];
+    const metal = plain('#33383f', { rough: 0.4, metal: 0.35 });
+    for (const side of [-1, 1]) base.box(frame, side < 0 ? -w - 0.24 : w, -foot, back, side < 0 ? -w : w + 0.24, 3.2, front, metal, 'frl');
+    base.box(frame, -w - 0.5, 3.2, back, w + 0.5, 4.1, front + 0.5, metal, 'frltd');
+    base.quad(frame, [-w, -foot, front], [w, -foot, front], [w, 0.1, front], [-w, 0.1, front], [0, 0, 1, 1], plain('#8c8880', { rough: 0.8 }));
+    this.glazing(site, lobby, front);
+    parts.sign(base, frame.inner(0, 3.65, front + 0.58), '전망대', { size: 0.62, mode: 1, board: 14, ink: '#ffd9a0', icon: 'sun', power: 0.9, length: Math.min(5, lobby.w - 0.6) });
+    this.led(near, frame, -w - 0.5, 3.24, front + 0.51, w + 0.5, 3.32, front + 0.51, '#ffce8c', 0, 1, 0.9);
+    parts.glow(frame, [0, 2.6, front + 0.9], '#ffcf94', 5, 0.2, 4);
   }
 
   /** 지도 바깥의 건물: 네 벽과 지붕뿐이다. */
