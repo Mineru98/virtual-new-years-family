@@ -149,6 +149,8 @@ export class CarBody {
 
   drive(dt: number, input: CarInput): void {
     this.impact = 0;
+    // 브라우저가 같은 시각으로 두 번 부르는 프레임에서는 움직일 것이 없다. 0으로 나누면 차가 사라진다.
+    if (dt <= 0) return;
     const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6), Math.ceil((Math.abs(this.speed) * dt) / MAX_MOVE));
     for (let i = 0; i < steps; i++) this.step(dt / steps, input);
     this.settle(dt);

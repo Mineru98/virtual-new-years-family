@@ -1162,12 +1162,15 @@ function sky(_r: Room, m: Maker): void {
       m.quad(p(x0, z0, b, 0), p(x0, z0, a, 0), p(x1, z1, a, 0), p(x1, z1, b, 0), floor);
       m.quad(p(x1, z1, b, h), p(x1, z1, a, h), p(x0, z0, a, h), p(x0, z0, b, h), ceiling);
     }
-    m.pane([x1, 0.12, z1], [x0, 0.12, z0], [x0, h - 0.1, z0], [x1, h - 0.1, z1]);
+    // 위쪽 유리벽의 안쪽 면이 보이지 않도록 창의 위를 조금 내려 막는다.
+    const lintel = h - 0.62;
+    m.pane([x1, 0.12, z1], [x0, 0.12, z0], [x0, lintel, z0], [x1, lintel, z1]);
     const length = Math.hypot(x1 - x0, z1 - z0);
     const turn = Math.atan2(-(z1 - z0), x1 - x0);
     m.at((x0 + x1) / 2, (z0 + z1) / 2, turn, () => {
       m.box(-length / 2, 0, -0.05, length / 2, 0.14, 0.06, frame_, 'fbt');
-      m.box(-length / 2, h - 0.12, -0.05, length / 2, h, 0.06, frame_, 'fbd');
+      m.box(-length / 2, lintel, -0.05, length / 2, h, 0.06, ceiling, 'fbd');
+      m.box(-length / 2, lintel, 0.06, length / 2, lintel + 0.05, 0.075, S.brass, 'ftd');
       m.box(-length / 2 - 0.03, 0, -0.05, -length / 2 + 0.03, h, 0.05, frame_, 'fbrl');
       m.tube([-length / 2, 1.05, 0.16], 0.025, [length / 2, 1.05, 0.16], 0.025, 7, S.brass);
     });

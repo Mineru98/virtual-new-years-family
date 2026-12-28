@@ -75,6 +75,13 @@ describe('기어', () => {
     }
   });
 
+  it('시간이 흐르지 않은 프레임이 끼어도 자리와 기울기가 깨지지 않는다', () => {
+    const body = new CarBody(open(), vehicles[1]);
+    body.place(0, 0, 0);
+    for (const dt of [DT, 0, DT, 0, DT]) body.drive(dt, go);
+    expect([body.speed, body.position.z, body.dive, body.lean, body.bounce, body.pedal].every(Number.isFinite)).toBe(true);
+  });
+
   it('가장 낮은 단과 가장 높은 단을 넘어가지 않는다', () => {
     const body = new CarBody(open(), vehicles[0]);
     for (let i = 0; i < 9; i++) body.shift(1);
