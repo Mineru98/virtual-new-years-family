@@ -1,0 +1,29 @@
+partdown 3
+part "망원경 받침대" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#1f4a4d"
+  made by cast then coat
+  or made by weld, material "1018 steel"
+
+  param column_top = 820 mm in 700..900 mm "받침대 높이"
+
+  // 바닥 원판에서 잘록한 허리로 올라가는 주물 기둥.
+  sketch half on xz {
+    half = path([0, 0], line([215 mm, 0]), line([215 mm, 16 mm]), line([200 mm, 30 mm]), line([150 mm, 36 mm]), spline([[112 mm, 70 mm], [88 mm, 150 mm], [70 mm, 300 mm], [62 mm, 470 mm], [66 mm, 620 mm], [82 mm, 730 mm]]), line([100 mm, 752 mm]), line([100 mm, 782 mm]), line([88 mm, 794 mm]), line([88 mm, column_top]), line([0, column_top]))
+  }
+  column = revolve(half, axis: y)
+
+
+  // 키가 작은 사람이 올라서는 발 디딤판.
+  sketch step_plan on xy(70 mm) { step = rect(400 mm, 190 mm, center: [0, -265 mm], corner: [34 mm, 34 mm, 80 mm, 80 mm]) }
+  step = extrude(step_plan, 18 mm)
+  step_edge = chamfer(edges(step.top, step.sides), 5 mm)
+  sketch leg_plan on yz(-172 mm) { web = polygon([[-352 mm, 0], [-326 mm, 0], [-304 mm, 46 mm], [-226 mm, 46 mm], [-206 mm, 14 mm], [-150 mm, 14 mm], [-150 mm, 72 mm], [-352 mm, 72 mm]]) }
+  leg_a = extrude(leg_plan, 26 mm)
+  sketch leg_plan_b on yz(146 mm) { web = polygon([[-352 mm, 0], [-326 mm, 0], [-304 mm, 46 mm], [-226 mm, 46 mm], [-206 mm, 14 mm], [-150 mm, 14 mm], [-150 mm, 72 mm], [-352 mm, 72 mm]]) }
+  leg_b = extrude(leg_plan_b, 26 mm)
+  // 미끄럼을 막는 줄무늬.
+  sketch tread_plan on xy(88 mm) { treads = repeat(rect(300 mm, 9 mm), at: row(from: [0, -330 mm], to: [0, -210 mm], count: 6)) }
+  treads = extrude(tread_plan, 4 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

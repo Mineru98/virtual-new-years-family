@@ -1,0 +1,80 @@
+import type { Color, Group, Object3D, Vector3 } from 'three';
+import type { SpotName } from './layout';
+
+/** 발밑의 재질. 발소리와 먼지, 차의 속도를 정할 때 쓴다. */
+export type Surface = 'sand' | 'wet' | 'grass' | 'road' | 'rock' | 'snow' | 'wood' | 'water';
+
+/** 원기둥이나 돌린 상자 모양의 장애물. y는 보지 않는다. */
+export type Collider =
+  | { type: 'circle'; x: number; z: number; r: number }
+  /** half는 가로와 세로의 절반, angle은 y축으로 돌린 각도이다. */
+  | { type: 'box'; x: number; z: number; half: [number, number]; angle: number };
+
+export interface Terrain {
+  heightAt(x: number, z: number): number;
+  /** 땅의 법선을 target에 넣어 돌려준다. */
+  normalAt(x: number, z: number, target: Vector3): Vector3;
+  surfaceAt(x: number, z: number): Surface;
+  /** 도로 위이면 1, 도로에서 멀면 0 */
+  roadAt(x: number, z: number): number;
+  /** position의 x, z를 장애물과 깊은 물, 월드의 끝에서 밀어낸다. 부딪혔으면 true이다. */
+  resolve(position: Vector3, radius: number): boolean;
+  /** a에서 b로 가는 선이 장애물이나 언덕에 막히기 전까지의 비율(0..1). 카메라가 사용한다. */
+  clearance(from: Vector3, to: Vector3, radius: number): number;
+  add(collider: Collider): void;
+  /** 땅 위로 올라가서 걸을 수 있는 판을 놓는다. angle은 상자 장애물과 같다. */
+  addPlatform?(platform: { x: number; z: number; half: [number, number]; angle: number; y: number; surface: Surface }): void;
+}
+
+/** 새벽부터 아침까지의 시간. 0은 별이 보이는 새벽, 1은 해가 수평선에 걸리는 순간, 2는 해가 높이 뜬 아침이다. */
+export interface SkyClock {
+  value: number;
+  /** 1초에 value가 늘어나는 양. 0이면 멈춘다. */
+  rate: number;
+  /** 해의 고도(라디안). 수평선 아래이면 음수이다. */
+  readonly elevation: number;
+  readonly sunDirection: Vector3;
+}
+
+export interface ParticleOptions {
+  at: Vector3;
+  velocity?: Vector3;
+  /** 퍼지는 정도(m/s) */
+  spread?: number;
+  color: Color | string;
+  size?: number;
+  life?: number;
+  gravity?: number;
+  count?: number;
+  /** true이면 빛나는 점, false이면 연기나 먼지 */
+  glow?: boolean;
+}
+
+/** 게임이 월드에서 사용하는 기능 */
+export interface WorldApi {
+  readonly group: Group;
+  readonly terrain: Terrain;
+  readonly clock: SkyClock;
+  /** 땅 위의 높이까지 계산한 자리 */
+  readonly spots: Record<SpotName, Vector3>;
+  readonly headings: Record<SpotName, number>;
+  readonly pouches: readonly Vector3[];
+  /** 해변 바다의 높이(파도 포함) */
+  waterAt(x: number, z: number): number;
+  /** props.glb의 이름으로 새 물체를 만든다. 게임이 group에 직접 붙인다. */
+  prop(name: string): Object3D;
+  /** 월드에 놓인 모델에서 움직이는 부품. 예: 'bell.bell', 'swing.seat', 'car.wheel-fl' */
+  part(name: string): Object3D | null;
+  /** 월드가 이미 놓아 둔 소품의 이름('campfire-pot', 'bench', 'letter-box'). 여기에 있으면 게임은 같은 자리에 놓지 않는다. */
+  readonly placed?: ReadonlySet<string>;
+  readonly particles: { emit(options: ParticleOptions): void };
+  readonly hearts: { emit(at: Vector3, height: number): void };
+  readonly prints: { stamp(x: number, y: number, z: number, heading: number): void };
+  /** 모닥불, 불꽃처럼 주변을 비추는 빛. 가까운 것 몇 개만 실제로 비춘다. intensity가 0이면 꺼진다. */
+  light(id: string, at: Vector3, color: string, intensity: number, radius: number): void;
+  /** 하늘 전체가 잠깐 밝아지는 효과(불꽃놀이) */
+  flash(color: string, strength: number): void;
+  /** 자동차의 전조등과 후미등. brake는 0..1이다. */
+  setCarLights(on: boolean, brake: number): void;
+  update(dt: number, time: number, camera: Vector3, focus: Vector3): void;
+}

@@ -1,0 +1,21 @@
+partdown 3
+part "띠 꽃무늬" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#86673a"
+  made by cast then "polishing"
+  // 하대를 두른 둥근 꽃
+  sketch low_flower_outline on place(origin: [627.1 mm, 0, 1161 mm], z: [0.995037, 0, -0.099504], x: [0, 1, 0]) { p = ngon(7, across: 0.098 m) }
+  low_flower = extrude(low_flower_outline, 11 mm, draft: 40 deg)
+  low_flowers = spin(low_flower, count: 16, about: z)
+  // 상대를 두른 꽃
+  sketch high_flower_outline on place(origin: [527.5 mm, 0, 2452 mm], z: [0.970143, 0, 0.242536], x: [0, 1, 0]) { p = ngon(7, across: 0.09 m) }
+  high_flower = extrude(high_flower_outline, 11 mm, draft: 40 deg)
+  high_flowers = spin(high_flower, count: 12, about: z)
+  // 어깨에 선 연꽃잎
+  sketch petal_outline on place(origin: [488.3 mm, 0, 2550 mm], z: [0.933346, 0, 0.358979], x: [0, 1, 0]) { p = polygon([[-68 mm, -10 mm], [68 mm, -10 mm], [56 mm, 26 mm], [0, 60 mm], [-56 mm, 26 mm]]) }
+  petal = extrude(petal_outline, 24 mm, draft: 30 deg)
+  petals = spin(petal, count: 18, about: z)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

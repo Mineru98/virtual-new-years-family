@@ -1,0 +1,19 @@
+partdown 3
+part "차양 까치발" {
+  material "Oak" (density: 720 kg/m3)
+  color "#5e3b24"
+  made by saw then "joinery" then coat
+  // 벽에서 차양을 받치는 굽은 나무 까치발
+  sketch wall_post_outline on yz(0.72 m) { r = rect(80 mm, 0.86 m, center: [-3.02 m, 2.70 m]) }
+  wall_post = extrude(wall_post_outline, 90 mm)
+  sketch arm_outline on yz(0.725 m) { r = rect(0.80 m, 80 mm, center: [-3.40 m, 2.76 m]) }
+  arm = extrude(arm_outline, 80 mm)
+  sketch brace_outline on yz(0.735 m) { p = path([-3.03 m, 2.30 m], line([-3.08 m, 2.30 m]), arc([-3.68 m, 2.74 m], through: [-3.36 m, 2.42 m]), line([-3.56 m, 2.74 m]), arc([-3.03 m, 2.39 m], through: [-3.28 m, 2.50 m])) }
+  brace = extrude(brace_outline, 60 mm)
+  other = mirror(wall_post + arm + brace, across: yz)
+  sketch beam_outline on yz(-0.80 m) { r = rect(80 mm, 70 mm, center: [-3.72 m, 2.74 m]) }
+  beam = extrude(beam_outline, 1.60 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

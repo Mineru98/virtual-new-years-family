@@ -1,0 +1,13 @@
+partdown 3
+part "강철 휠" {
+  material "1018 steel"
+  color "#e6d8bd"
+  made by form
+  frame rim_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch rim_half on rim_seat { half = polygon([[199 mm, 4 mm], [60 mm, 4 mm], [60 mm, 42 mm], [100 mm, 44 mm], [130 mm, 28 mm], [168 mm, 20 mm], [187 mm, 34 mm], [199 mm, 52 mm]]) }
+  rim = revolve(rim_half, axis: y)
+  sketch vent_plan on xy(100 mm) { vents = spin(polygon([[136 mm, -20 mm], [158 mm, -20 mm], [161 mm, 0], [158 mm, 20 mm], [136 mm, 20 mm], [134 mm, 0]]), count: 8) }
+  vents = cut(vent_plan, depth: 90 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

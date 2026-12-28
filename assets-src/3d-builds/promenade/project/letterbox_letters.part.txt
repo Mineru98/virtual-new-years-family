@@ -1,0 +1,69 @@
+partdown 3
+part "소망우체통 글자" {
+  material "360 brass"
+  color "#f4ead2"
+  made by cast then coat
+  or made by laser, material "304 stainless"
+
+  param front = 215 mm in 170..260 mm "몸통 앞면"
+  param pen = 10 mm in 6..14 mm "획 굵기"
+
+  // 다섯 글자를 획으로 그려 도드라지게 붙인다.
+  sketch so_plan on xz(front - 1 mm) {
+    s0 = stroke([[-167.6 mm, 1344.5 mm], [-170.5 mm, 1326.5 mm], [-192.9 mm, 1307.2 mm]], width: pen)
+    s1 = stroke([[-169.0 mm, 1331.0 mm], [-142.3 mm, 1307.2 mm]], width: pen)
+    s2 = stroke([[-167.6 mm, 1302.7 mm], [-167.6 mm, 1276.0 mm]], width: pen)
+    s3 = stroke([[-200.3 mm, 1272.9 mm], [-134.9 mm, 1272.9 mm]], width: pen)
+    all = s0 + s1 + s2 + s3
+  }
+  so = extrude(so_plan, 8 mm)
+  sketch mang_plan on xz(front - 1 mm) {
+    s0 = stroke([[-115.0 mm, 1341.4 mm], [-85.3 mm, 1341.4 mm], [-85.3 mm, 1310.2 mm], [-115.0 mm, 1310.2 mm], [-115.0 mm, 1341.4 mm]], width: pen)
+    s1 = stroke([[-67.4 mm, 1347.4 mm], [-67.4 mm, 1301.2 mm]], width: pen)
+    s2 = stroke([[-67.4 mm, 1325.0 mm], [-51.1 mm, 1325.0 mm]], width: pen)
+    o0 = circle(d: 34.7 mm, center: [-83.8 mm, 1280.4 mm]) - circle(d: 14.8 mm, center: [-83.8 mm, 1280.4 mm])
+    all = s0 + s1 + s2 + o0
+  }
+  mang = extrude(mang_plan, 8 mm)
+  sketch u_plan on xz(front - 1 mm) {
+    s0 = stroke([[-32.7 mm, 1298.3 mm], [32.7 mm, 1298.3 mm]], width: pen)
+    s1 = stroke([[0.0 mm, 1298.3 mm], [0.0 mm, 1264.0 mm]], width: pen)
+    o0 = circle(d: 39.2 mm, center: [0.0 mm, 1328.1 mm]) - circle(d: 19.3 mm, center: [0.0 mm, 1328.1 mm])
+    all = s0 + s1 + o0
+  }
+  u = extrude(u_plan, 8 mm)
+  sketch che_plan on xz(front - 1 mm) {
+    s0 = stroke([[61.4 mm, 1345.9 mm], [77.8 mm, 1345.9 mm]], width: pen)
+    s1 = stroke([[49.5 mm, 1331.0 mm], [88.3 mm, 1331.0 mm]], width: pen)
+    s2 = stroke([[68.9 mm, 1331.0 mm], [66.0 mm, 1313.2 mm], [49.5 mm, 1290.9 mm]], width: pen)
+    s3 = stroke([[67.4 mm, 1317.6 mm], [86.7 mm, 1292.3 mm]], width: pen)
+    s4 = stroke([[85.3 mm, 1308.7 mm], [98.7 mm, 1308.7 mm]], width: pen)
+    s5 = stroke([[98.7 mm, 1343.0 mm], [98.7 mm, 1266.9 mm]], width: pen)
+    s6 = stroke([[115.0 mm, 1347.4 mm], [115.0 mm, 1264.0 mm]], width: pen)
+    all = s0 + s1 + s2 + s3 + s4 + s5 + s6
+  }
+  che = extrude(che_plan, 8 mm)
+  sketch tong_plan on xz(front - 1 mm) {
+    s0 = stroke([[192.9 mm, 1345.9 mm], [142.3 mm, 1345.9 mm], [142.3 mm, 1317.6 mm], [192.9 mm, 1317.6 mm]], width: pen)
+    s1 = stroke([[142.3 mm, 1331.8 mm], [188.5 mm, 1331.8 mm]], width: pen)
+    s2 = stroke([[167.6 mm, 1313.2 mm], [167.6 mm, 1302.7 mm]], width: pen)
+    s3 = stroke([[134.9 mm, 1301.2 mm], [200.3 mm, 1301.2 mm]], width: pen)
+    o0 = circle(d: 33.2 mm, center: [167.6 mm, 1278.1 mm]) - circle(d: 13.3 mm, center: [167.6 mm, 1278.1 mm])
+    all = s0 + s1 + s2 + s3 + o0
+  }
+  tong = extrude(tong_plan, 8 mm)
+
+  // 문에 붙인 편지 봉투와 하트 봉인.
+  sketch letter_plan on xz(front + 7 mm) { letter = rect(190 mm, 124 mm, center: [0, 760 mm], corner: 10 mm) }
+  letter = extrude(letter_plan, 7 mm)
+  sketch fold_plan on xz(front + 13 mm) { fold = stroke([[-90 mm, 816 mm], [0, 748 mm], [90 mm, 816 mm]], width: 6 mm) }
+  fold = extrude(fold_plan, 4 mm)
+  sketch heart_plan on xz(front + 13 mm) {
+    heart = path([0, 724 mm], line([24 mm, 750 mm]), arc([0, 764 mm], through: [17 mm, 772 mm]), arc([-24 mm, 750 mm], through: [-17 mm, 772 mm]), line([0, 724 mm]))
+  }
+  heart = extrude(heart_plan, 8 mm)
+  color fold "#cdbb97"
+  color heart "#b3271e"
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

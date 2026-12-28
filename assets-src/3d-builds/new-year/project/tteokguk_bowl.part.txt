@@ -1,0 +1,15 @@
+partdown 3
+part "백자 대접" {
+  material "Porcelain" (density: 2400 kg/m3)
+  color "#f4f3ee"
+  made by "throwing" then "firing" as "Wheel-thrown porcelain"
+  or made by "slip casting"
+
+  // 굽 위로 넉넉하게 벌어지는 대접.
+  sketch half on xz { bowl = path([0, 24 mm], line([42 mm, 24 mm]), line([42 mm, 14 mm]), line([50 mm, 14 mm]), line([51 mm, 27 mm]), spline([[74 mm, 40 mm], [90 mm, 62 mm], [94 mm, 74 mm]]), line([94.6 mm, 77 mm]), line([95.4 mm, 81 mm]), line([97 mm, 90 mm]), line([98.4 mm, 98 mm]), line([98 mm, 100 mm]), line([95 mm, 99 mm]), spline([[89 mm, 70 mm], [72 mm, 47 mm], [40 mm, 36 mm]]), line([0, 34 mm])) }
+  bowl = revolve(half, axis: y)
+  // 입술 아래에 두른 푸른 띠 두 줄.
+  color bowl.side(bowl.seg[5]) "#2f5c8a"
+  color bowl.side(bowl.seg[7]) "#2f5c8a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

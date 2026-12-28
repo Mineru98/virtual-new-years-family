@@ -1,0 +1,17 @@
+partdown 3
+part "물결연 붉은 색지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#c5342a"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 방구멍 둘레와 귀퉁이 띠.
+  sketch plan on xz(1.0 mm) {
+    s0 = ngon(24, across: 230 mm) - ngon(24, across: 190 mm)
+    s1 = polygon([[-108.0 mm, 390.0 mm], [-80.0 mm, 390.0 mm], [-310.0 mm, 145.0 mm], [-310.0 mm, 175.0 mm]])
+    s2 = polygon([[108.0 mm, 390.0 mm], [310.0 mm, 175.0 mm], [310.0 mm, 145.0 mm], [80.0 mm, 390.0 mm]])
+    all = s0 + s1 + s2
+  }
+  sheet = extrude(plan, 2.0 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

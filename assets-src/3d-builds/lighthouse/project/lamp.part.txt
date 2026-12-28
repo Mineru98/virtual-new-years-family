@@ -1,0 +1,13 @@
+partdown 3
+part "문등" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ffd08a"
+  bought
+  // 따뜻한 전구
+  sketch s on xz { p = path([0, 2.615 m], line([58 mm, 2.615 m]), arc([0, 2.50 m], through: [44 mm, 2.53 m])) }
+  bulb = revolve(s, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

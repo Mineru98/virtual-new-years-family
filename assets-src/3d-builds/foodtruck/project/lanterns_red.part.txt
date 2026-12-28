@@ -1,0 +1,29 @@
+partdown 3
+part "한지 등 (붉은색)" {
+  material "Paper" (density: 700 kg/m3)
+  color "#d4452c"
+  made by glue then sew
+  param y = -1960 mm "줄 위치"
+  param d = 160 mm in 140..200 mm "등 지름"
+  // 등 1
+  sketch half_0 on xz(-y) { lobe = polygon([[-1290 mm, 1824.5 mm], [-1252 mm, 1824.5 mm], [-1290 mm + 0.42 * d, 1794.5 mm], [-1290 mm + d / 2, 1744.5 mm], [-1290 mm + 0.42 * d, 1694.5 mm], [-1252 mm, 1664.5 mm], [-1290 mm, 1664.5 mm]]) }
+  lantern_0 = revolve(half_0, axis: y, at: -1290 mm)
+  // 등 3
+  sketch half_2 on xz(-y) { lobe = polygon([[-643 mm, 1777.8 mm], [-605 mm, 1777.8 mm], [-643 mm + 0.42 * d, 1747.8 mm], [-643 mm + d / 2, 1697.8 mm], [-643 mm + 0.42 * d, 1647.8 mm], [-605 mm, 1617.8 mm], [-643 mm, 1617.8 mm]]) }
+  lantern_2 = revolve(half_2, axis: y, at: -643 mm)
+  // 등 5
+  sketch half_4 on xz(-y) { lobe = polygon([[3 mm, 1777.8 mm], [41 mm, 1777.8 mm], [3 mm + 0.42 * d, 1747.8 mm], [3 mm + d / 2, 1697.8 mm], [3 mm + 0.42 * d, 1647.8 mm], [41 mm, 1617.8 mm], [3 mm, 1617.8 mm]]) }
+  lantern_4 = revolve(half_4, axis: y, at: 3 mm)
+  // 등 7
+  sketch half_6 on xz(-y) { lobe = polygon([[650 mm, 1824.5 mm], [688 mm, 1824.5 mm], [650 mm + 0.42 * d, 1794.5 mm], [650 mm + d / 2, 1744.5 mm], [650 mm + 0.42 * d, 1694.5 mm], [688 mm, 1664.5 mm], [650 mm, 1664.5 mm]]) }
+  lantern_6 = revolve(half_6, axis: y, at: 650 mm)
+  sketch cap_plan on xz(-y - 40 mm) { caps = rect(80 mm, 14 mm, center: [-1290 mm, 1832.5 mm]) + rect(80 mm, 14 mm, center: [-1290 mm, 1656.5 mm]) + rect(80 mm, 14 mm, center: [-643 mm, 1785.8 mm]) + rect(80 mm, 14 mm, center: [-643 mm, 1609.8 mm]) + rect(80 mm, 14 mm, center: [3 mm, 1785.8 mm]) + rect(80 mm, 14 mm, center: [3 mm, 1609.8 mm]) + rect(80 mm, 14 mm, center: [650 mm, 1832.5 mm]) + rect(80 mm, 14 mm, center: [650 mm, 1656.5 mm]) }
+  caps = extrude(cap_plan, 80 mm)
+  sketch tie_plan on xz(-y - 2.5 mm) { ties = rect(5 mm, 40 mm, center: [-1290 mm, 1846.5 mm]) + rect(5 mm, 40 mm, center: [-643 mm, 1799.8 mm]) + rect(5 mm, 40 mm, center: [3 mm, 1799.8 mm]) + rect(5 mm, 40 mm, center: [650 mm, 1846.5 mm]) }
+  ties = extrude(tie_plan, 5 mm)
+  // 늘어진 줄
+  sketch cord_plan on xz(-y - 3 mm) { string = stroke([[-1452 mm, 1950.0 mm], [-1290 mm, 1862.5 mm], [-966 mm, 1833.3 mm], [-643 mm, 1815.8 mm], [-320 mm, 1810.0 mm], [3 mm, 1815.8 mm], [326 mm, 1833.3 mm], [650 mm, 1862.5 mm], [812 mm, 1950.0 mm]], width: 6 mm) }
+  cord = extrude(cord_plan, 6 mm)
+  color cord "#2c2826"
+  color caps + ties "#3a2a22"
+}

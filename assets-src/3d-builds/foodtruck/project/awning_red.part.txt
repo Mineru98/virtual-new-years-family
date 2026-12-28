@@ -1,0 +1,25 @@
+partdown 3
+part "줄무늬 천막 (붉은 줄)" {
+  material "Acrylic canvas" (density: 1100 kg/m3)
+  color "#b5452f"
+  made by sew
+  use hatch = part("hatch.part")
+  param stripe = 170.8 mm "줄무늬 너비"
+  param out = 330 mm in 200..450 mm "덮개 앞으로 나온 길이"
+  let y1 = hatch.y0 - hatch.reach * cos(hatch.lift) + 12 mm
+  let z1 = hatch.z0 + hatch.reach * sin(hatch.lift) + 16 mm
+  let z2 = z1 - 95 mm
+  let at = [[-1344.6 mm, 0], [-1003.1 mm, 0], [-661.5 mm, 0], [-320.0 mm, 0], [21.5 mm, 0], [363.1 mm, 0], [704.6 mm, 0]]
+  // 비스듬한 천: 줄마다 살짝 처진다
+  sketch slope_side on yz(-1430.0 mm) {
+    cloth = polygon([[y1, z1], [y1, z1 - 7 mm], [y1 - out / 2, (z1 + z2) / 2 - 24 mm], [y1 - out, z2 - 7 mm], [y1 - out - 7 mm, z2], [y1 - out / 2, (z1 + z2) / 2 - 16 mm]])
+  }
+  slope = extrude(slope_side, stripe)
+  slopes = repeat(slope, count: 7, by: [2 * stripe, 0, 0])
+  // 둥근 끝단
+  sketch valance_plan on xz(-(y1 - out)) {
+    tongue = rect(stripe, 74 mm, center: [0, z2 - 37 mm]) + (circle(d: stripe, center: [0, z2 - 60 mm]) & rect(stripe, 200 mm, center: [0, z2 - 150 mm]))
+    tongues = repeat(tongue, at: at)
+  }
+  valance = extrude(valance_plan, 7 mm)
+}

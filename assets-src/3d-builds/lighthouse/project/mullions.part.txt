@@ -1,0 +1,13 @@
+partdown 3
+part "등롱 창살" {
+  material "1018 steel"
+  color "#ebe9e2"
+  made by weld then coat
+  param across = 2.62 m in 2.4..3 m "등롱 폭"
+  // 열두 모서리마다 선 창살
+  sketch bar_plan on xy(15.12 m) { b = spin(turn(rect(0.075 m, 0.055 m, center: [(across / 2 - 45 mm) / cos(15 deg), 0]), 15 deg), count: 12) }
+  bars = extrude(bar_plan, 1.80 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

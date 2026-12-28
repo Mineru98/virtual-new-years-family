@@ -1,0 +1,24 @@
+partdown 3
+part "가로등 기둥" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#24423f"
+  made by cast then coat
+  or made by turn, material "6061-T6"
+
+  param ring_z = 2790 mm in 2400..3000 mm "고리 중심 높이"
+
+  // 바닥 플랜지에서 종 모양으로 좁아지는 밑동과 가는 기둥.
+  sketch half on xz {
+    half = path([0, 0], line([150 mm, 0]), line([150 mm, 16 mm]), line([112 mm, 32 mm]), spline([[92 mm, 110 mm], [70 mm, 200 mm], [62 mm, 300 mm]], smooth: end), line([62 mm, 424 mm]), line([76 mm, 436 mm]), line([76 mm, 458 mm]), line([46 mm, 486 mm]), line([30 mm, 2460 mm]), line([26 mm, 2556 mm]), line([0, 2556 mm]))
+  }
+  post = revolve(half, axis: y)
+
+  // 점검구 덮개.
+  sketch hatch_plan on xz(50 mm) { hatch = rect(56 mm, 96 mm, center: [0, 366 mm]) }
+  hatch = extrude(hatch_plan, 17 mm)
+
+  // 해를 담는 둥근 고리.
+  sketch ring_plan on xz(-19 mm) { ring = ngon(22, across: 512 mm, center: [0, ring_z]) - ngon(22, across: 482 mm, center: [0, ring_z]) }
+  hoop = extrude(ring_plan, 38 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

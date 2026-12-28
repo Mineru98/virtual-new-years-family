@@ -1,0 +1,16 @@
+partdown 3
+part "문틀" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#c3bdb0"
+  made by saw then grind
+  // 돌벽에 끼운 문틀과 문턱
+  sketch jamb_plan on xz(3.14 m) { o = rect(1.36 m, 2.12 m, center: [0, 1.60 m]) - rect(1.02 m, 2.08 m, center: [0, 1.42 m]) }
+  jamb = extrude(jamb_plan, 0.42 m, down: true)
+  jamb_edge = chamfer(edges(jamb.start), 20 mm)
+  sketch threshold_outline on xy(0.5 m) { r = rect(1.10 m, 0.5 m, center: [0, -2.98 m]) }
+  threshold = extrude(threshold_outline, 70 mm)
+  threshold_edge = chamfer(edges(threshold.top, threshold.front), 12 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,36 @@
+partdown 3
+part "양망기와 어창" {
+  material "1018 steel"
+  color "#4f7f8c"
+  made by weld then coat
+  param deck = 190 mm "갑판 높이"
+  // 어창 뚜껑: 턱, 덮개, 손잡이
+  sketch coam_plan on xy(deck - 6 mm) { coam = rect(900 mm, 660 mm, center: [180 mm, -620 mm], corner: 40 mm) }
+  coaming = extrude(coam_plan, 120 mm)
+  sketch lid_plan on xy(deck + 114 mm) { lid = rect(960 mm, 720 mm, center: [180 mm, -620 mm], corner: 56 mm) }
+  lid = extrude(lid_plan, 44 mm)
+  lid_soft = chamfer(edges(lid.top, lid.sides), 14 mm)
+  sketch batten_plan on xy(deck + 156 mm) { battens = repeat(rect(840 mm, 36 mm, center: [180 mm, -620 mm]), at: [[0, -200 mm], [0, 0], [0, 200 mm]]) }
+  battens = extrude(batten_plan, 12 mm)
+  // 기관실 덮개
+  sketch box_plan on xy(deck - 6 mm) { box = rect(760 mm, 640 mm, center: [80 mm, 2150 mm], corner: 40 mm) }
+  engine_box = extrude(box_plan, 330 mm)
+  sketch box_lid on xy(deck + 324 mm) { cover = rect(810 mm, 690 mm, center: [80 mm, 2150 mm], corner: 56 mm) }
+  engine_lid = extrude(box_lid, 40 mm)
+  engine_soft = chamfer(edges(engine_lid.top, engine_lid.sides), 13 mm)
+  sketch vent_plan on xz(-1827 mm) { vents = repeat(rect(420 mm, 14 mm, center: [80 mm, 330 mm]), at: row(from: [0, -72 mm], to: [0, 72 mm], count: 5)) }
+  vents = extrude(vent_plan, 8 mm)
+  // 양망기: 받침, 볼 두 장, 감는 통, 유압 모터
+  sketch bed_plan on xy(deck - 6 mm) { bed = rect(480 mm, 380 mm, center: [-600 mm, -1050 mm], corner: 24 mm) }
+  bed = extrude(bed_plan, 60 mm)
+  sketch cheek_plan on yz(-815 mm) { cheek = polygon([[-1210 mm, deck + 50 mm], [-890 mm, deck + 50 mm], [-960 mm, deck + 420 mm], [-1140 mm, deck + 420 mm]], corner: [0, 0, 60 mm, 60 mm]) }
+  cheek = extrude(cheek_plan, 24 mm)
+  cheeks = repeat(cheek, count: 2, by: [406 mm, 0, 0])
+  sketch drum_half on xy(deck + 300 mm) { drum = polygon([[-800 mm, -1050 mm], [-800 mm, -1210 mm], [-778 mm, -1210 mm], [-764 mm, -1150 mm], [-436 mm, -1150 mm], [-422 mm, -1210 mm], [-400 mm, -1210 mm], [-400 mm, -1050 mm]]) }
+  drum = revolve(drum_half, axis: x, at: -1050 mm)
+  motor = tube(along: [[-385 mm, -1050 mm, deck + 300 mm], [-250 mm, -1050 mm, deck + 300 mm]], d: 130 mm)
+  color vents "#26353a"
+  color drum "#a7adb0"
+  color coaming + engine_box "#dfe2dc"
+  color motor + bed + cheek + cheeks "#c8682f"
+}

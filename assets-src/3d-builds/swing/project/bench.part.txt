@@ -1,0 +1,51 @@
+partdown 3
+part "그네 의자" {
+  material "Oak" (density: 720 kg/m3)
+  color "#a57a50"
+  made by saw then "steam bending" then "sanding" then coat
+  param wide = 1750 mm in 1600..1900 mm "의자 너비"
+  param seat_h = 420 mm in 380..460 mm "앉는 면 높이"
+  param back_h = 470 mm in 400..560 mm "등받이 높이"
+  param lean = 13 deg in 8..20 deg "등받이 기울기"
+  let half = wide / 2
+  // 앉는 널 여섯 장: 앞은 둥글게 내려가고 뒤는 살짝 받친다
+  sketch slat_side on yz(-half) {
+    s1 = move(turn(rect(62 mm, 24 mm, corner: 6 mm), 24 deg), by: [-214 mm, seat_h - 24 mm])
+    s2 = rect(68 mm, 24 mm, center: [-142 mm, seat_h - 12 mm], corner: 6 mm)
+    s3 = rect(68 mm, 24 mm, center: [-66 mm, seat_h - 12 mm], corner: 6 mm)
+    s4 = rect(68 mm, 24 mm, center: [10 mm, seat_h - 12 mm], corner: 6 mm)
+    s5 = rect(68 mm, 24 mm, center: [86 mm, seat_h - 12 mm], corner: 6 mm)
+    s6 = move(turn(rect(68 mm, 24 mm, corner: 6 mm), 5 deg), by: [162 mm, seat_h - 9 mm])
+    slats = s1 + s2 + s3 + s4 + s5 + s6
+  }
+  slats = extrude(slat_side, wide)
+  // 아래 받침: 앞뒤 가로보와 세로 받침 셋
+  sketch rail_side on yz(-half + 25 mm) { rails = rect(34 mm, 78 mm, center: [-196 mm, seat_h - 74 mm]) + rect(34 mm, 78 mm, center: [196 mm, seat_h - 58 mm]) }
+  rails = extrude(rail_side, wide - 50 mm)
+  sketch bearer_side on yz(-half + 6 mm) { bearer = polygon([[-200 mm, seat_h - 36 mm], [-186 mm, seat_h - 25 mm], [130 mm, seat_h - 23 mm], [218 mm, seat_h - 18 mm], [222 mm, seat_h - 100 mm], [-150 mm, seat_h - 100 mm], [-200 mm, seat_h - 84 mm]]) }
+  bearer = extrude(bearer_side, 44 mm)
+  bearers = repeat(bearer, count: 3, by: [(wide - 56 mm) / 2, 0, 0])
+
+  // 기울어진 등받이: 부드럽게 솟은 윗대와 세로 살
+  frame back_plane = place(origin: [0, 214 mm, seat_h], z: [0, -cos(lean), sin(lean)], x: [1, 0, 0])
+  sketch crest_plan on back_plane {
+    crest = path([-half + 4 mm, back_h - 78 mm], spline([[0, back_h - 34 mm], [half - 4 mm, back_h - 78 mm]]), line([half - 4 mm, back_h - 10 mm]), spline([[half * 0.5, back_h + 36 mm], [0, back_h + 58 mm], [-half * 0.5, back_h + 36 mm], [-half + 4 mm, back_h - 10 mm]]))
+    low = rect(wide - 100 mm, 56 mm, center: [0, 88 mm])
+  }
+  crest = extrude(crest_plan, 34 mm, both: true)
+  crest_soft = chamfer(edges(crest.start, crest.side(crest)) + edges(crest.end, crest.side(crest)), 7 mm)
+  sketch stile_plan on back_plane { stiles = rect(58 mm, back_h + 30 mm, center: [-half + 33 mm, back_h / 2 - 45 mm]) + rect(58 mm, back_h + 30 mm, center: [half - 33 mm, back_h / 2 - 45 mm]) }
+  stiles = extrude(stile_plan, 40 mm, both: true)
+  sketch spindle_plan on back_plane { spindles = repeat(rect(44 mm, back_h - 120 mm, center: [0, back_h / 2 + 30 mm]), at: row(from: [-half + 140 mm, 0], to: [half - 140 mm, 0], count: 15)) }
+  spindles = extrude(spindle_plan, 16 mm, both: true)
+
+  // 팔걸이: 앞이 둥글고 살짝 앞으로 흐른다
+  sketch arm_side on yz(-half + 2 mm) {
+    arm = path([284 mm, seat_h + 236 mm], line([-190 mm, seat_h + 226 mm]), spline([[-248 mm, seat_h + 214 mm], [-262 mm, seat_h + 192 mm], [-240 mm, seat_h + 188 mm]], smooth: start), line([-180 mm, seat_h + 198 mm]), line([288 mm, seat_h + 206 mm]))
+  }
+  arm = extrude(arm_side, 72 mm)
+  arm_soft = chamfer(edges(arm.start) + edges(arm.end), 7 mm)
+  sketch post_side on yz(-half + 14 mm) { post = polygon([[-224 mm, seat_h - 60 mm], [-172 mm, seat_h - 60 mm], [-182 mm, seat_h + 205 mm], [-222 mm, seat_h + 205 mm]]) }
+  post = extrude(post_side, 44 mm)
+  arm_r = mirror(arm + arm_soft + post, across: yz)
+}

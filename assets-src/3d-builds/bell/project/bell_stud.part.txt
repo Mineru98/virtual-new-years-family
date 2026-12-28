@@ -1,0 +1,29 @@
+partdown 3
+part "유두" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#94733f"
+  made by cast then "polishing"
+  // 유곽마다 들어선 아홉 개의 유두
+  sketch stud_00_outline on place(origin: [-107.6 mm, -594 mm, 2015 mm], z: [-0.177142, -0.977721, 0.112612], x: [0.983981, -0.178276, 0]) { c = ngon(6, across: 58 mm) }
+  stud_00 = extrude(stud_00_outline, 38 mm, draft: 30 deg)
+  sketch stud_01_outline on place(origin: [0, -603.6 mm, 2015 mm], z: [0, -0.993639, 0.112612], x: [1, 0, 0]) { c = ngon(6, across: 58 mm) }
+  stud_01 = extrude(stud_01_outline, 38 mm, draft: 30 deg)
+  sketch stud_02_outline on place(origin: [107.6 mm, -594 mm, 2015 mm], z: [0.177142, -0.977721, 0.112612], x: [0.983981, 0.178276, 0]) { c = ngon(6, across: 58 mm) }
+  stud_02 = extrude(stud_02_outline, 38 mm, draft: 30 deg)
+  sketch stud_10_outline on place(origin: [-107.6 mm, -578.7 mm, 2130 mm], z: [-0.179858, -0.967609, 0.177153], x: [0.98316, -0.182748, 0]) { c = ngon(6, across: 58 mm) }
+  stud_10 = extrude(stud_10_outline, 38 mm, draft: 30 deg)
+  sketch stud_11_outline on place(origin: [0, -588.6 mm, 2130 mm], z: [0, -0.984183, 0.177153], x: [1, 0, 0]) { c = ngon(6, across: 58 mm) }
+  stud_11 = extrude(stud_11_outline, 38 mm, draft: 30 deg)
+  sketch stud_12_outline on place(origin: [107.6 mm, -578.7 mm, 2130 mm], z: [0.179858, -0.967609, 0.177153], x: [0.98316, 0.182748, 0]) { c = ngon(6, across: 58 mm) }
+  stud_12 = extrude(stud_12_outline, 38 mm, draft: 30 deg)
+  sketch stud_20_outline on place(origin: [-107.5 mm, -557.6 mm, 2245 mm], z: [-0.18629, -0.966392, 0.177153], x: [0.981922, -0.189284, 0]) { c = ngon(6, across: 58 mm) }
+  stud_20 = extrude(stud_20_outline, 38 mm, draft: 30 deg)
+  sketch stud_21_outline on place(origin: [0, -567.9 mm, 2245 mm], z: [0, -0.984183, 0.177153], x: [1, 0, 0]) { c = ngon(6, across: 58 mm) }
+  stud_21 = extrude(stud_21_outline, 38 mm, draft: 30 deg)
+  sketch stud_22_outline on place(origin: [107.5 mm, -557.6 mm, 2245 mm], z: [0.18629, -0.966392, 0.177153], x: [0.981922, 0.189284, 0]) { c = ngon(6, across: 58 mm) }
+  stud_22 = extrude(stud_22_outline, 38 mm, draft: 30 deg)
+  back_studs = spin(stud_00 + stud_01 + stud_02 + stud_10 + stud_11 + stud_12 + stud_20 + stud_21 + stud_22, count: 2, about: z)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

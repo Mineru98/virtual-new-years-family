@@ -1,0 +1,19 @@
+partdown 3
+part "전망대" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#ece8de"
+  made by cast
+  param reach = 2.62 m in 2.4..2.8 m "전망대 반지름"
+  // 받침 아래 둥근 목띠
+  sketch neck_outline on xz { p = polygon([[1.50 m, 13.06 m], [1.655 m, 13.06 m], [1.70 m, 13.10 m], [1.70 m, 13.18 m], [1.655 m, 13.22 m], [1.50 m, 13.22 m]]) }
+  neck = revolve(neck_outline, axis: y)
+  // 까치발 사이로 보이는 목 부분
+  sketch drum_low on xy(13.1 m) { c = circle(d: 3.24 m) }
+  drum = extrude(drum_low, 1 m)
+  // 가장자리를 다듬은 바닥판
+  sketch deck_side on xz { p = polygon([[1.2 m, 14.02 m], [2.42 m, 14.02 m], [2.44 m, 14.10 m], [2.54 m, 14.16 m], [reach, 14.16 m], [reach, 14.27 m], [reach - 25 mm, 14.295 m], [1.2 m, 14.30 m]]) }
+  deck = revolve(deck_side, axis: y)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

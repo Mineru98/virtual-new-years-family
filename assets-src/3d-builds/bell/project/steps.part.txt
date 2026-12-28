@@ -1,0 +1,22 @@
+partdown 3
+part "계단" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#b4afa4"
+  made by saw then grind
+  param width = 2.3 m in 1.8..3 m "계단 폭"
+  // 세 단의 디딤돌. 앞뒤에 하나씩 놓는다
+  let tread = formula(y, z, is: polygon([[-3100 mm, 0], [y + 0.03 m, 0], [y, 20 mm], [y, z - 26 mm], [y + 8 mm, z - 8 mm], [y + 26 mm, z], [-3100 mm, z]]))
+  sketch low_side on yz(-width / 2) { p = tread(-4220 mm, 0.15 m) }
+  low = extrude(low_side, width)
+  sketch mid_side on yz(-width / 2) { p = tread(-3900 mm, 0.30 m) }
+  mid_step = extrude(mid_side, width)
+  sketch high_side on yz(-width / 2) { p = tread(-3580 mm, 0.45 m) }
+  high = extrude(high_side, width)
+  // 둥글게 말린 소맷돌
+  sketch cheek_side on yz(width / 2 - 10 mm) { p = path([-3150 mm, 0], line([-4420 mm, 0]), line([-4420 mm, 0.13 m]), arc([-4300 mm, 0.20 m], through: [-4390 mm, 0.19 m]), spline([[-3900 mm, 0.30 m], [-3300 mm, 0.62 m]]), line([-3150 mm, 0.62 m])) }
+  cheek = extrude(cheek_side, 0.24 m)
+  other_cheek = mirror(cheek, across: yz)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

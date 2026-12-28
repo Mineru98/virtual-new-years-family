@@ -1,0 +1,12 @@
+partdown 3
+part "창방" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 기둥머리를 잇는 창방과 밖으로 빠진 뺄목
+  sketch side_view on xz(2260 mm) { p = polygon([[-2870 mm, 3.22 m], [-2790 mm, 3.17 m], [-2650 mm, 3.20 m], [-2590 mm, 3.14 m], [2590 mm, 3.14 m], [2650 mm, 3.20 m], [2790 mm, 3.17 m], [2870 mm, 3.22 m], [2810 mm, 3.46 m], [-2810 mm, 3.46 m]]) }
+  beam = extrude(side_view, 0.18 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

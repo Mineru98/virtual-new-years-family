@@ -1,0 +1,12 @@
+partdown 3
+part "포벽" {
+  material "Plaster" (density: 1800 kg/m3)
+  color "#ead8b0"
+  made by "plastering" then coat
+  // 공포 사이를 막은 포벽
+  sketch wall_plan on xy(3640 mm) { r = rect(4760 mm, 4760 mm) - rect(4640 mm, 4640 mm) }
+  wall = extrude(wall_plan, 1.02 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

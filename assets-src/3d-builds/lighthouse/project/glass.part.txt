@@ -1,0 +1,12 @@
+partdown 3
+part "등롱 유리" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#dfeef2"
+  bought
+  // 열두 장의 판유리
+  sketch glass_plan on xy(15.15 m) { o = ngon(12, across: 2.52 m) - ngon(12, across: 2.50 m) }
+  glass = extrude(glass_plan, 1.76 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,13 @@
+partdown 3
+part "기둥" {
+  material "Pine" (density: 500 kg/m3)
+  color "#7f3225"
+  made by turn then coat
+  param d = 0.44 m in 0.35..0.5 m "기둥 지름"
+  // 아래에서 셋째 마디가 살짝 부른 배흘림 기둥
+  sketch shaft_side on xz { p = path([0, 790 mm], line([d / 2 - 12 mm, 790 mm]), spline([[d / 2, 1.65 m], [d / 2 - 10 mm, 2.5 m], [d / 2 - 30 mm, 3.05 m]]), line([0, 3.05 m])) }
+  shaft = revolve(shaft_side, axis: y)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

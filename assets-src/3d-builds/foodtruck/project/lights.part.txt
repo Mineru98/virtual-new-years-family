@@ -1,0 +1,22 @@
+partdown 3
+part "등화" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ffe9c4"
+  bought
+  use low = part("lower.part")
+  use trim = part("chrome.part")
+  let e = low.long / 2
+  // 볼록한 전조등 렌즈
+  sketch head_half on xy(trim.lamp_z) {
+    lens = path([e - 12 mm, trim.lamp_y], line([e + 58 mm, trim.lamp_y]), arc([e + 28 mm, trim.lamp_y + 92 mm], radius: 160 mm, way: ccw), line([e - 12 mm, trim.lamp_y + 92 mm]))
+  }
+  head = revolve(head_half, axis: x, at: trim.lamp_y)
+  head_l = mirror(head, across: xz)
+  // 후미등과 방향지시등
+  sketch tail_disc on yz(-e + 4 mm) { red = circle(d: 96 mm, center: [655 mm, 620 mm]) + circle(d: 96 mm, center: [-655 mm, 620 mm]) }
+  tail = extrude(tail_disc, 26 mm, down: true)
+  sketch amber_plan on yz(e - 4 mm) { amber = circle(d: 78 mm, center: [600 mm, 482 mm]) + circle(d: 78 mm, center: [-600 mm, 482 mm]) }
+  amber = extrude(amber_plan, 24 mm)
+  color tail "#d2281e"
+  color amber "#f08a24"
+}

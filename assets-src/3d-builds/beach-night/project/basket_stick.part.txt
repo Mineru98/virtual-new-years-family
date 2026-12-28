@@ -1,0 +1,16 @@
+partdown 3
+part "바구니 속 불꽃막대" {
+  material "1018 steel"
+  color "#6f6a68"
+  bought
+  // 손잡이가 위로 오게 꽂은 막대: 아래는 약재, 위는 붉은 손잡이.
+  sketch coat_plan on xy(-10 mm) { coat = ngon(5, across: 6 mm) }
+  coat = extrude(coat_plan, 120 mm)
+  sketch wire_plan on xy(108 mm) { wire = ngon(4, across: 3 mm) }
+  wire = extrude(wire_plan, 60 mm)
+  sketch grip_plan on xy(166 mm) { grip = ngon(6, across: 9 mm) }
+  grip = extrude(grip_plan, 76 mm)
+  color wire "#a7a39c"
+  color grip "#b02a26"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

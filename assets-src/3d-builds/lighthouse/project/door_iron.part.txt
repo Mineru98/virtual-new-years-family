@@ -1,0 +1,20 @@
+partdown 3
+part "문 철물" {
+  material "Wrought iron" (density: 7700 kg/m3)
+  color "#2f2d2b"
+  made by forge
+  // 창끝 모양으로 벼린 긴 돌쩌귀 두 개
+  let strap = formula(z, is: path([-0.50 m, z - 32 mm], line([0.20 m, z - 22 mm]), line([0.235 m, z - 46 mm]), line([0.34 m, z]), line([0.235 m, z + 46 mm]), line([0.20 m, z + 22 mm]), line([-0.50 m, z + 32 mm])))
+  sketch straps_outline on xz(2.965 m) { low = strap(0.92 m)
+    high = strap(2.10 m) }
+  straps = extrude(straps_outline, 20 mm)
+  sketch studs_outline on xz(2.965 m) { s = repeat(circle(d: 34 mm), at: [[-0.41 m, 0.92 m], [-0.2 m, 0.92 m], [0.02 m, 0.92 m], [0.24 m, 0.92 m], [-0.41 m, 2.1 m], [-0.2 m, 2.1 m], [0.02 m, 2.1 m], [0.24 m, 2.1 m]]) }
+  studs = extrude(studs_outline, 30 mm, draft: 25 deg)
+  // 문고리와 자물쇠 판
+  sketch plate_outline on xz(2.965 m) { r = rect(80 mm, 200 mm, center: [0.40 m, 1.50 m], corner: 16 mm) }
+  plate = extrude(plate_outline, 16 mm)
+  ring = tube(along: spline([[0.40 m, -2.985 m, 1.53 m], [0.445 m, -3.005 m, 1.47 m], [0.40 m, -3.015 m, 1.41 m], [0.355 m, -3.005 m, 1.47 m], [0.40 m, -2.985 m, 1.53 m]]), d: 14 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

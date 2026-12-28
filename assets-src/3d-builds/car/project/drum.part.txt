@@ -1,0 +1,11 @@
+partdown 3
+part "브레이크 드럼" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#3a3937"
+  made by form
+  frame drum_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch drum_half on drum_seat { half = polygon([[0, -62 mm], [140 mm, -62 mm], [192 mm, -30 mm], [192 mm, 1 mm], [0, 1 mm]]) }
+  drum = revolve(drum_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,8 @@
+{"out": "campfire-pot.glb", "ratio": 0.425, "error": 0.006, "pick": "campfire.*", "offset": [0, 0, 0], "parts": {"campfire-pot": {}, "logs": {}}, "ao": {"distance": 0.5, "samples": 128}, "tol": 0.0015,
+  "bodies": [
+    {"match": "campfire.bowl", "part": "campfire-pot", "rough": 0.78, "metal": 0.35, "pattern": "metal", "tol": 0.0035},
+    {"match": "campfire.ash", "part": "campfire-pot", "rough": 1, "tol": 0.004, "faces": {"hot": {"emissive": 1}, "warm": {"emissive": 0.55}}},
+    {"match": "campfire.log_*", "part": "campfire-pot", "rough": 0.9, "pattern": "wood", "tol": 0.003},
+    {"match": "campfire.seat_*", "part": "logs", "rough": 0.82, "pattern": "wood", "tol": 0.003}
+  ]
+}

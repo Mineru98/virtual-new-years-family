@@ -1,0 +1,19 @@
+partdown 3
+part "접은 종이 등불" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#f0dcae"
+  made by fold
+  or made by papercraft, material "Tissue paper" (density: 600 kg/m3)
+  param tone: count = 0 in 0..2 "색 고르기"
+  let w = [170 mm, 158 mm, 164 mm][tone]
+  // 납작하게 접힌 종이와 그것을 묶은 띠.
+  sketch fold_plan on xz(-7 mm) { fold = polygon([[-w / 2, -70 mm], [w / 2, -70 mm], [w / 2 + 8 mm, 52 mm], [w / 2 - 26 mm, 84 mm], [-w / 2 + 26 mm, 84 mm], [-w / 2 - 8 mm, 52 mm]]) }
+  fold = extrude(fold_plan, 14 mm)
+  sketch flap_plan on xz(6 mm) { flap = polygon([[-w / 2 + 6 mm, -66 mm], [w / 2 - 6 mm, -66 mm], [w / 2 - 10 mm, 4 mm], [0, 30 mm], [-w / 2 + 10 mm, 4 mm]]) }
+  flap = extrude(flap_plan, 5 mm)
+  sketch ribbon_plan on xz(-10 mm) { ribbon = rect(20 mm, 160 mm, center: [0, 7 mm]) }
+  ribbon = extrude(ribbon_plan, 23 mm)
+  color flap "#e6c98f"
+  color ribbon "#b8322a"
+  frame base = place(origin: [0, 0, 0], z: [0, 1, 0], x: [1, 0, 0])
+}

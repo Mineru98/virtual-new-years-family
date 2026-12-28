@@ -1,0 +1,16 @@
+partdown 3
+part "박공널" {
+  material "Pine" (density: 500 kg/m3)
+  color "#b0452e"
+  made by saw then carve then coat
+  // 지붕선을 따라 휜 박공널
+  sketch board_side on yz(2250 mm) { p = polygon([[-2200 mm, 5550.8 mm], [-1900 mm, 5704.5 mm], [-1450 mm, 5997.7 mm], [-950 mm, 6392.1 mm], [-450 mm, 6831.4 mm], [0, 7265 mm], [450 mm, 6831.4 mm], [950 mm, 6392.1 mm], [1450 mm, 5997.7 mm], [1900 mm, 5704.5 mm], [2200 mm, 5550.8 mm], [2200 mm, 5215.8 mm], [1900 mm, 5377.1 mm], [1450 mm, 5679.7 mm], [950 mm, 6081.5 mm], [450 mm, 6525.1 mm], [0, 6960 mm], [-450 mm, 6525.1 mm], [-950 mm, 6081.5 mm], [-1450 mm, 5679.7 mm], [-1900 mm, 5377.1 mm], [-2200 mm, 5215.8 mm]]) }
+  board = extrude(board_side, 55 mm)
+  // 가운데 맞댐을 가리는 지네철
+  sketch clasp_outline on yz(2300 mm) { p = polygon([[0, 7280 mm], [0.10 m, 7140 mm], [0.05 m, 6960 mm], [0, 6860 mm], [-0.05 m, 6960 mm], [-0.10 m, 7140 mm]]) }
+  clasp = extrude(clasp_outline, 14 mm)
+  color clasp.end "#c48a35"
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

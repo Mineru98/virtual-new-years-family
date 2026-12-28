@@ -1,0 +1,13 @@
+partdown 3
+part "구명환 띠" {
+  material "Canvas" (density: 700 kg/m3)
+  color "#ab2e20"
+  made by sew
+  sketch wrap_side on xz { c = circle(d: 0.125 m, center: [0.245 m, 0]) }
+  wrap = revolve(wrap_side, axis: y, angle: 32 deg)
+  wraps = spin(wrap, count: 4, about: z)
+  frame hook = place(origin: [0, 0, -0.05 m], z: [0, 0, -1], x: [1, 0, 0])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

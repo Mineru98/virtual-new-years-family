@@ -1,0 +1,15 @@
+partdown 3
+part "난간 기둥" {
+  material "1018 steel"
+  color "#dfe2e0"
+  made by weld then coat
+  param r = 2.48 m in 2.3..2.6 m "난간 반지름"
+  // 까치발 위에 하나씩 선 기둥과 발판
+  sketch post_plan on xy(14.27 m) { p = spin(rect(34 mm, 34 mm, center: [r, 0]), count: 16) }
+  posts = extrude(post_plan, 1.08 m)
+  sketch foot_plan on xy(14.27 m) { p = spin(rect(90 mm, 90 mm, center: [r, 0]), count: 16) }
+  feet = extrude(foot_plan, 42 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

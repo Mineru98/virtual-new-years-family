@@ -1,0 +1,13 @@
+partdown 3
+part "수저받침" {
+  material "Porcelain" (density: 2400 kg/m3)
+  color "#e9ece8"
+  made by "slip casting"
+  or made by mold, material "Porcelain" (density: 2400 kg/m3)
+
+  // 조약돌 모양 수저받침.
+  sketch low on xy(13 mm) { a = rect(56 mm, 20 mm, center: [143 mm, 26 mm], corner: 9 mm) }
+  sketch high on xy(23 mm) { a = rect(50 mm, 13 mm, center: [143 mm, 26 mm], corner: 6 mm) }
+  rest = loft([low, high])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

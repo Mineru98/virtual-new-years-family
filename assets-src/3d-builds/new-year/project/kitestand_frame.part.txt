@@ -1,0 +1,28 @@
+partdown 3
+part "연 거치대 나무 틀" {
+  material "Larch" (density: 590 kg/m3)
+  color "#8d623c"
+  made by saw then drill then grind
+  or made by saw, material "Pine" (density: 520 kg/m3)
+
+  // 뒤로 살짝 기운 앞틀: 기둥 셋과 가로대.
+  let lean = 12 deg
+  frame face = place(origin: [0, -120 mm, 0], z: [0, -cos(lean), sin(lean)], x: [1, 0, 0])
+  sketch post_plan on face { posts = rect(52 mm, 1240 mm, center: [-760 mm, 620 mm], corner: 7 mm) + rect(52 mm, 1240 mm, center: [760 mm, 620 mm], corner: 7 mm) + rect(46 mm, 1090 mm, center: [0, 545 mm], corner: 7 mm) }
+  posts = extrude(post_plan, 38 mm, down: true)
+  sketch rail_plan on face { rails = rect(1680 mm, 58 mm, center: [0, 1010 mm], corner: 9 mm) + rect(1680 mm, 50 mm, center: [0, 560 mm], corner: 9 mm) + rect(1680 mm, 66 mm, center: [0, 196 mm], corner: 9 mm) }
+  rails = extrude(rail_plan, 26 mm)
+  // 연을 올려놓는 턱과 흘러내리지 않게 막는 앞살.
+  sketch ledge_plan on yz(-840 mm) { ledge = polygon([[-150 mm, 196 mm], [-128 mm, 218 mm], [-226 mm, 218 mm], [-232 mm, 244 mm], [-250 mm, 240 mm], [-242 mm, 192 mm]]) }
+  ledge = extrude(ledge_plan, 1680 mm)
+  // 뒷다리.
+  sketch leg_plan on yz(-786 mm) { leg = polygon([[126 mm, 1130 mm], [92 mm, 1122 mm], [352 mm, 0], [396 mm, 0]]) }
+  leg_a = extrude(leg_plan, 40 mm)
+  sketch leg_plan_b on yz(746 mm) { leg = polygon([[126 mm, 1130 mm], [92 mm, 1122 mm], [352 mm, 0], [396 mm, 0]]) }
+  leg_b = extrude(leg_plan_b, 40 mm)
+  sketch brace_plan on yz(-786 mm) { brace = rect(30 mm, 44 mm, center: [318 mm, 240 mm], corner: 5 mm) }
+  brace = extrude(brace_plan, 1572 mm)
+  color rails "#a0724a"
+  color ledge "#7a5232"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

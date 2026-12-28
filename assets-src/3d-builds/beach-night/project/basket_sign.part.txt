@@ -1,0 +1,24 @@
+partdown 3
+part "나무 안내판" {
+  material "Cedar" (density: 380 kg/m3)
+  color "#7d5a3a"
+  made by saw then grind then coat
+  or made by carve, material "Pine" (density: 520 kg/m3)
+
+  // 모래에 박은 기둥.
+  sketch post_plan on xy { post = rect(62 mm, 54 mm, center: [255 mm, 34 mm], corner: 9 mm) }
+  post = extrude(post_plan, 1010 mm)
+  sketch cap_plan on xy(1008 mm) { cap = rect(84 mm, 76 mm, center: [255 mm, 34 mm]) }
+  cap = extrude(cap_plan, 26 mm, draft: 32 deg)
+
+  // 판자 두 장을 붙인 안내판.
+  sketch board_a on xz(-8 mm) { board = polygon([[62 mm, 836 mm], [446 mm, 832 mm], [452 mm, 966 mm], [58 mm, 962 mm]], corner: 10 mm) }
+  board_top = extrude(board_a, 26 mm)
+  sketch board_b on xz(-8 mm) { board = polygon([[68 mm, 694 mm], [452 mm, 698 mm], [448 mm, 824 mm], [60 mm, 828 mm]], corner: 10 mm) }
+  board_low = extrude(board_b, 26 mm)
+  soft = chamfer(edges(board_top.end + board_low.end), 4 mm)
+  color board_top "#a87b4c"
+  color board_low "#9a6d40"
+  color cap "#5e4129"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

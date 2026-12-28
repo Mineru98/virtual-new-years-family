@@ -1,0 +1,32 @@
+partdown 3
+part "우체통 몸통" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#b3271e"
+  made by cast then coat
+  or made by weld, material "1018 steel"
+
+  param width = 600 mm in 480..700 mm "몸통 폭"
+  param depth = 430 mm in 340..520 mm "몸통 깊이"
+  let r = width / 2
+
+  // 위가 반달처럼 둥근 몸통. 앞뒤 모서리를 크게 굴린다.
+  sketch arch on xz(depth / 2) {
+    outline = path([-r, 120 mm], line([r, 120 mm]), line([r, 1416 mm]), arc([-r, 1416 mm], through: [0, 1416 mm + r]), line([-r, 120 mm]))
+  }
+  body = extrude(arch, depth, down: true)
+  soft = fillet(edges(body.start + body.end, body.sides), 30 mm)
+
+  // 허리띠와 밑동의 몰딩.
+  sketch belt_plan on xy(1086 mm) { belt = rect(width + 22 mm, depth + 22 mm, corner: 38 mm) }
+  belt = extrude(belt_plan, 24 mm)
+  sketch skirt_plan on xy(118 mm) { skirt = rect(width + 34 mm, depth + 34 mm, corner: 44 mm) }
+  skirt = extrude(skirt_plan, 58 mm, draft: 9 deg)
+
+  // 편지를 꺼내는 문.
+  sketch door_plan on xz(depth / 2 - 2 mm) { door = rect(440 mm, 780 mm, center: [0, 636 mm], corner: 34 mm) }
+  door = extrude(door_plan, 16 mm)
+  door_edge = chamfer(edges(door.end, door.sides), 5 mm)
+  sketch panel_plan on xz(depth / 2 + 14 mm) { panel = rect(356 mm, 696 mm, center: [0, 636 mm], corner: 26 mm) }
+  panel = cut(panel_plan, depth: 5 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "불꽃 장식" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#86673a"
+  made by cast then "polishing"
+  // 앞뒤의 조용한 돋을새김. 떠오르는 해를 품은 불꽃과 구름
+  sketch flame_outline on place(origin: [0, -632.8 mm, 1550 mm], z: [0, -0.999062, 0.043293], x: [1, 0, 0]) { halo = polygon([[0, 262.5 mm], [56.2 mm, 175 mm], [125 mm, 100 mm], [131.3 mm, 0], [87.5 mm, -87.5 mm], [0, -125 mm], [-87.5 mm, -87.5 mm], [-131.3 mm, 0], [-125 mm, 100 mm], [-56.2 mm, 175 mm]]) - polygon([[0, 210 mm], [45 mm, 140 mm], [100 mm, 80 mm], [105 mm, 0], [70 mm, -70 mm], [0, -100 mm], [-70 mm, -70 mm], [-105 mm, 0], [-100 mm, 80 mm], [-45 mm, 140 mm]])
+    sun = ngon(12, across: 0.10 m, center: [0, 5 mm])
+    cloud_a = polygon([[-0.112 m, -0.150 m], [-0.100 m, -0.161 m], [0.100 m, -0.161 m], [0.112 m, -0.150 m], [0.100 m, -0.139 m], [-0.100 m, -0.139 m]])
+    cloud_b = polygon([[-0.162 m, -0.182 m], [-0.150 m, -0.192 m], [0.040 m, -0.192 m], [0.052 m, -0.182 m], [0.040 m, -0.172 m], [-0.150 m, -0.172 m]])
+    cloud_c = polygon([[-0.042 m, -0.213 m], [-0.030 m, -0.223 m], [0.150 m, -0.223 m], [0.162 m, -0.213 m], [0.150 m, -0.203 m], [-0.030 m, -0.203 m]]) }
+  flame = extrude(flame_outline, 22 mm)
+  other = spin(flame, count: 2, about: z)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

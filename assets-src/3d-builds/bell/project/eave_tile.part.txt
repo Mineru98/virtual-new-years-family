@@ -1,0 +1,11 @@
+partdown 3
+part "수막새" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#62666b"
+  made by mold then "firing"
+  // 줄 끝을 막는 둥근 막새. 앞면은 +Z
+  sketch disc_plan on xy(-30 mm) { c = turn(ngon(7, across: 0.18 m), 90 deg) }
+  disc = extrude(disc_plan, 55 mm)
+
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

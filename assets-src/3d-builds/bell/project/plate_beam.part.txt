@@ -1,0 +1,13 @@
+partdown 3
+part "평방" {
+  material "Pine" (density: 500 kg/m3)
+  color "#2f5f55"
+  made by saw then "joinery" then coat
+  // 공포를 받는 넓적한 평방
+  sketch plan on xy(3.46 m) { r = rect(5700 mm, 0.36 m, center: [0, -2350 mm]) }
+  plate = extrude(plan, 0.2 m)
+  plate_edge = chamfer(edges(plate.side(r.left) + plate.side(r.right), plate.bottom), 60 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

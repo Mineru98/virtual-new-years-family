@@ -1,0 +1,24 @@
+partdown 3
+part "차림판" {
+  material "Birch plywood" (density: 680 kg/m3)
+  color "#2f3a35"
+  made by cnc_router then coat
+  let cx = 330 mm
+  // 칠판과 나무 테
+  sketch slate_plan on xz(-827 mm) { slate = rect(820 mm, 620 mm, center: [cx, 1530 mm]) }
+  slate = extrude(slate_plan, 16 mm)
+  sketch frame_plan on xz(-827 mm) { frame = rect(880 mm, 680 mm, center: [cx, 1530 mm], corner: 10 mm) - rect(810 mm, 610 mm, center: [cx, 1530 mm]) }
+  frame_wood = extrude(frame_plan, 34 mm)
+  // 분필로 쓴 차림: 제목 밑줄, 네 줄, 그릇 그림
+  sketch chalk_plan on xz(-812 mm) {
+    title = rect(300 mm, 38 mm, center: [cx, 1770 mm])
+    under = rect(420 mm, 8 mm, center: [cx, 1726 mm])
+    names = repeat(rect(250 mm, 26 mm), at: [[cx - 220 mm, 1660 mm], [cx - 235 mm, 1590 mm], [cx - 212 mm, 1520 mm], [cx - 240 mm, 1450 mm]])
+    prices = repeat(rect(110 mm, 26 mm), at: [[cx + 60 mm, 1660 mm], [cx + 60 mm, 1590 mm], [cx + 60 mm, 1520 mm], [cx + 60 mm, 1450 mm]])
+    bowl = circle(d: 190 mm, center: [cx + 270 mm, 1390 mm]) & rect(200 mm, 95 mm, center: [cx + 270 mm, 1342 mm])
+    steam = stroke([[cx + 240 mm, 1420 mm], [cx + 250 mm, 1450 mm], [cx + 238 mm, 1480 mm]], width: 9 mm) + stroke([[cx + 290 mm, 1420 mm], [cx + 300 mm, 1450 mm], [cx + 288 mm, 1480 mm]], width: 9 mm)
+  }
+  chalk = extrude(chalk_plan, 5 mm)
+  color frame_wood "#a06d3c"
+  color chalk "#f2ead8"
+}

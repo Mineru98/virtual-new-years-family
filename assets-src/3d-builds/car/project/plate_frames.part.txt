@@ -1,0 +1,30 @@
+partdown 3
+part "번호판 틀" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame front_frame_seat = place(origin: [0, -1733 mm, 262 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch front_frame_plan on front_frame_seat { area = rect(342 mm, 104 mm, corner: 12 mm) - rect(326 mm, 88 mm, corner: 7 mm) }
+  front_frame = extrude(front_frame_plan, 11 mm)
+  frame rear_frame_seat = place(origin: [0, 1749.13 mm, 486 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_frame_plan on rear_frame_seat { area = rect(342 mm, 104 mm, corner: 12 mm) - rect(326 mm, 88 mm, corner: 7 mm) }
+  rear_frame = extrude(rear_frame_plan, 11 mm)
+  front_stay_left = tube(along: [[110 mm, -1738 mm, 288 mm], [110 mm, -1650 mm, 288 mm]], d: 14 mm, bend: 0)
+  front_stay_right = tube(along: [[-110 mm, -1738 mm, 288 mm], [-110 mm, -1650 mm, 288 mm]], d: 14 mm, bend: 0)
+  frame rear_backing_seat = place(origin: [0, 1727.13 mm, 486 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_backing_plan on rear_backing_seat { area = rect(300 mm, 60 mm, corner: 6 mm) }
+  rear_backing = extrude(rear_backing_plan, 24 mm)
+  plate_light = sew([
+    [[[-92 mm, 1747.5 mm, 550 mm], [-92 mm, 1745.92 mm, 553.39 mm], [-92 mm, 1741.77 mm, 557.4 mm], [-92 mm, 1736.64 mm, 560.49 mm], [-92 mm, 1732.48 mm, 561.48 mm], [-92 mm, 1730.9 mm, 560 mm], [-92 mm, 1732.48 mm, 556.61 mm], [-92 mm, 1736.64 mm, 552.6 mm], [-92 mm, 1741.77 mm, 549.51 mm], [-92 mm, 1745.92 mm, 548.52 mm], [-92 mm, 1747.5 mm, 550 mm]],
+     [[-69 mm, 1762.26 mm, 550 mm], [-69 mm, 1757.86 mm, 557.73 mm], [-69 mm, 1746.33 mm, 564.42 mm], [-69 mm, 1732.07 mm, 567.51 mm], [-69 mm, 1720.54 mm, 565.82 mm], [-69 mm, 1716.14 mm, 560 mm], [-69 mm, 1720.54 mm, 552.27 mm], [-69 mm, 1732.07 mm, 545.58 mm], [-69 mm, 1746.33 mm, 542.49 mm], [-69 mm, 1757.86 mm, 544.18 mm], [-69 mm, 1762.26 mm, 550 mm]],
+     [[-46 mm, 1764.83 mm, 550 mm], [-46 mm, 1759.94 mm, 558.49 mm], [-46 mm, 1747.12 mm, 565.64 mm], [-46 mm, 1731.28 mm, 568.73 mm], [-46 mm, 1718.46 mm, 566.58 mm], [-46 mm, 1713.57 mm, 560 mm], [-46 mm, 1718.46 mm, 551.51 mm], [-46 mm, 1731.28 mm, 544.36 mm], [-46 mm, 1747.12 mm, 541.27 mm], [-46 mm, 1759.94 mm, 543.42 mm], [-46 mm, 1764.83 mm, 550 mm]],
+     [[-23 mm, 1765.19 mm, 550 mm], [-23 mm, 1760.23 mm, 558.59 mm], [-23 mm, 1747.23 mm, 565.81 mm], [-23 mm, 1731.17 mm, 568.9 mm], [-23 mm, 1718.18 mm, 566.68 mm], [-23 mm, 1713.21 mm, 560 mm], [-23 mm, 1718.18 mm, 551.41 mm], [-23 mm, 1731.17 mm, 544.19 mm], [-23 mm, 1747.23 mm, 541.1 mm], [-23 mm, 1760.23 mm, 543.32 mm], [-23 mm, 1765.19 mm, 550 mm]],
+     [[0, 1765.2 mm, 550 mm], [0, 1760.24 mm, 558.6 mm], [0, 1747.24 mm, 565.82 mm], [0, 1731.17 mm, 568.91 mm], [0, 1718.17 mm, 566.69 mm], [0, 1713.2 mm, 560 mm], [0, 1718.17 mm, 551.4 mm], [0, 1731.17 mm, 544.18 mm], [0, 1747.24 mm, 541.09 mm], [0, 1760.24 mm, 543.31 mm], [0, 1765.2 mm, 550 mm]],
+     [[23 mm, 1765.19 mm, 550 mm], [23 mm, 1760.23 mm, 558.59 mm], [23 mm, 1747.23 mm, 565.81 mm], [23 mm, 1731.17 mm, 568.9 mm], [23 mm, 1718.18 mm, 566.68 mm], [23 mm, 1713.21 mm, 560 mm], [23 mm, 1718.18 mm, 551.41 mm], [23 mm, 1731.17 mm, 544.19 mm], [23 mm, 1747.23 mm, 541.1 mm], [23 mm, 1760.23 mm, 543.32 mm], [23 mm, 1765.19 mm, 550 mm]],
+     [[46 mm, 1764.83 mm, 550 mm], [46 mm, 1759.94 mm, 558.49 mm], [46 mm, 1747.12 mm, 565.64 mm], [46 mm, 1731.28 mm, 568.73 mm], [46 mm, 1718.46 mm, 566.58 mm], [46 mm, 1713.57 mm, 560 mm], [46 mm, 1718.46 mm, 551.51 mm], [46 mm, 1731.28 mm, 544.36 mm], [46 mm, 1747.12 mm, 541.27 mm], [46 mm, 1759.94 mm, 543.42 mm], [46 mm, 1764.83 mm, 550 mm]],
+     [[69 mm, 1762.26 mm, 550 mm], [69 mm, 1757.86 mm, 557.73 mm], [69 mm, 1746.33 mm, 564.42 mm], [69 mm, 1732.07 mm, 567.51 mm], [69 mm, 1720.54 mm, 565.82 mm], [69 mm, 1716.14 mm, 560 mm], [69 mm, 1720.54 mm, 552.27 mm], [69 mm, 1732.07 mm, 545.58 mm], [69 mm, 1746.33 mm, 542.49 mm], [69 mm, 1757.86 mm, 544.18 mm], [69 mm, 1762.26 mm, 550 mm]],
+     [[92 mm, 1747.5 mm, 550 mm], [92 mm, 1745.92 mm, 553.39 mm], [92 mm, 1741.77 mm, 557.4 mm], [92 mm, 1736.64 mm, 560.49 mm], [92 mm, 1732.48 mm, 561.48 mm], [92 mm, 1730.9 mm, 560 mm], [92 mm, 1732.48 mm, 556.61 mm], [92 mm, 1736.64 mm, 552.6 mm], [92 mm, 1741.77 mm, 549.51 mm], [92 mm, 1745.92 mm, 548.52 mm], [92 mm, 1747.5 mm, 550 mm]]]
+  ])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

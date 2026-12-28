@@ -1,0 +1,15 @@
+partdown 3
+assembly "바다 망원경" {
+  use base_brass = part("telescope_base_brass.part")
+  use brass = part("telescope_brass.part")
+  use dark = part("telescope_dark.part")
+  use head = part("telescope_head.part")
+  use lens = part("telescope_lens.part")
+  use pedestal = part("telescope_pedestal.part")
+  joint fix_base_brass = fixed(world, base_brass.base, same_way: true)
+  joint fix_brass = fixed(world, brass.base, same_way: true)
+  joint fix_dark = fixed(world, dark.base, same_way: true)
+  joint fix_head = fixed(world, head.base, same_way: true)
+  joint fix_lens = fixed(world, lens.base, same_way: true)
+  joint fix_pedestal = fixed(world, pedestal.base, same_way: true)
+}

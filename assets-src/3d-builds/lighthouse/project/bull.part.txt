@@ -1,0 +1,12 @@
+partdown 3
+part "과녁 렌즈" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#fff1cf"
+  made by cast then grind
+  // 볼록한 과녁 렌즈. 돌 때마다 빛줄기가 번쩍인다
+  sketch bull_side on yz { p = polygon([[-0.40 m, 15.93 m], [-0.512 m, 15.93 m], [-0.505 m, 15.98 m], [-0.482 m, 16.022 m], [-0.462 m, 16.025 m], [-0.482 m, 16.033 m], [-0.455 m, 16.072 m], [-0.40 m, 16.072 m]]) }
+  bull = revolve(bull_side, axis: x, at: 15.93 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

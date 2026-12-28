@@ -1,0 +1,15 @@
+partdown 3
+part "붉은 띠" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#ab2e20"
+  made by cast then coat
+  // 전망대 아래 붉은 띠
+  sketch b0 on xy(12.0 m) { c = circle(d: 3.400 m) }
+  sketch b1 on xy(13.09 m) { c = circle(d: 3.284 m) }
+  sketch bm on xy(12.6 m) { c = circle(d: 3.342 m) }
+  band_low = loft([b0, bm])
+  band_high = loft([bm, b1])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

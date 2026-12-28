@@ -1,0 +1,9 @@
+partdown 3
+part "배 이름 해돋이호" {
+  material "Acrylic" (density: 1190 kg/m3)
+  color "#1c3f5c"
+  made by laser then glue
+  // 해돋이호: 글자 획을 직접 그렸다
+  sketch letters_plan on xz(-61 mm) { letters = rect(37.2 mm, 17.1 mm, center: [-295.4 mm, 986.9 mm]) + rect(86.8 mm, 17.1 mm, center: [-295.4 mm, 955.9 mm]) + circle(d: 74.4 mm, center: [-295.4 mm, 894.7 mm]) - circle(d: 37.2 mm, center: [-295.4 mm, 894.7 mm]) + rect(18.6 mm, 142.6 mm, center: [-233.4 mm, 919.5 mm]) + rect(18.6 mm, 155.0 mm, center: [-196.2 mm, 919.5 mm]) + rect(24.8 mm, 18.6 mm, center: [-214.8 mm, 919.5 mm]) + rect(96.1 mm, 17.1 mm, center: [-89.0 mm, 986.9 mm]) + rect(17.1 mm, 57.4 mm, center: [-128.5 mm, 966.8 mm]) + rect(99.2 mm, 17.1 mm, center: [-87.4 mm, 946.6 mm]) + rect(18.6 mm, 26.4 mm, center: [-89.0 mm, 928.0 mm]) + rect(151.9 mm, 17.1 mm, center: [-89.0 mm, 909.4 mm]) + rect(86.8 mm, 17.1 mm, center: [-87.4 mm, 880.0 mm]) + rect(17.1 mm, 46.5 mm, center: [-122.3 mm, 865.2 mm]) + rect(89.9 mm, 17.1 mm, center: [-85.8 mm, 850.5 mm]) + circle(d: 86.8 mm, center: [62.7 mm, 922.6 mm]) - circle(d: 46.5 mm, center: [62.7 mm, 922.6 mm]) + rect(18.6 mm, 155.0 mm, center: [143.3 mm, 919.5 mm]) + rect(40.3 mm, 17.1 mm, center: [257.1 mm, 990.0 mm]) + rect(120.9 mm, 17.1 mm, center: [257.1 mm, 962.1 mm]) + circle(d: 68.2 mm, center: [257.1 mm, 913.3 mm]) - circle(d: 34.1 mm, center: [257.1 mm, 913.3 mm]) + rect(18.6 mm, 27.9 mm, center: [257.1 mm, 868.4 mm]) + rect(158.1 mm, 17.1 mm, center: [257.1 mm, 850.5 mm]) }
+  letters = extrude(letters_plan, 9 mm)
+}

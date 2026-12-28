@@ -1,0 +1,14 @@
+partdown 3
+part "공포 살미" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 밖으로 내민 살미 두 단. 끝은 소 혀처럼 들렸다
+  sketch out_1_outline on yz(-45 mm) { p = polygon([[400 mm, 240 mm], [400 mm, 150 mm], [300 mm, 90 mm], [-260 mm, 90 mm], [-400 mm, 125 mm], [-540 mm, 225 mm], [-515 mm, 250 mm], [-380 mm, 220 mm], [-320 mm, 240 mm]]) }
+  out_1 = extrude(out_1_outline, 90 mm)
+  sketch out_2_outline on yz(-45 mm) { p = polygon([[600 mm, 440 mm], [600 mm, 350 mm], [500 mm, 290 mm], [-540 mm, 290 mm], [-680 mm, 325 mm], [-820 mm, 425 mm], [-795 mm, 450 mm], [-660 mm, 420 mm], [-600 mm, 440 mm]]) }
+  out_2 = extrude(out_2_outline, 90 mm)
+
+  // 평방 윗면에 앉는 자리
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

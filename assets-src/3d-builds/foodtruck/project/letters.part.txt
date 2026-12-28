@@ -1,0 +1,25 @@
+partdown 3
+part "떡국 글자" {
+  material "Acrylic" (density: 1190 kg/m3)
+  color "#fff0cf"
+  made by laser then glue
+  use sign = part("sign.part")
+  param thick = 34 mm in 20..60 mm "글자 두께"
+  // 떡: 쌍디귿, ㅓ, 받침 ㄱ / 국: ㄱ, ㅜ, 받침 ㄱ
+  sketch big_plan on xz(-sign.front_y) {
+    ssang_digeut = rect(116.0 mm, 50.0 mm, center: [-619.0 mm, 2923.0 mm]) + rect(50.0 mm, 218.0 mm, center: [-652.0 mm, 2839.0 mm]) + rect(124.0 mm, 50.0 mm, center: [-615.0 mm, 2755.0 mm]) + rect(116.0 mm, 50.0 mm, center: [-481.0 mm, 2923.0 mm]) + rect(50.0 mm, 218.0 mm, center: [-514.0 mm, 2839.0 mm]) + rect(124.0 mm, 50.0 mm, center: [-477.0 mm, 2755.0 mm])
+    eo = rect(50.0 mm, 254.0 mm, center: [-280.0 mm, 2821.0 mm]) + rect(100.0 mm, 50.0 mm, center: [-341.0 mm, 2841.0 mm])
+    giyeok_a = rect(332.0 mm, 50.0 mm, center: [-421.0 mm, 2633.0 mm]) + rect(50.0 mm, 150.0 mm, center: [-280.0 mm, 2583.0 mm])
+    giyeok_b = rect(328.0 mm, 50.0 mm, center: [27.0 mm, 2923.0 mm]) + rect(50.0 mm, 158.0 mm, center: [166.0 mm, 2869.0 mm])
+    u_vowel = rect(440.0 mm, 50.0 mm, center: [27.0 mm, 2739.0 mm]) + rect(50.0 mm, 90.0 mm, center: [27.0 mm, 2719.0 mm])
+    giyeok_c = rect(328.0 mm, 50.0 mm, center: [27.0 mm, 2623.0 mm]) + rect(50.0 mm, 140.0 mm, center: [166.0 mm, 2578.0 mm])
+    word = ssang_digeut + eo + giyeok_a + giyeok_b + u_vowel + giyeok_c
+  }
+  big = extrude(big_plan, thick)
+  // 새해: 왼쪽에 작게 위아래로
+  sketch small_plan on xz(-sign.front_y) {
+    word = rect(24.6 mm, 188.6 mm, center: [-858.3 mm, 2842.5 mm]) + rect(24.6 mm, 205.0 mm, center: [-809.1 mm, 2842.5 mm]) + rect(41.0 mm, 24.6 mm, center: [-833.7 mm, 2842.5 mm]) + stroke([[-944.4 mm, 2932.7 mm], [-952.6 mm, 2871.2 mm], [-1001.8 mm, 2764.6 mm]], width: 25.6 mm) + stroke([[-950.5 mm, 2875.3 mm], [-891.1 mm, 2768.7 mm]], width: 25.6 mm) + rect(24.6 mm, 188.6 mm, center: [-858.3 mm, 2610.5 mm]) + rect(24.6 mm, 205.0 mm, center: [-809.1 mm, 2610.5 mm]) + rect(41.0 mm, 24.6 mm, center: [-833.7 mm, 2610.5 mm]) + rect(49.2 mm, 22.5 mm, center: [-944.4 mm, 2699.7 mm]) + rect(114.8 mm, 22.5 mm, center: [-944.4 mm, 2658.7 mm]) + circle(d: 94.3 mm, center: [-944.4 mm, 2577.7 mm]) - circle(d: 45.1 mm, center: [-944.4 mm, 2577.7 mm])
+  }
+  small = extrude(small_plan, 22 mm)
+  color small "#f2b24a"
+}

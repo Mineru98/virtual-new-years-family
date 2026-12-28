@@ -1,0 +1,23 @@
+partdown 3
+part "돛대와 집어등 틀" {
+  material "1018 steel"
+  color "#e9e6dc"
+  made by saw then weld then coat
+  // 이물 돛대: 위로 갈수록 가늘다
+  sketch mast_half on xz(1850 mm) { mast = polygon([[0, 715 mm], [70 mm, 715 mm], [70 mm, 751 mm], [42 mm, 765 mm], [26 mm, 2900 mm], [0, 2915 mm]]) }
+  mast = revolve(mast_half, axis: y)
+  yard = tube(along: [[-500 mm, -1850 mm, 2400 mm], [500 mm, -1850 mm, 2400 mm]], d: 46 mm)
+  knee_a = tube(along: [[-300 mm, -1850 mm, 2395 mm], [0, -1850 mm, 2140 mm]], d: 26 mm)
+  knee_b = tube(along: [[300 mm, -1850 mm, 2395 mm], [0, -1850 mm, 2140 mm]], d: 26 mm)
+  // 고물 문틀
+  arch = tube(along: [[-780 mm, 2500 mm, 180 mm], [-780 mm, 2500 mm, 2400 mm], [780 mm, 2500 mm, 2400 mm], [780 mm, 2500 mm, 180 mm]], d: 54 mm, bend: 160 mm)
+  arch_bar = tube(along: [[-775 mm, 2500 mm, 1950 mm], [775 mm, 2500 mm, 1950 mm]], d: 34 mm)
+  // 집어등을 거는 두 줄
+  line_r = tube(along: spline([[430.0 mm, -1850.0 mm, 2400.0 mm], [430.0 mm, -1000.0 mm, 2356.0 mm], [430.0 mm, -150.0 mm, 2333.3 mm], [430.0 mm, 700.0 mm, 2332.1 mm], [430.0 mm, 1550.0 mm, 2352.2 mm], [430.0 mm, 2500.0 mm, 2400.0 mm]]), d: 16 mm)
+  line_l = mirror(line_r, across: yz)
+  // 돛대를 잡아 주는 당김줄
+  stay_f = tube(along: [[0, -1862 mm, 2840 mm], [0, -3330 mm, 1016 mm]], d: 9 mm)
+  stay_r = tube(along: [[12 mm, -1840 mm, 2840 mm], [770 mm, 2480 mm, 2400 mm]], d: 9 mm)
+  stay_l = mirror(stay_r, across: yz)
+  color stay_f + stay_r + stay_l + line_r + line_l "#5b6064"
+}

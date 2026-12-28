@@ -1,0 +1,12 @@
+partdown 3
+part "창유리" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ffd9a0"
+  bought
+  // 안쪽 등불이 비치는 유리
+  sketch pane_plan on xz(0) { p = polygon([[-0.3 m, 0.03 m], [0.3 m, 0.03 m], [0.300 m, 0.780 m], [0.260 m, 0.930 m], [0.150 m, 1.040 m], [0.000 m, 1.080 m], [-0.150 m, 1.040 m], [-0.260 m, 0.930 m], [-0.300 m, 0.780 m]]) }
+  pane = extrude(pane_plan, 12 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

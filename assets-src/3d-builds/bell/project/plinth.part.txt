@@ -1,0 +1,15 @@
+partdown 3
+part "주춧돌" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#bfb9ac"
+  made by carve
+  // 네모 받침 위에 둥근 자리를 새긴 주춧돌
+  sketch block_plan on xy(570 mm) { r = rect(0.74 m, 0.74 m) }
+  block = extrude(block_plan, 0.13 m)
+  block_edge = chamfer(edges(block.top, block.sides), 26 mm)
+  sketch seat_side on xz { p = polygon([[0, 680 mm], [0.31 m, 680 mm], [0.295 m, 750 mm], [0.255 m, 800 mm], [0, 800 mm]]) }
+  seat = revolve(seat_side, axis: y)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,5 @@
+{"out": "sparkler.glb", "pick": "sparkler.*", "offset": [-1400, 0, -45], "parts": {"sparkler": {}}, "ao": false,
+  "bodies": [
+    {"match": "sparkler.stick", "rough": 0.75, "faces": {"tip": {"emissive": 0.9}, "wire": {"rough": 0.4, "metal": 0.8}, "band": {"rough": 0.35, "metal": 0.7}}}
+  ]
+}

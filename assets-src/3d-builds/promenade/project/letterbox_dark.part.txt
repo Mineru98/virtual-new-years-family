@@ -1,0 +1,14 @@
+partdown 3
+part "우체통 투입구 안쪽" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#15171a"
+  made by mold
+  or made by cut, material "EPDM" (density: 1200 kg/m3)
+  param front = 215 mm in 170..260 mm "몸통 앞면"
+  sketch slot_plan on xz(front - 1 mm) { slot = rect(262 mm, 30 mm, center: [0, 1170 mm]) }
+  slot = extrude(slot_plan, 4 mm)
+  // 문과 몸통 사이의 틈.
+  sketch gap_plan on xz(front - 3 mm) { gap = rect(456 mm, 796 mm, center: [0, 636 mm], corner: 42 mm) }
+  gap = extrude(gap_plan, 5 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

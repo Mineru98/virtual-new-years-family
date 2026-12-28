@@ -1,0 +1,18 @@
+partdown 3
+part "항해등과 탐조등 렌즈" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#fff2d2"
+  bought
+  sketch lens_plan on xz(-24 mm) { lens = circle(d: 168 mm, center: [0, 2120 mm]) }
+  lens = extrude(lens_plan, 12 mm)
+  // 좌현 붉은 등, 우현 푸른 등
+  sketch port_plan on xy(2004 mm) { port = rect(60 mm, 110 mm, center: [560 mm, 260 mm], corner: 14 mm) }
+  port = extrude(port_plan, 90 mm)
+  sketch star_plan on xy(2004 mm) { star = rect(60 mm, 110 mm, center: [-560 mm, 260 mm], corner: 14 mm) }
+  star = extrude(star_plan, 90 mm)
+  // 돛대 꼭대기 흰 등
+  sketch top_half on xz(1850 mm) { top_lamp = polygon([[0, 2912 mm], [36 mm, 2912 mm], [40 mm, 2950 mm], [30 mm, 2986 mm], [0, 2992 mm]]) }
+  top_lamp = revolve(top_half, axis: y)
+  color port "#d8342a"
+  color star "#2f9a5b"
+}

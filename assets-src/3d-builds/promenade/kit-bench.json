@@ -1,0 +1,7 @@
+{"out": "bench.glb", "ratio": 0.342, "error": 0.004, "pick": "bench.*", "offset": [1700, 0, 0], "parts": {"bench": {}}, "ao": {"distance": 0.7, "samples": 128},
+  "bodies": [
+    {"match": "bench.iron", "tol": 0.0012, "rough": 0.55, "metal": 0.25, "pattern": "paint"},
+    {"match": "bench.bolts", "rough": 0.35, "metal": 0.9, "pattern": "metal"},
+    {"match": "bench.slats", "rough": 0.62, "pattern": "wood"}
+  ]
+}

@@ -1,0 +1,9 @@
+{"out": "kite.glb", "pick": "kite.*", "offset": [0, 0, -400], "parts": {"kite": {}, "reel": {"pivot": [0.47, -0.14, 0]}}, "ao": false,
+  "bodies": [
+    {"match": "kite.reel_wood*", "part": "reel", "rough": 0.6, "pattern": "wood", "tol": 0.0016},
+    {"match": "kite.reel_thread*", "part": "reel", "rough": 0.9, "pattern": "rope"},
+    {"match": "kite.spars", "part": "kite", "rough": 0.6, "pattern": "wood"},
+    {"match": "kite.string", "part": "kite", "rough": 0.9, "tol": 0.0012},
+    {"match": "kite.*", "part": "kite", "rough": 0.92, "pattern": "fabric"}
+  ]
+}

@@ -1,0 +1,12 @@
+partdown 3
+part "나무 손잡이" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#6d3b1e"
+  made by form
+  frame gear_knob_seat = place(origin: [0, -45 mm, 528 mm], z: [-1, 0, 0], x: [0, -0.984183, 0.177153])
+  sketch gear_knob_half on gear_knob_seat { half = path([0, 0], line([13 mm, 0]), spline([[25 mm, 20 mm], [23 mm, 42 mm], [0, 54 mm]])) }
+  gear_knob = revolve(gear_knob_half, axis: y)
+  brake_grip = tube(along: spline([[52 mm, 205 mm, 399 mm], [52 mm, 160 mm, 426 mm], [52 mm, 108 mm, 457 mm]]), d: 27 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

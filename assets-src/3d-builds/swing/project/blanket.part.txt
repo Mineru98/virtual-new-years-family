@@ -1,0 +1,21 @@
+partdown 3
+part "뜨개 담요" {
+  material "Wool" (density: 220 kg/m3)
+  color "#efe2c6"
+  made by "knitting"
+  param from_x = -175 mm "담요 왼쪽 끝"
+  // 넓게 접은 아래 겹
+  sketch under_side on yz(-175 mm) { fold = polygon([[227.0 mm, 627.4 mm], [297.4 mm, 932.4 mm], [316.3 mm, 956.9 mm], [339.3 mm, 962.7 mm], [357.4 mm, 947.5 mm], [363.7 mm, 917.1 mm], [286.7 mm, 557.2 mm], [268.2 mm, 561.4 mm], [347.1 mm, 920.9 mm], [341.5 mm, 934.5 mm], [324.9 mm, 938.3 mm], [314.0 mm, 928.5 mm], [243.6 mm, 623.6 mm]]) }
+  under_fold = extrude(under_side, 350 mm)
+  // 위 겹: 붉은 줄무늬를 사이에 넣는다
+  sketch over_side on yz(-158 mm) { fold = polygon([[224.2 mm, 686.5 mm], [281.8 mm, 936.0 mm], [310.4 mm, 975.2 mm], [342.9 mm, 978.3 mm], [370.8 mm, 961.2 mm], [379.2 mm, 913.5 mm], [321.4 mm, 636.4 mm], [303.9 mm, 640.4 mm], [363.7 mm, 917.1 mm], [353.6 mm, 949.2 mm], [320.5 mm, 956.8 mm], [297.4 mm, 932.4 mm], [239.8 mm, 682.9 mm]]) }
+  over_fold = extrude(over_side, 316 mm)
+  sketch stripe_side on yz(-120 mm) { fold = polygon([[222.4 mm, 687.5 mm], [279.9 mm, 936.4 mm], [309.5 mm, 977.0 mm], [343.3 mm, 980.3 mm], [372.3 mm, 962.5 mm], [381.2 mm, 913.0 mm], [323.5 mm, 636.4 mm], [305.0 mm, 640.7 mm], [364.6 mm, 916.9 mm], [354.3 mm, 950.0 mm], [320.2 mm, 957.9 mm], [296.4 mm, 932.6 mm], [238.9 mm, 683.6 mm]]) }
+  stripe = extrude(stripe_side, 34 mm)
+  stripes = repeat(stripe, count: 2, by: [206 mm, 0, 0])
+  // 술
+  sketch fringe_side on yz(-168 mm) { knots = polygon([[231.5 mm, 580.2 mm], [242.3 mm, 626.9 mm], [231.6 mm, 629.4 mm], [220.8 mm, 582.6 mm]]) + polygon([[270.5 mm, 513.7 mm], [281.5 mm, 561.4 mm], [270.8 mm, 563.9 mm], [259.8 mm, 516.2 mm]]) }
+  fringe = extrude(fringe_side, 15 mm)
+  fringes = repeat(fringe, count: 11, by: [32 mm, 0, 0])
+  color stripe + stripes "#b4472f"
+}

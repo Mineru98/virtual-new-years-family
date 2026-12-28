@@ -1,0 +1,49 @@
+partdown 3
+part "흰 탑신" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#f0ede5"
+  made by cast then coat
+  param pour_line = 32 mm in 10..40 mm "타설 줄눈 폭"
+  // 앞뒤와 양옆이 평평한 팔각형. 모서리 반지름을 키우면 원에 가까워진다
+  let oct = formula(af, c, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)]), corner: c))
+  let sharp = formula(af, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)])))
+  // 팔각형에서 원으로 부드럽게 바뀌며 가늘어지는 탑신
+  sketch t0 on xy(3.6 m) { o = oct(4.94 m, 0.06 m) }
+  sketch t1 on xy(4.6 m) { o = oct(4.6 m, 0.24 m) }
+  sketch t2 on xy(6.2 m) { o = oct(4.22 m, 0.58 m) }
+  sketch t3 on xy(8.4 m) { o = oct(3.85 m, 1.1 m) }
+  sketch t4 on xy(10.4 m) { o = oct(3.56 m, 1.55 m) }
+  sketch t5 on xy(11.8 m) { o = circle(d: 3.38 m) }
+  sketch t6 on xy(12.2 m) { o = circle(d: 3.34 m) }
+  tower = loft([t0, t1, t2, t3, t4, t5, t6])
+  // 콘크리트를 나누어 부은 자국
+  sketch lift_0 on xy(4.95 m) { o = circle(d: 7 m) - oct(4.472 m, 0.304 m) }
+  pour_0 = cut(lift_0, depth: pour_line)
+  sketch lift_1 on xy(6.3 m) { o = circle(d: 7 m) - oct(4.158 m, 0.594 m) }
+  pour_1 = cut(lift_1, depth: pour_line)
+  sketch lift_2 on xy(7.65 m) { o = circle(d: 7 m) - oct(3.931 m, 0.913 m) }
+  pour_2 = cut(lift_2, depth: pour_line)
+  sketch lift_3 on xy(9 m) { o = circle(d: 7 m) - oct(3.718 m, 1.225 m) }
+  pour_3 = cut(lift_3, depth: pour_line)
+  sketch lift_4 on xy(10.35 m) { o = circle(d: 7 m) - oct(3.522 m, 1.529 m) }
+  pour_4 = cut(lift_4, depth: pour_line)
+  sketch lift_5 on xy(11.7 m) { o = circle(d: 7 m) - circle(d: 3.357 m) }
+  pour_5 = cut(lift_5, depth: pour_line)
+  // 창 둘레에 살짝 도드라진 미장 테
+  sketch pad_0 on place(origin: [-1.5242 m, -1.5242 m, 5.85 m], z: [-0.70711, -0.70711, 0.11153], x: [0.70711, -0.70711, 0]) { p = polygon([[-0.62 m, -0.72 m], [0.62 m, -0.72 m], [0.62 m, 0.36 m], [0.44 m, 0.74 m], [0.17 m, 0.92 m], [-0.17 m, 0.92 m], [-0.44 m, 0.74 m], [-0.62 m, 0.36 m]]) }
+  pad_edge_0 = extrude(pad_0, 0.12 m, down: true)
+  sketch pad_1 on place(origin: [0.0000 m, -1.9218 m, 8.5 m], z: [0.00000, -1.00000, 0.07733], x: [1.00000, 0.00000, 0]) { p = polygon([[-0.62 m, -0.72 m], [0.62 m, -0.72 m], [0.62 m, 0.36 m], [0.44 m, 0.74 m], [0.17 m, 0.92 m], [-0.17 m, 0.92 m], [-0.44 m, 0.74 m], [-0.62 m, 0.36 m]]) }
+  pad_edge_1 = extrude(pad_1, 0.12 m, down: true)
+  sketch pad_2 on place(origin: [1.2365 m, -1.2365 m, 10.95 m], z: [0.70711, -0.70711, 0.06463], x: [0.70711, 0.70711, 0]) { p = polygon([[-0.62 m, -0.72 m], [0.62 m, -0.72 m], [0.62 m, 0.36 m], [0.44 m, 0.74 m], [0.17 m, 0.92 m], [-0.17 m, 0.92 m], [-0.44 m, 0.74 m], [-0.62 m, 0.36 m]]) }
+  pad_edge_2 = extrude(pad_2, 0.12 m, down: true)
+  // 탑을 감아 오르는 깊은 창 세 개
+  sketch window_0 on place(origin: [-1.8109 m, -1.8109 m, 5.35 m], z: [-0.70711, -0.70711, 0]) { p = path([-0.33 m, 0], line([0.33 m, 0]), line([0.33 m, 0.78 m]), arc([-0.33 m, 0.78 m], through: [0, 1.11 m])) }
+  window_cut_0 = cut(window_0, depth: 0.8 m)
+  sketch window_1 on place(origin: [0.0000 m, -2.3086 m, 8 m], z: [0.00000, -1.00000, 0]) { p = path([-0.33 m, 0], line([0.33 m, 0]), line([0.33 m, 0.78 m]), arc([-0.33 m, 0.78 m], through: [0, 1.11 m])) }
+  window_cut_1 = cut(window_1, depth: 0.8 m)
+  sketch window_2 on place(origin: [1.5039 m, -1.5039 m, 10.45 m], z: [0.70711, -0.70711, 0]) { p = path([-0.33 m, 0], line([0.33 m, 0]), line([0.33 m, 0.78 m]), arc([-0.33 m, 0.78 m], through: [0, 1.11 m])) }
+  window_cut_2 = cut(window_2, depth: 0.8 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

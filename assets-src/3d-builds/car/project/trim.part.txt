@@ -1,0 +1,68 @@
+partdown 3
+part "크롬 장식" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  sill_trim_left = tube(along: spline([[808.21 mm, -801 mm, 252 mm], [805.71 mm, -600.75 mm, 252 mm], [804.39 mm, -400.5 mm, 252 mm], [804.33 mm, -200.25 mm, 252 mm], [805.59 mm, 0, 252 mm], [808.11 mm, 200.25 mm, 252 mm], [812.05 mm, 400.5 mm, 252 mm], [817.61 mm, 600.75 mm, 252 mm], [822.48 mm, 801 mm, 252 mm]]), d: 9 mm)
+  sill_trim_right = tube(along: spline([[-808.21 mm, -801 mm, 252 mm], [-805.71 mm, -600.75 mm, 252 mm], [-804.39 mm, -400.5 mm, 252 mm], [-804.33 mm, -200.25 mm, 252 mm], [-805.59 mm, 0, 252 mm], [-808.11 mm, 200.25 mm, 252 mm], [-812.05 mm, 400.5 mm, 252 mm], [-817.61 mm, 600.75 mm, 252 mm], [-822.48 mm, 801 mm, 252 mm]]), d: 9 mm)
+  door_handle_left = tube(along: spline([[815.68 mm, 356 mm, 668 mm], [837.84 mm, 377.33 mm, 668 mm], [845.03 mm, 398.67 mm, 668 mm], [848.17 mm, 420 mm, 668 mm], [847.58 mm, 441.33 mm, 668 mm], [842.94 mm, 462.67 mm, 668 mm], [823.32 mm, 484 mm, 668 mm]]), d: 15 mm)
+  frame door_lock_left_seat = place(origin: [823.62 mm, 500.34 mm, 666.71 mm], z: [0.258178, -0.018341, -0.965923], x: [0.070861, 0.997486, 0])
+  sketch door_lock_left_half on door_lock_left_seat { half = polygon([[0, 0], [12 mm, 0], [12 mm, 8 mm], [8 mm, 11 mm], [0, 11 mm]]) }
+  door_lock_left = revolve(door_lock_left_half, axis: y)
+  door_handle_right = tube(along: spline([[-815.68 mm, 356 mm, 668 mm], [-837.84 mm, 377.33 mm, 668 mm], [-845.03 mm, 398.67 mm, 668 mm], [-848.17 mm, 420 mm, 668 mm], [-847.58 mm, 441.33 mm, 668 mm], [-842.94 mm, 462.67 mm, 668 mm], [-823.32 mm, 484 mm, 668 mm]]), d: 15 mm)
+  frame door_lock_right_seat = place(origin: [-823.62 mm, 500.34 mm, 666.71 mm], z: [-0.258178, -0.018341, -0.965923], x: [0.070861, -0.997486, 0])
+  sketch door_lock_right_half on door_lock_right_seat { half = polygon([[0, 0], [12 mm, 0], [12 mm, 8 mm], [8 mm, 11 mm], [0, 11 mm]]) }
+  door_lock_right = revolve(door_lock_right_half, axis: y)
+  bonnet_hinge_left = tube(along: spline([[330 mm, -510 mm, 776.6 mm], [330 mm, -486 mm, 778.1 mm], [330 mm, -462 mm, 779.59 mm]]), d: 13 mm)
+  frame bonnet_hinge_leaf_left_0_seat = place(origin: [329.88 mm, -500.74 mm, 768.21 mm], z: [0.030438, -0.065016, 0.99742], x: [1, 0, 0])
+  sketch bonnet_hinge_leaf_left_0_plan on bonnet_hinge_leaf_left_0_seat { area = rect(44 mm, 17 mm) }
+  bonnet_hinge_leaf_left_0 = extrude(bonnet_hinge_leaf_left_0_plan, 7 mm)
+  frame bonnet_hinge_leaf_left_1_seat = place(origin: [329.88 mm, -470.76 mm, 770.07 mm], z: [0.029392, -0.059193, 0.997814], x: [1, 0, 0])
+  sketch bonnet_hinge_leaf_left_1_plan on bonnet_hinge_leaf_left_1_seat { area = rect(44 mm, 17 mm) }
+  bonnet_hinge_leaf_left_1 = extrude(bonnet_hinge_leaf_left_1_plan, 7 mm)
+  bonnet_hinge_right = tube(along: spline([[-330 mm, -510 mm, 776.6 mm], [-330 mm, -486 mm, 778.1 mm], [-330 mm, -462 mm, 779.59 mm]]), d: 13 mm)
+  frame bonnet_hinge_leaf_right_0_seat = place(origin: [-329.88 mm, -500.74 mm, 768.21 mm], z: [-0.030438, -0.065016, 0.99742], x: [1, 0, 0])
+  sketch bonnet_hinge_leaf_right_0_plan on bonnet_hinge_leaf_right_0_seat { area = rect(44 mm, 17 mm) }
+  bonnet_hinge_leaf_right_0 = extrude(bonnet_hinge_leaf_right_0_plan, 7 mm)
+  frame bonnet_hinge_leaf_right_1_seat = place(origin: [-329.88 mm, -470.76 mm, 770.07 mm], z: [-0.029392, -0.059193, 0.997814], x: [1, 0, 0])
+  sketch bonnet_hinge_leaf_right_1_plan on bonnet_hinge_leaf_right_1_seat { area = rect(44 mm, 17 mm) }
+  bonnet_hinge_leaf_right_1 = extrude(bonnet_hinge_leaf_right_1_plan, 7 mm)
+  boot_hinge_left = tube(along: spline([[300 mm, 1044 mm, 798.19 mm], [300 mm, 1068 mm, 796.81 mm], [300 mm, 1092 mm, 795.42 mm]]), d: 13 mm)
+  frame boot_hinge_leaf_left_0_seat = place(origin: [299.86 mm, 1052.8 mm, 788.77 mm], z: [0.035539, 0.050517, 0.998091], x: [1, 0, 0])
+  sketch boot_hinge_leaf_left_0_plan on boot_hinge_leaf_left_0_seat { area = rect(44 mm, 17 mm) }
+  boot_hinge_leaf_left_0 = extrude(boot_hinge_leaf_left_0_plan, 7 mm)
+  frame boot_hinge_leaf_left_1_seat = place(origin: [299.85 mm, 1082.74 mm, 787.04 mm], z: [0.036722, 0.064747, 0.997226], x: [1, 0, 0])
+  sketch boot_hinge_leaf_left_1_plan on boot_hinge_leaf_left_1_seat { area = rect(44 mm, 17 mm) }
+  boot_hinge_leaf_left_1 = extrude(boot_hinge_leaf_left_1_plan, 7 mm)
+  boot_hinge_right = tube(along: spline([[-300 mm, 1044 mm, 798.19 mm], [-300 mm, 1068 mm, 796.81 mm], [-300 mm, 1092 mm, 795.42 mm]]), d: 13 mm)
+  frame boot_hinge_leaf_right_0_seat = place(origin: [-299.86 mm, 1052.8 mm, 788.77 mm], z: [-0.035539, 0.050517, 0.998091], x: [1, 0, 0])
+  sketch boot_hinge_leaf_right_0_plan on boot_hinge_leaf_right_0_seat { area = rect(44 mm, 17 mm) }
+  boot_hinge_leaf_right_0 = extrude(boot_hinge_leaf_right_0_plan, 7 mm)
+  frame boot_hinge_leaf_right_1_seat = place(origin: [-299.85 mm, 1082.74 mm, 787.04 mm], z: [-0.036722, 0.064747, 0.997226], x: [1, 0, 0])
+  sketch boot_hinge_leaf_right_1_plan on boot_hinge_leaf_right_1_seat { area = rect(44 mm, 17 mm) }
+  boot_hinge_leaf_right_1 = extrude(boot_hinge_leaf_right_1_plan, 7 mm)
+  frame fuel_cap_seat = place(origin: [-600.97 mm, 999.95 mm, 815.39 mm], z: [-0.986827, 0.001267, 0.161775], x: [0, -0.999969, 0.00783])
+  sketch fuel_cap_half on fuel_cap_seat { half = polygon([[0, 0], [50 mm, 0], [47 mm, 9 mm], [39 mm, 11 mm], [36 mm, 22 mm], [0, 25 mm]]) }
+  fuel_cap = revolve(fuel_cap_half, axis: y)
+  frame fuel_lever_seat = place(origin: [-597.09 mm, 1000.14 mm, 839.08 mm], z: [0.16178, 0.007727, 0.986797], x: [1, 0, 0])
+  sketch fuel_lever_plan on fuel_lever_seat { area = rect(62 mm, 11 mm, corner: 5 mm) }
+  fuel_lever = extrude(fuel_lever_plan, 8 mm)
+  boot_handle = tube(along: spline([[-59.96 mm, 1602.67 mm, 687.03 mm], [-40.08 mm, 1607.91 mm, 697.93 mm], [-20.06 mm, 1609.94 mm, 702.24 mm], [0, 1610.59 mm, 703.63 mm], [20.06 mm, 1609.94 mm, 702.24 mm], [40.08 mm, 1607.91 mm, 697.93 mm], [59.96 mm, 1602.67 mm, 687.03 mm]]), d: 13 mm)
+  frame mirror_foot_left_seat = place(origin: [693.54 mm, -500.01 mm, 763.19 mm], z: [-0.993474, 0.00024, 0.11406], x: [0, -0.999998, 0.002106])
+  sketch mirror_foot_left_half on mirror_foot_left_seat { half = polygon([[0, 0], [17 mm, 0], [17 mm, 5 mm], [8 mm, 12 mm], [0, 12 mm]]) }
+  mirror_foot_left = revolve(mirror_foot_left_half, axis: y)
+  mirror_stem_left = tube(along: spline([[694.46 mm, -499.99 mm, 771.14 mm], [707.54 mm, -498.14 mm, 798.16 mm], [715.08 mm, -496.28 mm, 829.16 mm]]), d: 11 mm)
+  frame mirror_head_left_seat = place(origin: [719.08 mm, -470.28 mm, 855.16 mm], z: [0.003957, 0.039573, -0.999209], x: [0.995037, -0.099504, 0])
+  sketch mirror_head_left_half on mirror_head_left_seat { half = path([0, 3 mm], line([41 mm, 3 mm]), line([43 mm, 0]), line([46 mm, 3 mm]), spline([[44 mm, 26 mm], [31 mm, 56 mm], [0, 78 mm]], smooth: start)) }
+  mirror_head_left = revolve(mirror_head_left_half, axis: y)
+  frame mirror_foot_right_seat = place(origin: [-693.54 mm, -500.01 mm, 763.19 mm], z: [-0.993474, -0.00024, -0.11406], x: [0, -0.999998, 0.002106])
+  sketch mirror_foot_right_half on mirror_foot_right_seat { half = polygon([[0, 0], [17 mm, 0], [17 mm, 5 mm], [8 mm, 12 mm], [0, 12 mm]]) }
+  mirror_foot_right = revolve(mirror_foot_right_half, axis: y)
+  mirror_stem_right = tube(along: spline([[-694.46 mm, -499.99 mm, 771.14 mm], [-707.54 mm, -498.14 mm, 798.16 mm], [-715.08 mm, -496.28 mm, 829.16 mm]]), d: 11 mm)
+  frame mirror_head_right_seat = place(origin: [-719.08 mm, -470.28 mm, 855.16 mm], z: [-0.003957, 0.039573, -0.999209], x: [0.995037, 0.099504, 0])
+  sketch mirror_head_right_half on mirror_head_right_seat { half = path([0, 3 mm], line([41 mm, 3 mm]), line([43 mm, 0]), line([46 mm, 3 mm]), spline([[44 mm, 26 mm], [31 mm, 56 mm], [0, 78 mm]], smooth: start)) }
+  mirror_head_right = revolve(mirror_head_right_half, axis: y)
+  tail_pipe = tube(along: [[-420 mm, 1690 mm, 181 mm], [-420 mm, 1790 mm, 198 mm]], d: 50 mm, wall: 4 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

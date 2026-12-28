@@ -1,0 +1,34 @@
+partdown 3
+part "바퀴" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#26282b"
+  bought
+  use low = part("lower.part")
+  let x0 = low.front_x
+  let y0 = -low.wide / 2 + 22 mm
+  let r = low.wheel_r
+  // 타이어 단면을 바퀴 축으로 돌린다
+  sketch tyre_half on xy(r) {
+    tyre = polygon([[x0 + 212 mm, y0 + 14 mm], [x0 + r - 46 mm, y0], [x0 + r - 14 mm, y0 + 10 mm], [x0 + r, y0 + 36 mm], [x0 + r, y0 + 180 mm], [x0 + 212 mm, y0 + 180 mm]])
+  }
+  tyre = revolve(tyre_half, axis: y, at: x0)
+  // 크림색 철제 휠
+  sketch rim_half on xy(r) {
+    rim = polygon([[x0, y0 + 60 mm], [x0 + 120 mm, y0 + 60 mm], [x0 + 176 mm, y0 + 34 mm], [x0 + 204 mm, y0 + 4 mm], [x0 + 218 mm, y0 + 4 mm], [x0 + 218 mm, y0 + 70 mm], [x0, y0 + 70 mm]])
+  }
+  rim = revolve(rim_half, axis: y, at: x0)
+  // 크롬 허브캡
+  sketch cap_half on xy(r) {
+    cap = polygon([[x0, y0 + 14 mm], [x0 + 60 mm, y0 + 22 mm], [x0 + 96 mm, y0 + 44 mm], [x0 + 104 mm, y0 + 64 mm], [x0, y0 + 64 mm]])
+  }
+  cap = revolve(cap_half, axis: y, at: x0)
+  // 나머지 세 바퀴
+  tyre_rear = repeat(tyre, count: 2, by: [low.rear_x - low.front_x, 0, 0])
+  rim_rear = repeat(rim, count: 2, by: [low.rear_x - low.front_x, 0, 0])
+  cap_rear = repeat(cap, count: 2, by: [low.rear_x - low.front_x, 0, 0])
+  tyre_left = mirror(tyre + tyre_rear, across: xz)
+  rim_left = mirror(rim + rim_rear, across: xz)
+  cap_left = mirror(cap + cap_rear, across: xz)
+  color rim + rim_rear + rim_left "#e9dcc0"
+  color cap + cap_rear + cap_left "#d3d6da"
+}

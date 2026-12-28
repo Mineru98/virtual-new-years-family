@@ -1,0 +1,15 @@
+partdown 3
+part "하부 프레임" {
+  material "1018 steel"
+  color "#33302e"
+  made by weld then coat
+  use low = part("lower.part")
+  // 차체 아래로 보이는 뼈대와 축
+  sketch frame_plan on xy(215 mm) { chassis = rect(low.long - 260 mm, 900 mm, corner: 30 mm) }
+  chassis = extrude(frame_plan, 90 mm)
+  sketch axle_plan on xz(-700 mm) { axles = repeat(circle(d: 90 mm), at: [[low.front_x, low.wheel_r], [low.rear_x, low.wheel_r]]) }
+  axles = extrude(axle_plan, 1400 mm)
+  // 뒷바퀴 흙받이
+  sketch flap_plan on yz(low.rear_x - low.wheel_r - 74 mm) { flaps = rect(220 mm, 250 mm, center: [-760 mm, 225 mm], corner: 12 mm) + rect(220 mm, 250 mm, center: [760 mm, 225 mm], corner: 12 mm) }
+  flaps = extrude(flap_plan, 10 mm)
+}

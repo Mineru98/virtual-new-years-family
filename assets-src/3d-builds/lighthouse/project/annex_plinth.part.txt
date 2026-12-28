@@ -1,0 +1,13 @@
+partdown 3
+part "별채 밑돌" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#8c867b"
+  made by saw then grind
+  // 별채를 두른 돌 굽
+  sketch plan on xy { r = rect(4.50 m, 3.12 m, center: [4.77 m, 0]) }
+  plinth = extrude(plan, 0.50 m)
+  plinth_edge = chamfer(edges(plinth.top, plinth.sides), 30 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

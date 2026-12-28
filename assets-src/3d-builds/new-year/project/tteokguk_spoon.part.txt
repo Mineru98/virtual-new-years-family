@@ -1,0 +1,27 @@
+partdown 3
+part "놋수저" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#c9a050"
+  made by forge then grind
+  or made by stamp, material "304 stainless"
+
+  // 숟가락: 둥근 술과 가볍게 휜 자루.
+  sketch dish_low on xy(17 mm) { a = polygon(plot(t, from: 0 deg, to: 337.5 deg, count: 16, at: [128 mm + 15 mm * cos(t), 62 mm + 20 mm * sin(t)])) }
+  sketch dish_high on xy(25 mm) { a = polygon(plot(t, from: 0 deg, to: 337.5 deg, count: 16, at: [128 mm + 21 mm * cos(t), 62 mm + 28 mm * sin(t)])) }
+  dish = loft([dish_low, dish_high])
+  sketch in_low on xy(20 mm) { a = polygon(plot(t, from: 0 deg, to: 337.5 deg, count: 16, at: [128 mm + 13 mm * cos(t), 62 mm + 18 mm * sin(t)])) }
+  sketch in_high on xy(26 mm) { a = polygon(plot(t, from: 0 deg, to: 337.5 deg, count: 16, at: [128 mm + 20 mm * cos(t), 62 mm + 27 mm * sin(t)])) }
+  dish_hollow = cut(loft: [in_low, in_high])
+  sketch neck_plan on yz(125 mm) { stem = polygon([[38 mm, 21 mm], [38 mm, 25 mm], [18 mm, 29 mm], [-40 mm, 28 mm], [-104 mm, 21 mm], [-104 mm, 16.5 mm], [-40 mm, 24 mm], [18 mm, 25 mm]]) }
+  stem = extrude(neck_plan, 7 mm)
+  sketch end_plan on xy(16.5 mm) { end = rect(13 mm, 26 mm, center: [128.5 mm, -98 mm], corner: 5 mm) }
+  end = extrude(end_plan, 4.5 mm)
+  // 젓가락 한 벌.
+  sketch tip_a on xz(-88 mm) { a = rect(4 mm, 4 mm, center: [150 mm, 27 mm]) }
+  sketch butt_a on xz(108 mm) { a = rect(6.5 mm, 5.5 mm, center: [148 mm, 18 mm]) }
+  stick_a = loft([tip_a, butt_a])
+  sketch tip_b on xz(-88 mm) { a = rect(4 mm, 4 mm, center: [159 mm, 27 mm]) }
+  sketch butt_b on xz(108 mm) { a = rect(6.5 mm, 5.5 mm, center: [160 mm, 18 mm]) }
+  stick_b = loft([tip_b, butt_b])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

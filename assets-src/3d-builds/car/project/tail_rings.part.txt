@@ -1,0 +1,20 @@
+partdown 3
+part "후미등 테두리" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame stop_ring_left_seat = place(origin: [574 mm, 1746.03 mm, 590 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch stop_ring_left_half on stop_ring_left_seat { half = polygon([[40 mm, 0], [40 mm, 16 mm], [45 mm, 20 mm], [50 mm, 0]]) }
+  stop_ring_left = revolve(stop_ring_left_half, axis: y)
+  frame turn_ring_left_seat = place(origin: [574 mm, 1733.76 mm, 508 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch turn_ring_left_half on turn_ring_left_seat { half = polygon([[27 mm, 0], [27 mm, 16 mm], [32 mm, 20 mm], [37 mm, 0]]) }
+  turn_ring_left = revolve(turn_ring_left_half, axis: y)
+  frame stop_ring_right_seat = place(origin: [-574 mm, 1746.03 mm, 590 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch stop_ring_right_half on stop_ring_right_seat { half = polygon([[40 mm, 0], [40 mm, 16 mm], [45 mm, 20 mm], [50 mm, 0]]) }
+  stop_ring_right = revolve(stop_ring_right_half, axis: y)
+  frame turn_ring_right_seat = place(origin: [-574 mm, 1733.76 mm, 508 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch turn_ring_right_half on turn_ring_right_seat { half = polygon([[27 mm, 0], [27 mm, 16 mm], [32 mm, 20 mm], [37 mm, 0]]) }
+  turn_ring_right = revolve(turn_ring_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

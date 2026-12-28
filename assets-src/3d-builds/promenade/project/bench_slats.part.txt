@@ -1,0 +1,49 @@
+partdown 3
+part "벤치 나무 살" {
+  material "Teak" (density: 650 kg/m3)
+  color "#a8764a"
+  made by saw then grind then coat
+  or made by machine, material "White oak" (density: 750 kg/m3)
+
+  param length = 1600 mm in 1200..2000 mm "벤치 폭"
+  param seat_t = 28 mm in 20..40 mm "앉는 살 두께"
+  param back_t = 24 mm in 18..34 mm "등받이 살 두께"
+
+  // 앉는 면은 앞이 둥글게 내려가고 뒤로 살짝 눕는다.
+  let seat = formula(y, z, lean, w, is: move(turn(rect(w, seat_t, center: [0, -seat_t / 2], corner: 8 mm), lean), by: [y, z]))
+  let rest = formula(y, z, lean, w, is: move(turn(rect(back_t, w, center: [-back_t / 2, 0], corner: 7 mm), lean), by: [y, z]))
+
+  sketch plan_1 on yz(-length / 2) { a = seat(-203 mm, 415 mm, 9 deg, 78 mm) }
+  slat_1 = extrude(plan_1, length)
+  sketch plan_2 on yz(-length / 2) { a = seat(-117 mm, 421 mm, 0 deg, 76 mm) }
+  slat_2 = extrude(plan_2, length)
+  sketch plan_3 on yz(-length / 2) { a = seat(-31 mm, 419 mm, -2.5 deg, 76 mm) }
+  slat_3 = extrude(plan_3, length)
+  sketch plan_4 on yz(-length / 2) { a = seat(55 mm, 415 mm, -3 deg, 76 mm) }
+  slat_4 = extrude(plan_4, length)
+  sketch plan_5 on yz(-length / 2) { a = seat(141 mm, 412 mm, -1 deg, 76 mm) }
+  slat_5 = extrude(plan_5, length)
+
+  sketch plan_6 on yz(-length / 2) { a = rest(208 mm, 498 mm, -11 deg, 74 mm) }
+  slat_6 = extrude(plan_6, length)
+  sketch plan_7 on yz(-length / 2) { a = rest(226 mm, 588 mm, -12 deg, 74 mm) }
+  slat_7 = extrude(plan_7, length)
+  sketch plan_8 on yz(-length / 2) { a = rest(248 mm, 677 mm, -15 deg, 74 mm) }
+  slat_8 = extrude(plan_8, length)
+  sketch plan_9 on yz(-length / 2) { a = rest(277 mm, 768 mm, -18 deg, 84 mm) }
+  slat_9 = extrude(plan_9, length)
+
+  // 끝모서리를 둥글려 손이 닿아도 부드럽다.
+  ends = chamfer(edges(slat_1.start + slat_1.end + slat_2.start + slat_2.end + slat_3.start + slat_3.end + slat_4.start + slat_4.end + slat_5.start + slat_5.end + slat_6.start + slat_6.end + slat_7.start + slat_7.end + slat_8.start + slat_8.end + slat_9.start + slat_9.end), 4 mm)
+
+  color slat_1 "#9d6c43"
+  color slat_2 "#ad7b4d"
+  color slat_3 "#a27046"
+  color slat_4 "#b28253"
+  color slat_5 "#9a6940"
+  color slat_6 "#a87648"
+  color slat_7 "#9b6a42"
+  color slat_8 "#b08050"
+  color slat_9 "#a57247"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

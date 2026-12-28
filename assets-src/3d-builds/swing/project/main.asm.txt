@@ -1,0 +1,11 @@
+partdown 3
+assembly "둘만의 흔들그네" {
+  use timber = part("timber.part")
+  use joints = part("joints.part")
+  use wire = part("wire.part")
+  use lights = part("lights.part")
+  use seat = assembly("seat.asm")
+  // 의자는 보의 축을 중심으로 앞뒤로 흔들린다
+  frame beam_axis = place(origin: [0, 0, 2050 mm], z: [1, 0, 0], x: [0, 1, 0])
+  joint swing = revolute(beam_axis, seat.pivot, limit: -22..22 deg, at: 0 deg, same_way: true)
+}

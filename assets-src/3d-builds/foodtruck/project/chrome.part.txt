@@ -1,0 +1,87 @@
+partdown 3
+part "크롬 장식" {
+  material "304 stainless"
+  color "#d3d6da"
+  made by bend then weld then grind
+  use low = part("lower.part")
+  let e = low.long / 2
+  let w = low.wide / 2
+  param lamp_y = 600 mm "전조등 간격 (반)"
+  param lamp_z = 660 mm "전조등 높이"
+
+  // 허리를 두르는 몰딩
+  sketch belt_plan on xy(low.belt - 18 mm) {
+    band = rect(low.long + 26 mm, low.wide + 26 mm, corner: low.soft + 13 mm) - rect(low.long - 70 mm, low.wide - 70 mm, corner: low.soft - 35 mm)
+  }
+  belt = extrude(belt_plan, 34 mm)
+  belt_soft = chamfer(edges(belt.top, belt.side(band)) + edges(belt.bottom, belt.side(band)), 9 mm)
+  // 앞뒤 범퍼
+  sketch bumper_plan on xy(330 mm) {
+    hoop = rect(low.long + 170 mm, low.wide + 50 mm, corner: 230 mm) - rect(low.long + 90 mm, low.wide - 20 mm, corner: 190 mm)
+    front_part = hoop & rect(500 mm, 3000 mm, center: [e - 60 mm, 0])
+    rear_part = hoop & rect(400 mm, 3000 mm, center: [-e - 50 mm, 0])
+    all = front_part + rear_part
+  }
+  bumpers = extrude(bumper_plan, 110 mm)
+  bumper_soft = chamfer(edges(bumpers.top, bumpers.sides) + edges(bumpers.bottom, bumpers.sides), 16 mm)
+  sketch stay_plan on yz(-e - 60 mm) { stays = repeat(rect(60 mm, 60 mm, center: [0, 385 mm]), at: [[-420 mm, 0], [420 mm, 0]]) }
+  stays = extrude(stay_plan, 2 * e + 120 mm)
+
+  // 그릴 테와 가로살
+  sketch grille_frame on yz(e - 6 mm) {
+    ring = rect(800 mm, 340 mm, center: [0, 690 mm], corner: 110 mm) - rect(744 mm, 284 mm, center: [0, 690 mm], corner: 82 mm)
+  }
+  grille_ring = extrude(grille_frame, 26 mm)
+  ring_soft = chamfer(edges(grille_ring.end, grille_ring.sides), 8 mm)
+  sketch bar_plan on yz(e - 34 mm) {
+    bars = repeat(rect(752 mm, 20 mm, center: [0, 690 mm]), at: row(from: [0, -92 mm], to: [0, 92 mm], count: 5))
+  }
+  bars = extrude(bar_plan, 36 mm)
+
+  // 전조등 테
+  sketch bezel_half on xy(lamp_z) {
+    ring = polygon([[e - 20 mm, lamp_y + 122 mm], [e + 26 mm, lamp_y + 122 mm], [e + 44 mm, lamp_y + 108 mm], [e + 40 mm, lamp_y + 92 mm], [e - 20 mm, lamp_y + 92 mm]])
+  }
+  bezel = revolve(bezel_half, axis: x, at: lamp_y)
+  bezel_l = mirror(bezel, across: xz)
+  // 후미등 테
+  sketch tail_half on xy(620 mm) {
+    ring = polygon([[-e + 10 mm, 655 mm + 62 mm], [-e - 20 mm, 655 mm + 62 mm], [-e - 28 mm, 655 mm + 50 mm], [-e + 10 mm, 655 mm + 46 mm]])
+  }
+  tail_ring = revolve(tail_half, axis: x, at: 655 mm)
+  tail_ring_l = mirror(tail_ring, across: xz)
+
+  // 문손잡이: 운전석 문 양쪽과 뒷문
+  sketch grip_plan on xz(w + 26 mm) { grip = rect(130 mm, 20 mm, center: [955 mm, 1080 mm]) }
+  grip_r = extrude(grip_plan, 14 mm)
+  sketch grip_foot on xz(w - 2 mm) { feet = repeat(rect(12 mm, 12 mm), at: [[905 mm, 1080 mm], [1005 mm, 1080 mm]]) }
+  grip_feet = extrude(grip_foot, 30 mm)
+  grips_l = mirror(grip_r + grip_feet, across: xz)
+  sketch rear_side on xz(-52 mm) { bow = stroke([[-e + 2 mm, 1010 mm], [-e - 40 mm, 1010 mm], [-e - 40 mm, 1230 mm], [-e + 2 mm, 1230 mm]], width: 16 mm) }
+  rear_grip = extrude(rear_side, 16 mm, down: true)
+  // 뒷문 경첩
+  sketch hinge_plan on xy(560 mm) { pins = repeat(ngon(6, across: 20 mm), at: [[-e - 6 mm, -566 mm], [-e - 6 mm, 566 mm]]) }
+  hinge = extrude(hinge_plan, 90 mm)
+  hinges = repeat(hinge, count: 3, by: [0, 0, 640 mm])
+
+  // 사이드미러
+  mirror_arm = tube(along: [[1440 mm, w - 30 mm, 1290 mm], [1500 mm, w + 150 mm, 1330 mm], [1500 mm, w + 150 mm, 1560 mm]], d: 16 mm, bend: 40 mm)
+  sketch mirror_plan on yz(1486 mm) { shell = rect(150 mm, 230 mm, center: [w + 150 mm, 1500 mm], corner: 40 mm) }
+  mirror_head = extrude(mirror_plan, 42 mm)
+  mirror_soft = chamfer(edges(mirror_head.end, mirror_head.sides), 14 mm)
+  mirrors_r = mirror(mirror_arm + mirror_head + mirror_soft, across: xz)
+
+  // 덮개를 받치는 가스 쇼버 두 쌍
+  strut_a = tube(along: [[-1452 mm, -w - 14 mm, 1420 mm], [-1452 mm, -w - 280 mm, 1690 mm]], d: 30 mm)
+  rod_a = tube(along: [[-1452 mm, -w - 270 mm, 1680 mm], [-1452 mm, -w - 500 mm, 1968 mm]], d: 14 mm)
+  strut_b = tube(along: [[812 mm, -w - 14 mm, 1420 mm], [812 mm, -w - 280 mm, 1690 mm]], d: 30 mm)
+  rod_b = tube(along: [[812 mm, -w - 270 mm, 1680 mm], [812 mm, -w - 500 mm, 1968 mm]], d: 14 mm)
+  sketch strut_foot on xz(w - 2 mm) { feet = rect(44 mm, 70 mm, center: [-1452 mm, 1410 mm]) + rect(44 mm, 70 mm, center: [812 mm, 1410 mm]) }
+  strut_feet = extrude(strut_foot, 20 mm)
+
+  // 지붕 환기통
+  sketch vent_half on xz(-330 mm) {
+    stack = polygon([[-1350 mm, 2330 mm], [-1240 mm, 2330 mm], [-1240 mm, 2356 mm], [-1262 mm, 2366 mm], [-1262 mm, 2490 mm], [-1210 mm, 2490 mm], [-1216 mm, 2520 mm], [-1300 mm, 2560 mm], [-1350 mm, 2566 mm]])
+  }
+  vent = revolve(vent_half, axis: y, at: -1350 mm)
+}

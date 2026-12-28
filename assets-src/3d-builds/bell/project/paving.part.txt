@@ -1,0 +1,12 @@
+partdown 3
+part "바닥돌" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#a19c90"
+  made by saw then grind
+  // 네모난 바닥돌 스물다섯 장
+  sketch paving_plan on xy(0.55 m) { r = repeat(rect(1050 mm, 1050 mm), at: grid(center: [0, 0], count: [5, 5], step: [1056 mm, 1056 mm])) }
+  paving = extrude(paving_plan, 46 mm, draft: 20 deg)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

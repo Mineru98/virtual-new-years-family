@@ -1,0 +1,10 @@
+{"out": "telescope.glb", "ratio": 0.973, "error": 0.003, "pick": "telescope.*", "offset": [300, 0, 0], "parts": {"telescope": {}, "tube": {"pivot": [0, 0.822, 0], "parent": "telescope"}}, "ao": {"distance": 0.5, "samples": 128}, "tol": 0.0011,
+  "bodies": [
+    {"match": "telescope.pedestal", "part": "telescope", "rough": 0.45, "metal": 0.25, "pattern": "paint", "tol": 0.0045},
+    {"match": "telescope.base_brass", "part": "telescope", "rough": 0.32, "metal": 0.9, "pattern": "metal", "tol": 0.004},
+    {"match": "telescope.head", "part": "tube", "rough": 0.42, "metal": 0.25, "pattern": "paint", "tol": 0.0018},
+    {"match": "telescope.brass", "part": "tube", "rough": 0.28, "metal": 0.9, "pattern": "metal", "tol": 0.001},
+    {"match": "telescope.lens", "part": "tube", "rough": 0.06, "metal": 0.5, "tol": 0.003},
+    {"match": "telescope.dark", "part": "tube", "rough": 0.85, "pattern": "rubber", "tol": 0.0013}
+  ]
+}

@@ -1,0 +1,46 @@
+partdown 3
+part "번호판 글자" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#23324f"
+  made by form
+  frame front_text_seat = place(origin: [0, -1740 mm, 262 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch front_text on front_text_seat {
+    s0 = stroke([[-148 mm, 11 mm], [-144 mm, 19 mm], [-135 mm, 20 mm], [-127 mm, 14 mm], [-128 mm, 3 mm], [-148 mm, -19 mm], [-121 mm, -19 mm]], width: 9 mm)
+    s1 = (polygon([[-80.61 mm, 6.47 mm], [-85.27 mm, 17.68 mm], [-93.34 mm, 24.15 mm], [-102.66 mm, 24.15 mm], [-110.73 mm, 17.68 mm], [-115.39 mm, 6.47 mm], [-115.39 mm, -6.47 mm], [-110.73 mm, -17.68 mm], [-102.66 mm, -24.15 mm], [-93.34 mm, -24.15 mm], [-85.27 mm, -17.68 mm], [-80.61 mm, -6.47 mm]]) - polygon([[-89.79 mm, 4.01 mm], [-91.99 mm, 10.96 mm], [-95.8 mm, 14.97 mm], [-100.2 mm, 14.97 mm], [-104.01 mm, 10.96 mm], [-106.21 mm, 4.01 mm], [-106.21 mm, -4.01 mm], [-104.01 mm, -10.96 mm], [-100.2 mm, -14.97 mm], [-95.8 mm, -14.97 mm], [-91.99 mm, -10.96 mm], [-89.79 mm, -4.01 mm]]))
+    s2 = stroke([[-74 mm, 11 mm], [-70 mm, 19 mm], [-61 mm, 20 mm], [-53 mm, 14 mm], [-54 mm, 3 mm], [-74 mm, -19 mm], [-47 mm, -19 mm]], width: 9 mm)
+    s3 = stroke([[-38 mm, 20 mm], [-12 mm, 20 mm], [-30 mm, -24 mm]], width: 9 mm)
+    s4 = stroke([[31.96 mm, 18.32 mm], [31.96 mm, 7.28 mm], [21.84 mm, -18.48 mm]], width: 8.28 mm)
+    s5 = stroke([[31.96 mm, 7.28 mm], [43 mm, -18.48 mm]], width: 8.28 mm)
+    s6 = stroke([[49.44 mm, 20.16 mm], [49.44 mm, -24 mm]], width: 8.28 mm)
+    s7 = stroke([[62.32 mm, 22 mm], [62.32 mm, -25.84 mm]], width: 8.28 mm)
+    s8 = stroke([[49.44 mm, -0.08 mm], [62.32 mm, -0.08 mm]], width: 8.28 mm)
+    s9 = stroke([[80.72 mm, 22 mm], [95.44 mm, 22 mm]], width: 8.28 mm)
+    s10 = stroke([[75.2 mm, 11.88 mm], [100.96 mm, 11.88 mm]], width: 8.28 mm)
+    s11 = (polygon([[100.5 mm, -10.2 mm], [98.13 mm, -2.9 mm], [91.92 mm, 1.61 mm], [84.24 mm, 1.61 mm], [78.03 mm, -2.9 mm], [75.66 mm, -10.2 mm], [78.03 mm, -17.5 mm], [84.24 mm, -22.01 mm], [91.92 mm, -22.01 mm], [98.13 mm, -17.5 mm]]) - polygon([[93.14 mm, -10.2 mm], [92.17 mm, -7.23 mm], [89.64 mm, -5.39 mm], [86.52 mm, -5.39 mm], [83.99 mm, -7.23 mm], [83.02 mm, -10.2 mm], [83.99 mm, -13.17 mm], [86.52 mm, -15.01 mm], [89.64 mm, -15.01 mm], [92.17 mm, -13.17 mm]]))
+    s12 = stroke([[107.4 mm, 20.16 mm], [107.4 mm, -24 mm]], width: 8.28 mm)
+    s13 = stroke([[120.28 mm, 22 mm], [120.28 mm, -25.84 mm]], width: 8.28 mm)
+    s14 = stroke([[107.4 mm, -0.08 mm], [120.28 mm, -0.08 mm]], width: 8.28 mm)
+  }
+  front_letters = extrude(front_text, 2.5 mm)
+  frame rear_text_seat = place(origin: [0, 1756.13 mm, 486 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_text on rear_text_seat {
+    s0 = stroke([[-148 mm, 11 mm], [-144 mm, 19 mm], [-135 mm, 20 mm], [-127 mm, 14 mm], [-128 mm, 3 mm], [-148 mm, -19 mm], [-121 mm, -19 mm]], width: 9 mm)
+    s1 = (polygon([[-80.61 mm, 6.47 mm], [-85.27 mm, 17.68 mm], [-93.34 mm, 24.15 mm], [-102.66 mm, 24.15 mm], [-110.73 mm, 17.68 mm], [-115.39 mm, 6.47 mm], [-115.39 mm, -6.47 mm], [-110.73 mm, -17.68 mm], [-102.66 mm, -24.15 mm], [-93.34 mm, -24.15 mm], [-85.27 mm, -17.68 mm], [-80.61 mm, -6.47 mm]]) - polygon([[-89.79 mm, 4.01 mm], [-91.99 mm, 10.96 mm], [-95.8 mm, 14.97 mm], [-100.2 mm, 14.97 mm], [-104.01 mm, 10.96 mm], [-106.21 mm, 4.01 mm], [-106.21 mm, -4.01 mm], [-104.01 mm, -10.96 mm], [-100.2 mm, -14.97 mm], [-95.8 mm, -14.97 mm], [-91.99 mm, -10.96 mm], [-89.79 mm, -4.01 mm]]))
+    s2 = stroke([[-74 mm, 11 mm], [-70 mm, 19 mm], [-61 mm, 20 mm], [-53 mm, 14 mm], [-54 mm, 3 mm], [-74 mm, -19 mm], [-47 mm, -19 mm]], width: 9 mm)
+    s3 = stroke([[-38 mm, 20 mm], [-12 mm, 20 mm], [-30 mm, -24 mm]], width: 9 mm)
+    s4 = stroke([[31.96 mm, 18.32 mm], [31.96 mm, 7.28 mm], [21.84 mm, -18.48 mm]], width: 8.28 mm)
+    s5 = stroke([[31.96 mm, 7.28 mm], [43 mm, -18.48 mm]], width: 8.28 mm)
+    s6 = stroke([[49.44 mm, 20.16 mm], [49.44 mm, -24 mm]], width: 8.28 mm)
+    s7 = stroke([[62.32 mm, 22 mm], [62.32 mm, -25.84 mm]], width: 8.28 mm)
+    s8 = stroke([[49.44 mm, -0.08 mm], [62.32 mm, -0.08 mm]], width: 8.28 mm)
+    s9 = stroke([[80.72 mm, 22 mm], [95.44 mm, 22 mm]], width: 8.28 mm)
+    s10 = stroke([[75.2 mm, 11.88 mm], [100.96 mm, 11.88 mm]], width: 8.28 mm)
+    s11 = (polygon([[100.5 mm, -10.2 mm], [98.13 mm, -2.9 mm], [91.92 mm, 1.61 mm], [84.24 mm, 1.61 mm], [78.03 mm, -2.9 mm], [75.66 mm, -10.2 mm], [78.03 mm, -17.5 mm], [84.24 mm, -22.01 mm], [91.92 mm, -22.01 mm], [98.13 mm, -17.5 mm]]) - polygon([[93.14 mm, -10.2 mm], [92.17 mm, -7.23 mm], [89.64 mm, -5.39 mm], [86.52 mm, -5.39 mm], [83.99 mm, -7.23 mm], [83.02 mm, -10.2 mm], [83.99 mm, -13.17 mm], [86.52 mm, -15.01 mm], [89.64 mm, -15.01 mm], [92.17 mm, -13.17 mm]]))
+    s12 = stroke([[107.4 mm, 20.16 mm], [107.4 mm, -24 mm]], width: 8.28 mm)
+    s13 = stroke([[120.28 mm, 22 mm], [120.28 mm, -25.84 mm]], width: 8.28 mm)
+    s14 = stroke([[107.4 mm, -0.08 mm], [120.28 mm, -0.08 mm]], width: 8.28 mm)
+  }
+  rear_letters = extrude(rear_text, 2.5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

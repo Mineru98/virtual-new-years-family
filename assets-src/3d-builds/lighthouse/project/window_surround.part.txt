@@ -1,0 +1,21 @@
+partdown 3
+part "창 돌림" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#e4dfd3"
+  made by cast
+  // 벽 밖으로 나온 아치 돌림. 원점은 창턱 한가운데, 앞은 -Y
+  sketch arch_outline on xz(0) {
+    outer = polygon([[-0.47 m, 0 m], [0.47 m, 0 m], [0.470 m, 0.780 m], [0.407 m, 1.015 m], [0.235 m, 1.187 m], [0.000 m, 1.250 m], [-0.235 m, 1.187 m], [-0.407 m, 1.015 m], [-0.470 m, 0.780 m]])
+    inner = polygon([[-0.32 m, -0.1 m], [0.32 m, -0.1 m], [0.320 m, 0.780 m], [0.277 m, 0.940 m], [0.160 m, 1.057 m], [0.000 m, 1.100 m], [-0.160 m, 1.057 m], [-0.277 m, 0.940 m], [-0.320 m, 0.780 m]])
+    ring = outer - inner
+  }
+  arch = extrude(arch_outline, 0.24 m)
+  arch_edge = chamfer(edges(arch.end), 18 mm)
+  // 물이 흐르도록 기운 창턱
+  sketch sill_side on yz(-0.54 m) { p = polygon([[0, -0.13 m], [-0.31 m, -0.13 m], [-0.31 m, -0.03 m], [-0.10 m, 0.015 m], [0, 0.015 m]]) }
+  sill = extrude(sill_side, 1.08 m)
+  sill_edge = chamfer(edges(sill.side(edge[2]), sill.start + sill.end), 12 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

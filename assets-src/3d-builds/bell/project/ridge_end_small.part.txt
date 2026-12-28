@@ -1,0 +1,14 @@
+partdown 3
+part "망와" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#6a6e73"
+  made by mold then "firing"
+  // 마루 끝에 세운 망와. 앞면은 -Y, 원점은 밑변 가운데
+  sketch shield_outline on xz(-30 mm) { p = path([-122.1 mm, -88.8 mm], line([122.1 mm, -88.8 mm]), spline([[148 mm, 103.6 mm], [125.8 mm, 266.4 mm], [51.8 mm, 370 mm], [0, 414.4 mm], [-51.8 mm, 370 mm], [-125.8 mm, 266.4 mm], [-148 mm, 103.6 mm], [-122.1 mm, -88.8 mm]])) }
+  shield = extrude(shield_outline, 55 mm)
+  // 연꽃을 줄인 둥근 돋을새김
+  sketch boss_outline on xz(23 mm) { c = circle(d: 162.8 mm, center: [0, 148 mm]) }
+  boss = extrude(boss_outline, 24 mm, draft: 35 deg)
+
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

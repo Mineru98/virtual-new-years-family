@@ -1,0 +1,18 @@
+partdown 3
+part "합각 살" {
+  material "Pine" (density: 500 kg/m3)
+  color "#7f3225"
+  made by saw then "joinery" then coat
+  // 벽을 누르는 세로 살과 가로 띠
+  sketch battens_outline on yz(2060 mm) { b0 = rect(60 mm, 1064.7 mm, center: [-1050 mm, 5732.3 mm])
+    b1 = rect(60 mm, 1361.1 mm, center: [-700 mm, 5880.6 mm])
+    b2 = rect(60 mm, 1679.6 mm, center: [-350 mm, 6039.8 mm])
+    b3 = rect(60 mm, 2020 mm, center: [0, 6210 mm])
+    b4 = rect(60 mm, 1679.6 mm, center: [350 mm, 6039.8 mm])
+    b5 = rect(60 mm, 1361.1 mm, center: [700 mm, 5880.6 mm])
+    b6 = rect(60 mm, 1064.7 mm, center: [1050 mm, 5732.3 mm]) }
+  battens = extrude(battens_outline, 40 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

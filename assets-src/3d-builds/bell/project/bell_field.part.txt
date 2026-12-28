@@ -1,0 +1,16 @@
+partdown 3
+part "유곽" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#86673a"
+  made by cast then "polishing"
+  // 종 겉면을 따라 휜 네모 테두리
+  sketch skin_half on xz { p = path([0, 1070 mm], line([622 mm, 1070 mm]), spline([[632 mm, 1110 mm], [646 mm, 1250 mm], [655 mm, 1500 mm], [642 mm, 1800 mm], [608 mm, 2100 mm], [563 mm, 2350 mm], [518 mm, 2530 mm], [493 mm, 2595 mm]]), line([0, 2595 mm])) }
+  skin = revolve(skin_half, axis: y)
+  sketch frame_plan on xz { p = polygon([[-0.225 m, 1925 mm], [0.225 m, 1925 mm], [0.205 m, 2335 mm], [-0.205 m, 2335 mm]]) - polygon([[-0.18 m, 1970 mm], [0.18 m, 1970 mm], [0.165 m, 2290 mm], [-0.165 m, 2290 mm]]) }
+  keep_frame = cut(frame_plan, outside: true)
+  sketch core_half on xz { p = path([0, 950 mm], line([600 mm, 950 mm]), spline([[610 mm, 1110 mm], [624 mm, 1250 mm], [633 mm, 1500 mm], [620 mm, 1800 mm], [586 mm, 2100 mm], [541 mm, 2350 mm], [496 mm, 2530 mm], [471 mm, 2595 mm]]), line([0, 2650 mm])) }
+  core = cut(core_half, axis: y)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

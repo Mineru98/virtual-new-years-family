@@ -1,0 +1,46 @@
+partdown 3
+part "김가루와 대파" {
+  material "Laver" (density: 400 kg/m3)
+  color "#1f2a22"
+  made by cut
+  or made by laser, material "Paper" (density: 700 kg/m3)
+
+  // 가늘게 부순 김.
+  sketch laver_plan_0 on xy(99.0 mm) { strip = stroke([[-17.0 mm, -12.2 mm], [-9.6 mm, -11.2 mm], [-3.6 mm, -7.7 mm], [1.1 mm, -2.0 mm]], width: 3.4 mm) }
+  laver_0 = extrude(laver_plan_0, 1.2 mm)
+  sketch laver_plan_1 on xy(99.7 mm) { strip = stroke([[-2.8 mm, -19.5 mm], [0.9 mm, -13.0 mm], [6.4 mm, -8.6 mm], [13.5 mm, -6.3 mm]], width: 3.4 mm) }
+  laver_1 = extrude(laver_plan_1, 1.2 mm)
+  sketch laver_plan_2 on xy(100.3 mm) { strip = stroke([[2.6 mm, -10.0 mm], [5.1 mm, -3.2 mm], [5.0 mm, 3.4 mm], [2.3 mm, 10.1 mm]], width: 3.4 mm) }
+  laver_2 = extrude(laver_plan_2, 1.2 mm)
+  sketch laver_plan_3 on xy(101.0 mm) { strip = stroke([[4.0 mm, -10.0 mm], [-0.1 mm, -4.5 mm], [-1.7 mm, 1.7 mm], [-1.0 mm, 8.5 mm]], width: 3.4 mm) }
+  laver_3 = extrude(laver_plan_3, 1.2 mm)
+  sketch laver_plan_4 on xy(101.6 mm) { strip = stroke([[-8.7 mm, -6.4 mm], [-1.1 mm, -3.6 mm], [4.4 mm, 1.4 mm], [8.1 mm, 8.6 mm]], width: 3.4 mm) }
+  laver_4 = extrude(laver_plan_4, 1.2 mm)
+  sketch laver_plan_5 on xy(102.3 mm) { strip = stroke([[19.3 mm, -0.5 mm], [12.2 mm, -0.4 mm], [6.1 mm, 2.2 mm], [1.0 mm, 7.1 mm]], width: 3.4 mm) }
+  laver_5 = extrude(laver_plan_5, 1.2 mm)
+  sketch laver_plan_6 on xy(103.0 mm) { strip = stroke([[0.4 mm, -10.6 mm], [3.0 mm, -3.9 mm], [3.1 mm, 2.8 mm], [0.5 mm, 9.5 mm]], width: 3.4 mm) }
+  laver_6 = extrude(laver_plan_6, 1.2 mm)
+  // 송송 썬 대파.
+  sketch onion_plan_0 on xy(85 mm) { ring = ngon(8, across: 13 mm, center: [-38 mm, 34 mm]) - ngon(8, across: 8 mm, center: [-38 mm, 34 mm]) }
+  onion_0 = extrude(onion_plan_0, 4 mm)
+  color onion_0 "#5f9a3f"
+  sketch onion_plan_1 on xy(85 mm) { ring = ngon(8, across: 12 mm, center: [40 mm, 36 mm]) - ngon(8, across: 7 mm, center: [40 mm, 36 mm]) }
+  onion_1 = extrude(onion_plan_1, 4 mm)
+  color onion_1 "#7bb050"
+  sketch onion_plan_2 on xy(86 mm) { ring = ngon(8, across: 13 mm, center: [44 mm, -12 mm]) - ngon(8, across: 8 mm, center: [44 mm, -12 mm]) }
+  onion_2 = extrude(onion_plan_2, 4 mm)
+  color onion_2 "#5f9a3f"
+  sketch onion_plan_3 on xy(85 mm) { ring = ngon(8, across: 12 mm, center: [-6 mm, -42 mm]) - ngon(8, across: 7 mm, center: [-6 mm, -42 mm]) }
+  onion_3 = extrude(onion_plan_3, 4 mm)
+  color onion_3 "#86b85c"
+  sketch onion_plan_4 on xy(86 mm) { ring = ngon(8, across: 13 mm, center: [-46 mm, -20 mm]) - ngon(8, across: 8 mm, center: [-46 mm, -20 mm]) }
+  onion_4 = extrude(onion_plan_4, 4 mm)
+  color onion_4 "#5f9a3f"
+  sketch onion_plan_5 on xy(87 mm) { ring = ngon(8, across: 11 mm, center: [10 mm, 42 mm]) - ngon(8, across: 6 mm, center: [10 mm, 42 mm]) }
+  onion_5 = extrude(onion_plan_5, 4 mm)
+  color onion_5 "#7bb050"
+  sketch onion_plan_6 on xy(84 mm) { ring = ngon(8, across: 11 mm, center: [28 mm, -44 mm]) - ngon(8, across: 6 mm, center: [28 mm, -44 mm]) }
+  onion_6 = extrude(onion_plan_6, 4 mm)
+  color onion_6 "#5f9a3f"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,32 @@
+partdown 3
+part "그릇" {
+  material "Porcelain" (density: 2400 kg/m3)
+  color "#eef0ec"
+  bought
+  // 판매대에 내어 둔 그릇 둘
+  let bowl_y = -1075 mm
+  sketch served_half on xz(-bowl_y) {
+    wall = polygon([[-1230 mm, 950 mm], [-1190 mm, 950 mm], [-1190 mm, 960 mm], [-1156 mm, 986 mm], [-1146 mm, 1026 mm], [-1152 mm, 1026 mm], [-1160 mm, 1008 mm], [-1230 mm, 1006 mm]])
+  }
+  served = revolve(served_half, axis: y, at: -1230 mm)
+  served_two = repeat(served, count: 2, by: [220 mm, 0, 0])
+  // 쌓아 둔 그릇
+  let layer = 26 mm
+  sketch stack_half on xz(560 mm) {
+    stack = polygon([[270 mm, 950 mm], [312 mm, 950 mm], [350 mm, 994 mm], [337 mm, 996 mm], [350 mm, 1036 mm], [337 mm, 1038 mm], [350 mm, 1078 mm], [350 mm, 1094 mm], [300 mm, 1064 mm], [270 mm, 1064 mm]])
+  }
+  stack = revolve(stack_half, axis: y, at: 270 mm)
+  stacks = repeat(stack, count: 2, by: [190 mm, 0, 0])
+  // 선반 위 그릇과 단지
+  sketch jar_half on xz(-735 mm) {
+    jar = polygon([[-1560 mm, 1343 mm], [-1506 mm, 1343 mm], [-1490 mm, 1404 mm], [-1530 mm, 1478 mm], [-1530 mm, 1496 mm], [-1560 mm, 1496 mm]])
+  }
+  jar = revolve(jar_half, axis: y, at: -1560 mm)
+  jars = repeat(jar, count: 4, by: [230 mm, 0, 0])
+  sketch dish_half on xz(-735 mm) {
+    dish = polygon([[-1530 mm, 1653 mm], [-1490 mm, 1653 mm], [-1452 mm, 1692 mm], [-1466 mm, 1694 mm], [-1452 mm, 1732 mm], [-1530 mm, 1732 mm]])
+  }
+  dish = revolve(dish_half, axis: y, at: -1530 mm)
+  dishes = repeat(dish, count: 4, by: [280 mm, 0, 0])
+  color jar + jars "#7a4630"
+}

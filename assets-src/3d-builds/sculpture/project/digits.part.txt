@@ -1,0 +1,55 @@
+partdown 3
+part "2027 금속 숫자" {
+  material "304 stainless"
+  color "#e2bb74"
+  made by laser then bend then weld then coat
+  param tall = 1900 mm in 1500..2200 mm "숫자 높이"
+  param stroke_w = 330 mm in 260..380 mm "획 두께"
+  param ring_w = 310 mm in 240..360 mm "0 고리 두께"
+  param depth = 350 mm in 200..400 mm "깊이"
+  param deck_top = 174 mm in 100..220 mm "숫자 밑면 높이 (데크와 고정판 위)"
+  param back = 560 mm "숫자 뒷면 위치"
+  param soft = 26 mm in 10..40 mm "모서리 둥글기"
+  param groove_w = 92 mm in 70..120 mm "전구 홈 너비"
+  param groove_d = 42 mm in 20..60 mm "전구 홈 깊이"
+
+  // 획의 중심선: 위쪽 원호 반지름, 아래 가로획 높이
+  let r = 360 mm
+  let low = deck_top + stroke_w / 2
+  let high = deck_top + tall - stroke_w / 2
+  let cz = high - r
+  let gap = sqrt(r * r + (cz - low) * (cz - low))
+  // 원호가 대각선으로 접하며 이어지는 각도
+  let a_end = acos(r / gap) + atan2(low - cz, -r)
+  let left2 = -2145 mm
+  let ring_x = -560 mm
+  let right2 = 1050 mm
+  let seven = 2180 mm
+  let ring_z = deck_top + tall / 2
+
+  let two = formula(cx, w, is: stroke([cx - r * cos(8 deg), cz - r * sin(8 deg)], arc([cx + r * cos(a_end), cz + r * sin(a_end)], through: [cx + r * sin(20 deg), cz + r * cos(20 deg)]), line([cx - r + 10 mm, low]), line([cx + r, low]), width: w))
+  let two_caps = formula(cx, w, is: repeat(circle(d: w), at: [[cx - r * cos(8 deg), cz - r * sin(8 deg)], [cx + r, low]]))
+  let sev = formula(w, is: stroke([[seven - r, high], [seven + r, high], [seven - 110 mm, low]], width: w))
+  let sev_caps = formula(w, is: repeat(circle(d: w), at: [[seven - r, high], [seven - 110 mm, low]]))
+  let ring_r = tall / 2 - ring_w / 2
+
+  // 뒤쪽 받침 케이스: 앞판보다 조금 작아 그림자 틈이 생긴다
+  sketch tray_plan on xz(-back) {
+    trays = round(two(left2, stroke_w - 30 mm) + two_caps(left2, stroke_w - 30 mm), 95 mm) + round(two(right2, stroke_w - 30 mm) + two_caps(right2, stroke_w - 30 mm), 95 mm) + round(sev(stroke_w - 30 mm) + sev_caps(stroke_w - 30 mm), 95 mm) + circle(r: tall / 2 - 15 mm, center: [ring_x, ring_z]) - circle(r: tall / 2 - ring_w + 15 mm, center: [ring_x, ring_z])
+  }
+  tray = extrude(tray_plan, 70 mm)
+  // 앞쪽 몸체
+  sketch face_plan on xz(-back + 56 mm) {
+    faces = round(two(left2, stroke_w) + two_caps(left2, stroke_w), 110 mm) + round(two(right2, stroke_w) + two_caps(right2, stroke_w), 110 mm) + round(sev(stroke_w) + sev_caps(stroke_w), 110 mm) + circle(r: tall / 2, center: [ring_x, ring_z]) - circle(r: tall / 2 - ring_w, center: [ring_x, ring_z])
+  }
+  face_body = extrude(face_plan, depth - 56 mm)
+  // 손이 닿는 앞 모서리를 둥글린다
+  soft_rim = fillet(edges(face_body.end, face_body.sides), soft)
+  // 전구를 품는 홈
+  sketch groove_plan on xz(-back + depth) {
+    grooves = two(left2, groove_w) + two_caps(left2, groove_w) + two(right2, groove_w) + two_caps(right2, groove_w) + sev(groove_w) + sev_caps(groove_w) + circle(r: ring_r + groove_w / 2, center: [ring_x, ring_z]) - circle(r: ring_r - groove_w / 2, center: [ring_x, ring_z])
+  }
+  groove = cut(groove_plan, depth: groove_d)
+  color groove.floor "#7a5226"
+  color groove.walls "#a06c33"
+}

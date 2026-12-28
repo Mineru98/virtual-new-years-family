@@ -1,0 +1,12 @@
+partdown 3
+part "환기구" {
+  material "5052 aluminum" (density: 2680 kg/m3)
+  color "#ab2e20"
+  made by spin then coat
+  // 지붕 꼭대기 둥근 환기구
+  sketch ball_side on xz { p = path([0, 18.17 m], line([0.13 m, 18.19 m]), arc([0.09 m, 18.625 m], through: [0.245 m, 18.42 m]), line([0.06 m, 18.70 m]), line([0, 18.70 m])) }
+  ball = revolve(ball_side, axis: y)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

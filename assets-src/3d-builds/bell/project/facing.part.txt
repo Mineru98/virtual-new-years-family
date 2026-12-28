@@ -1,0 +1,16 @@
+partdown 3
+part "면석" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#b4afa4"
+  made by saw then grind
+  // 가장자리를 비스듬히 다듬은 면석 다섯 장
+  sketch facing_plan on xz(3150 mm) { f0 = rect(1268 mm, 0.345 m, center: [-2560 mm, 0.268 m])
+    f1 = rect(1268 mm, 0.345 m, center: [-1280 mm, 0.268 m])
+    f2 = rect(1268 mm, 0.345 m, center: [0, 0.268 m])
+    f3 = rect(1268 mm, 0.345 m, center: [1280 mm, 0.268 m])
+    f4 = rect(1268 mm, 0.345 m, center: [2560 mm, 0.268 m]) }
+  facing = extrude(facing_plan, 45 mm, draft: 25 deg)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

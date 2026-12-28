@@ -1,0 +1,18 @@
+partdown 3
+part "감아 둔 연실" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#f0e8d4"
+  bought
+  or made by "spinning"
+
+  param reach = 92 mm in 70..120 mm "살 길이"
+  // 네 기둥에 감긴 실 뭉치. 가운데가 두툼하다.
+  sketch a on xy(-58 mm) { a = ngon(4, across: 1.42 * reach - 8 mm) }
+  sketch b on xy(-34 mm) { a = ngon(4, across: 1.42 * reach + 14 mm) }
+  sketch c on xy(36 mm) { a = ngon(4, across: 1.42 * reach + 14 mm) }
+  sketch d on xy(60 mm) { a = ngon(4, across: 1.42 * reach - 8 mm) }
+  low = loft([a, b])
+  mid = loft([b, c])
+  high = loft([c, d])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

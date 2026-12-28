@@ -1,0 +1,14 @@
+partdown 3
+part "휠 캡" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame cap_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch cap_half on cap_seat { half = path([0, 34 mm], line([106 mm, 34 mm]), line([107 mm, 43 mm]), spline([[80 mm, 59 mm], [40 mm, 65 mm]]), line([34 mm, 60 mm]), line([26 mm, 70 mm]), line([0, 74 mm])) }
+  cap = revolve(cap_half, axis: y)
+  frame trim_ring_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch trim_ring_half on trim_ring_seat { half = polygon([[187 mm, 36 mm], [193 mm, 57 mm], [206 mm, 67 mm], [218 mm, 61 mm]]) }
+  trim_ring = revolve(trim_ring_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

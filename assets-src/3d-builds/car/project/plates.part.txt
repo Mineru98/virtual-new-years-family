@@ -1,0 +1,14 @@
+partdown 3
+part "번호판" {
+  material "6061-T6"
+  color "#f4f1ea"
+  made by form
+  frame front_plate_seat = place(origin: [0, -1736 mm, 262 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch front_plate_plan on front_plate_seat { area = rect(330 mm, 92 mm, corner: 8 mm) }
+  front_plate = extrude(front_plate_plan, 5 mm)
+  frame rear_plate_seat = place(origin: [0, 1752.13 mm, 486 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_plate_plan on rear_plate_seat { area = rect(330 mm, 92 mm, corner: 8 mm) }
+  rear_plate = extrude(rear_plate_plan, 5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

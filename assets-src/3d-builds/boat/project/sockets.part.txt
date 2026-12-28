@@ -1,0 +1,11 @@
+partdown 3
+part "집어등 소켓" {
+  material "Ceramic" (density: 2400 kg/m3)
+  color "#4a4f52"
+  bought
+  // 줄에 걸린 소켓: 위가 좁은 원통
+  let spots = [[430 mm, -1500 mm, 2333.3 mm], [430 mm, -1050 mm, 2312.0 mm], [430 mm, -600 mm, 2296.7 mm], [430 mm, -150 mm, 2287.3 mm], [430 mm, 300 mm, 2284.0 mm], [430 mm, 750 mm, 2286.7 mm], [430 mm, 1200 mm, 2295.3 mm], [430 mm, 1650 mm, 2310.0 mm], [430 mm, 2100 mm, 2330.6 mm], [-430 mm, -1500 mm, 2333.3 mm], [-430 mm, -1050 mm, 2312.0 mm], [-430 mm, -600 mm, 2296.7 mm], [-430 mm, -150 mm, 2287.3 mm], [-430 mm, 300 mm, 2284.0 mm], [-430 mm, 750 mm, 2286.7 mm], [-430 mm, 1200 mm, 2295.3 mm], [-430 mm, 1650 mm, 2310.0 mm], [-430 mm, 2100 mm, 2330.6 mm]]
+  sketch cap_half on xz(1500 mm) { cap = polygon([[430 mm, 2287.3 mm], [464 mm, 2287.3 mm], [464 mm, 2339.3 mm], [444 mm, 2367.3 mm], [444 mm, 2383.3 mm], [430 mm, 2383.3 mm]]) }
+  cap = revolve(cap_half, axis: y, at: 430 mm)
+  caps = repeat(cap, at: spots)
+}

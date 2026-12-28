@@ -1,0 +1,16 @@
+partdown 3
+part "등 틀" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3b2a20"
+  made by saw then "joinery" then coat
+  // 위아래 나무 테와 걸이
+  sketch low_ring_outline on xy(-0.222 m) { c = ngon(10, across: 0.25 m) }
+  low_ring = extrude(low_ring_outline, 36 mm)
+  sketch high_ring_outline on xy(0.186 m) { c = ngon(10, across: 0.25 m) }
+  high_ring = extrude(high_ring_outline, 36 mm)
+  sketch cord_outline on xy(0.21 m) { c = ngon(4, across: 14 mm) }
+  cord = extrude(cord_outline, 0.44 m)
+
+  // 매다는 자리. 원점은 등 한가운데
+  frame hang = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

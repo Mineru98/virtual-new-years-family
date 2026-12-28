@@ -1,0 +1,13 @@
+partdown 3
+part "가로등 유리 등갓" {
+  material "Opal glass" (density: 2500 kg/m3)
+  color "#ffe9c4"
+  made by "glass blowing" as "Blown opal glass"
+  or made by mold, material "PMMA"
+
+  param globe_d = 312 mm in 240..380 mm "등갓 지름"
+  // 젖빛 유리 공. 아래는 잔에 앉는다.
+  sketch half on xz { half = path([0, 2786 mm - globe_d / 2], arc([0, 2786 mm + globe_d / 2], through: [globe_d / 2, 2786 mm])) }
+  globe = revolve(half, axis: y)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

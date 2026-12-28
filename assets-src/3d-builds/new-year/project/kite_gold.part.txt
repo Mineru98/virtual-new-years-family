@@ -1,0 +1,20 @@
+partdown 3
+part "방패연 노란 해" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#eeb33c"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 방구멍을 두른 해와 귀퉁이 띠.
+  sketch sun_plan on xz(30 mm) {
+    ring = ngon(28, across: 240 mm) - ngon(28, across: 190 mm)
+    stripe_l = polygon([[-108.0 mm, 390.0 mm], [-80.0 mm, 390.0 mm], [-310.0 mm, 145.0 mm], [-310.0 mm, 175.0 mm]])
+    stripe_r = polygon([[108.0 mm, 390.0 mm], [310.0 mm, 175.0 mm], [310.0 mm, 145.0 mm], [80.0 mm, 390.0 mm]])
+    all = ring + stripe_l + stripe_r
+  }
+  sun = extrude(sun_plan, 120 mm, down: true)
+  // 바람을 받게 좌우로 휜 면에 맞춘다.
+  sketch bow on xy { arc = polygon([[-314.3 mm, 54.8 mm], [-253.4 mm, 34.5 mm], [-191.2 mm, 18.7 mm], [-128.0 mm, 7.3 mm], [-64.2 mm, 0.5 mm], [0.0 mm, -1.8 mm], [64.2 mm, 0.5 mm], [128.0 mm, 7.3 mm], [191.2 mm, 18.7 mm], [253.4 mm, 34.5 mm], [314.3 mm, 54.8 mm], [313.1 mm, 58.1 mm], [252.4 mm, 38.0 mm], [190.4 mm, 22.2 mm], [127.5 mm, 10.9 mm], [63.9 mm, 4.1 mm], [0.0 mm, 1.8 mm], [-63.9 mm, 4.1 mm], [-127.5 mm, 10.9 mm], [-190.4 mm, 22.2 mm], [-252.4 mm, 38.0 mm], [-313.1 mm, 58.1 mm]]) }
+  bend = cut(bow, outside: true)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

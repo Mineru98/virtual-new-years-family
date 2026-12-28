@@ -1,0 +1,15 @@
+partdown 3
+assembly "소망우체통" {
+  use body = part("letterbox_body.part")
+  use brass = part("letterbox_brass.part")
+  use dark = part("letterbox_dark.part")
+  use letters = part("letterbox_letters.part")
+  use plinth = part("letterbox_plinth.part")
+  use roof = part("letterbox_roof.part")
+  joint fix_body = fixed(world, body.base, same_way: true)
+  joint fix_brass = fixed(world, brass.base, same_way: true)
+  joint fix_dark = fixed(world, dark.base, same_way: true)
+  joint fix_letters = fixed(world, letters.base, same_way: true)
+  joint fix_plinth = fixed(world, plinth.base, same_way: true)
+  joint fix_roof = fixed(world, roof.base, same_way: true)
+}

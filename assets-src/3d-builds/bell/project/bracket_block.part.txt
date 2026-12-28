@@ -1,0 +1,20 @@
+partdown 3
+part "주두와 소로" {
+  material "Pine" (density: 500 kg/m3)
+  color "#c48a35"
+  made by saw then "joinery" then coat
+  // 받침이 오므라진 주두
+  sketch cap_low on xy(0) { r = rect(0.24 m, 0.24 m) }
+  sketch cap_high on xy(80 mm) { r = rect(0.33 m, 0.33 m) }
+  cap = loft([cap_low, cap_high])
+  sketch cap_top on xy(80 mm) { r = rect(0.33 m, 0.33 m) }
+  cap_body = extrude(cap_top, 75 mm)
+  // 단과 단 사이의 소로
+  sketch soro_0_outline on xy(225 mm) { r = repeat(rect(110 mm, 110 mm), at: [[-300 mm, 0], [300 mm, 0]]) }
+  soro_0 = extrude(soro_0_outline, 75 mm, down: false, draft: -14 deg)
+  sketch soro_1_outline on xy(425 mm) { r = repeat(rect(110 mm, 110 mm), at: [[-460 mm, 0], [460 mm, 0], [-300 mm, -305 mm], [300 mm, -305 mm], [0, -600 mm]]) }
+  soro_1 = extrude(soro_1_outline, 80 mm, down: false, draft: -14 deg)
+
+  // 평방 윗면에 앉는 자리
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 3
+assembly "복주머니" {
+  use bow = part("pouch_bow.part")
+  use cord = part("pouch_cord.part")
+  use flower = part("pouch_flower.part")
+  use gold_thread = part("pouch_gold_thread.part")
+  use silk = part("pouch_silk.part")
+  use tassel = part("pouch_tassel.part")
+  joint fix_bow = fixed(world, bow.base, same_way: true)
+  joint fix_cord = fixed(world, cord.base, same_way: true)
+  joint fix_flower = fixed(world, flower.base, same_way: true)
+  joint fix_gold_thread = fixed(world, gold_thread.base, same_way: true)
+  joint fix_silk = fixed(world, silk.base, same_way: true)
+  joint fix_tassel = fixed(world, tassel.base, same_way: true)
+}

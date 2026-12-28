@@ -1,0 +1,10 @@
+partdown 3
+assembly "바퀴" {
+  use tyre = part("tyre.part")
+  use wheel_rim = part("wheel_rim.part")
+  use drum = part("drum.part")
+  use hubcap = part("hubcap.part")
+  joint wheel_rim_fix = fixed(tyre.origin, wheel_rim.origin, same_way: true)
+  joint drum_fix = fixed(tyre.origin, drum.origin, same_way: true)
+  joint hubcap_fix = fixed(tyre.origin, hubcap.origin, same_way: true)
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "활줄과 벌이줄" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#efe7d6"
+  bought
+  or made by "spinning"
+
+  // 활처럼 휘게 당겨 주는 줄과 앞쪽으로 모이는 벌이줄.
+  string = tube(along: [[-304 mm, 58 mm, 380 mm], [304 mm, 58 mm, 380 mm]], d: 2 mm)
+  bridle_a = tube(along: [[-300 mm, 50 mm, 380 mm], [0, -420 mm, 90 mm]], d: 1.8 mm)
+  bridle_b = tube(along: [[300 mm, 50 mm, 380 mm], [0, -420 mm, 90 mm]], d: 1.8 mm)
+  bridle_c = tube(along: [[0, 2 mm, 0], [0, -420 mm, 90 mm]], d: 1.8 mm)
+  bridle_d = tube(along: [[0, 2 mm, -200 mm], [0, -420 mm, 90 mm]], d: 1.8 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

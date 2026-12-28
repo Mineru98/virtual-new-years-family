@@ -1,0 +1,23 @@
+partdown 3
+part "기와 줄" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#96493a"
+  made by mold then "firing"
+  // 위 장이 아래 장을 덮는 둥근 기와 세 장. +X가 처마 쪽, +Z가 지붕 바깥
+  let tile = formula(d, is: circle(d: d))
+  sketch a0 on yz(0.00 m) { c = circle(d: 0.135 m) }
+  sketch b0 on yz(0.69 m) { c = circle(d: 0.175 m) }
+  tile_0 = loft([a0, b0])
+  sketch a1 on yz(0.67 m) { c = circle(d: 0.135 m) }
+  sketch b1 on yz(1.36 m) { c = circle(d: 0.175 m) }
+  tile_1 = loft([a1, b1])
+  sketch a2 on yz(1.34 m) { c = circle(d: 0.135 m) }
+  sketch b2 on yz(2.03 m) { c = circle(d: 0.175 m) }
+  tile_2 = loft([a2, b2])
+  // 지붕 속에 묻히는 아래쪽은 덜어 낸다
+  underside = cut(below: xy(-10 mm))
+  frame head = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

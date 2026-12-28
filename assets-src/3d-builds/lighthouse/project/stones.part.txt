@@ -1,0 +1,278 @@
+partdown 3
+part "기단 화강석" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#6f695e"
+  made by saw then grind
+  // 면마다 어긋나게 쌓은 화강석. 가장자리를 비스듬히 다듬었다
+  sketch stones_front_plan on place(origin: [0.0 mm, -3081.5 mm, 0], z: [0.00000, -1.00000, 0.04167], x: [1.00000, 0.00000, 0]) { s0 = rect(576 mm, 415 mm, center: [-975 mm, 390 mm])
+    s1 = rect(576 mm, 415 mm, center: [975 mm, 390 mm])
+    s2 = rect(570 mm, 375 mm, center: [-971 mm, 790 mm])
+    s3 = rect(570 mm, 375 mm, center: [971 mm, 790 mm])
+    s4 = rect(563 mm, 415 mm, center: [-968 mm, 1190 mm])
+    s5 = rect(563 mm, 415 mm, center: [968 mm, 1190 mm])
+    s6 = rect(556 mm, 385 mm, center: [-964 mm, 1595 mm])
+    s7 = rect(556 mm, 385 mm, center: [964 mm, 1595 mm])
+    s8 = rect(549 mm, 375 mm, center: [-961 mm, 1980 mm])
+    s9 = rect(549 mm, 375 mm, center: [961 mm, 1980 mm])
+    s10 = rect(542 mm, 385 mm, center: [-958 mm, 2365 mm])
+    s11 = rect(542 mm, 385 mm, center: [958 mm, 2365 mm])
+    s12 = rect(904 mm, 355 mm, center: [-770 mm, 2740 mm])
+    s13 = rect(1536 mm, 355 mm, center: [455 mm, 2740 mm])
+    s14 = rect(1365 mm, 375 mm, center: [-533 mm, 3110 mm])
+    s15 = rect(1062 mm, 375 mm, center: [685 mm, 3110 mm]) }
+  stones_front = extrude(stones_front_plan, 28 mm, draft: 22 deg)
+  sketch stones_fr_plan on place(origin: [2178.9 mm, -2178.9 mm, 0], z: [0.70711, -0.70711, 0.04167], x: [0.70711, 0.70711, 0]) { s0 = rect(870 mm, 415 mm, center: [-828 mm, 390 mm])
+    s1 = rect(736 mm, 415 mm, center: [-20 mm, 390 mm])
+    s2 = rect(910 mm, 415 mm, center: [808 mm, 390 mm])
+    s3 = rect(1034 mm, 375 mm, center: [-739 mm, 790 mm])
+    s4 = rect(844 mm, 375 mm, center: [205 mm, 790 mm])
+    s5 = rect(624 mm, 375 mm, center: [944 mm, 790 mm])
+    s6 = rect(1242 mm, 415 mm, center: [-628 mm, 1190 mm])
+    s7 = rect(1251 mm, 415 mm, center: [624 mm, 1190 mm])
+    s8 = rect(1425 mm, 385 mm, center: [-529 mm, 1595 mm])
+    s9 = rect(1054 mm, 385 mm, center: [715 mm, 1595 mm])
+    s10 = rect(1176 mm, 375 mm, center: [-648 mm, 1980 mm])
+    s11 = rect(1290 mm, 375 mm, center: [590 mm, 1980 mm])
+    s12 = rect(1294 mm, 385 mm, center: [-582 mm, 2365 mm])
+    s13 = rect(1159 mm, 385 mm, center: [649 mm, 2365 mm])
+    s14 = rect(1070 mm, 355 mm, center: [-687 mm, 2740 mm])
+    s15 = rect(1370 mm, 355 mm, center: [537 mm, 2740 mm])
+    s16 = rect(1448 mm, 375 mm, center: [-492 mm, 3110 mm])
+    s17 = rect(979 mm, 375 mm, center: [727 mm, 3110 mm]) }
+  stones_fr = extrude(stones_fr_plan, 28 mm, draft: 22 deg)
+  sketch stones_right_plan on place(origin: [3081.5 mm, 0.0 mm, 0], z: [1.00000, 0.00000, 0.04167], x: [0.00000, 1.00000, 0]) { s0 = rect(913 mm, 355 mm, center: [-766 mm, 2740 mm])
+    s1 = rect(1526 mm, 355 mm, center: [459 mm, 2740 mm])
+    s2 = rect(1524 mm, 375 mm, center: [-454 mm, 3110 mm])
+    s3 = rect(903 mm, 375 mm, center: [765 mm, 3110 mm]) }
+  stones_right = extrude(stones_right_plan, 28 mm, draft: 22 deg)
+  sketch stones_br_plan on place(origin: [2178.9 mm, 2178.9 mm, 0], z: [0.70711, 0.70711, 0.04167], x: [-0.70711, 0.70711, 0]) { s0 = rect(696 mm, 415 mm, center: [-915 mm, 390 mm])
+    s1 = rect(772 mm, 415 mm, center: [-175 mm, 390 mm])
+    s2 = rect(1047 mm, 415 mm, center: [739 mm, 390 mm])
+    s3 = rect(1132 mm, 375 mm, center: [-690 mm, 790 mm])
+    s4 = rect(631 mm, 375 mm, center: [197 mm, 790 mm])
+    s5 = rect(739 mm, 375 mm, center: [887 mm, 790 mm])
+    s6 = rect(897 mm, 415 mm, center: [-801 mm, 1190 mm])
+    s7 = rect(1596 mm, 415 mm, center: [451 mm, 1190 mm])
+    s8 = rect(1361 mm, 385 mm, center: [-561 mm, 1595 mm])
+    s9 = rect(1118 mm, 385 mm, center: [683 mm, 1595 mm])
+    s10 = rect(790 mm, 375 mm, center: [-840 mm, 1980 mm])
+    s11 = rect(1676 mm, 375 mm, center: [398 mm, 1980 mm])
+    s12 = rect(1470 mm, 385 mm, center: [-494 mm, 2365 mm])
+    s13 = rect(983 mm, 385 mm, center: [737 mm, 2365 mm])
+    s14 = rect(1041 mm, 355 mm, center: [-702 mm, 2740 mm])
+    s15 = rect(1398 mm, 355 mm, center: [523 mm, 2740 mm])
+    s16 = rect(1465 mm, 375 mm, center: [-484 mm, 3110 mm])
+    s17 = rect(962 mm, 375 mm, center: [735 mm, 3110 mm]) }
+  stones_br = extrude(stones_br_plan, 28 mm, draft: 22 deg)
+  sketch stones_back_plan on place(origin: [0.0 mm, 3081.5 mm, 0], z: [0.00000, 1.00000, 0.04167], x: [-1.00000, 0.00000, 0]) { s0 = rect(560 mm, 415 mm, center: [-983 mm, 390 mm])
+    s1 = rect(806 mm, 415 mm, center: [-295 mm, 390 mm])
+    s2 = rect(1150 mm, 415 mm, center: [688 mm, 390 mm])
+    s3 = rect(986 mm, 375 mm, center: [-763 mm, 790 mm])
+    s4 = rect(836 mm, 375 mm, center: [153 mm, 790 mm])
+    s5 = rect(680 mm, 375 mm, center: [916 mm, 790 mm])
+    s6 = rect(1133 mm, 415 mm, center: [-683 mm, 1190 mm])
+    s7 = rect(1361 mm, 415 mm, center: [569 mm, 1190 mm])
+    s8 = rect(1519 mm, 385 mm, center: [-483 mm, 1595 mm])
+    s9 = rect(960 mm, 385 mm, center: [762 mm, 1595 mm])
+    s10 = rect(840 mm, 375 mm, center: [-815 mm, 1980 mm])
+    s11 = rect(1626 mm, 375 mm, center: [423 mm, 1980 mm])
+    s12 = rect(1322 mm, 385 mm, center: [-568 mm, 2365 mm])
+    s13 = rect(1131 mm, 385 mm, center: [663 mm, 2365 mm])
+    s14 = rect(912 mm, 355 mm, center: [-767 mm, 2740 mm])
+    s15 = rect(1528 mm, 355 mm, center: [458 mm, 2740 mm])
+    s16 = rect(1530 mm, 375 mm, center: [-451 mm, 3110 mm])
+    s17 = rect(897 mm, 375 mm, center: [767 mm, 3110 mm]) }
+  stones_back = extrude(stones_back_plan, 28 mm, draft: 22 deg)
+  sketch stones_bl_plan on place(origin: [-2178.9 mm, 2178.9 mm, 0], z: [-0.70711, 0.70711, 0.04167], x: [-0.70711, -0.70711, 0]) { s0 = rect(860 mm, 415 mm, center: [-833 mm, 390 mm])
+    s1 = rect(708 mm, 415 mm, center: [-44 mm, 390 mm])
+    s2 = rect(948 mm, 415 mm, center: [789 mm, 390 mm])
+    s3 = rect(1136 mm, 375 mm, center: [-688 mm, 790 mm])
+    s4 = rect(719 mm, 375 mm, center: [245 mm, 790 mm])
+    s5 = rect(647 mm, 375 mm, center: [933 mm, 790 mm])
+    s6 = rect(939 mm, 415 mm, center: [-780 mm, 1190 mm])
+    s7 = rect(1554 mm, 415 mm, center: [472 mm, 1190 mm])
+    s8 = rect(1555 mm, 385 mm, center: [-465 mm, 1595 mm])
+    s9 = rect(924 mm, 385 mm, center: [780 mm, 1595 mm])
+    s10 = rect(1034 mm, 375 mm, center: [-719 mm, 1980 mm])
+    s11 = rect(1432 mm, 375 mm, center: [519 mm, 1980 mm])
+    s12 = rect(1577 mm, 385 mm, center: [-440 mm, 2365 mm])
+    s13 = rect(876 mm, 385 mm, center: [791 mm, 2365 mm])
+    s14 = rect(983 mm, 355 mm, center: [-731 mm, 2740 mm])
+    s15 = rect(1456 mm, 355 mm, center: [494 mm, 2740 mm])
+    s16 = rect(1283 mm, 375 mm, center: [-574 mm, 3110 mm])
+    s17 = rect(1144 mm, 375 mm, center: [644 mm, 3110 mm]) }
+  stones_bl = extrude(stones_bl_plan, 28 mm, draft: 22 deg)
+  sketch stones_left_plan on place(origin: [-3081.5 mm, 0.0 mm, 0], z: [-1.00000, 0.00000, 0.04167], x: [-0.00000, -1.00000, 0]) { s0 = rect(653 mm, 415 mm, center: [-936 mm, 390 mm])
+    s1 = rect(732 mm, 415 mm, center: [-238 mm, 390 mm])
+    s2 = rect(1130 mm, 415 mm, center: [698 mm, 390 mm])
+    s3 = rect(1118 mm, 375 mm, center: [-697 mm, 790 mm])
+    s4 = rect(739 mm, 375 mm, center: [236 mm, 790 mm])
+    s5 = rect(646 mm, 375 mm, center: [933 mm, 790 mm])
+    s6 = rect(902 mm, 415 mm, center: [-798 mm, 1190 mm])
+    s7 = rect(1592 mm, 415 mm, center: [453 mm, 1190 mm])
+    s8 = rect(1355 mm, 385 mm, center: [-564 mm, 1595 mm])
+    s9 = rect(1124 mm, 385 mm, center: [680 mm, 1595 mm])
+    s10 = rect(1040 mm, 375 mm, center: [-716 mm, 1980 mm])
+    s11 = rect(1426 mm, 375 mm, center: [522 mm, 1980 mm])
+    s12 = rect(1320 mm, 385 mm, center: [-569 mm, 2365 mm])
+    s13 = rect(1133 mm, 385 mm, center: [662 mm, 2365 mm])
+    s14 = rect(1184 mm, 355 mm, center: [-630 mm, 2740 mm])
+    s15 = rect(1255 mm, 355 mm, center: [595 mm, 2740 mm])
+    s16 = rect(1390 mm, 375 mm, center: [-521 mm, 3110 mm])
+    s17 = rect(1037 mm, 375 mm, center: [698 mm, 3110 mm]) }
+  stones_left = extrude(stones_left_plan, 28 mm, draft: 22 deg)
+  sketch stones_fl_plan on place(origin: [-2178.9 mm, -2178.9 mm, 0], z: [-0.70711, -0.70711, 0.04167], x: [0.70711, -0.70711, 0]) { s0 = rect(805 mm, 415 mm, center: [-860 mm, 390 mm])
+    s1 = rect(815 mm, 415 mm, center: [-45 mm, 390 mm])
+    s2 = rect(895 mm, 415 mm, center: [815 mm, 390 mm])
+    s3 = rect(1063 mm, 375 mm, center: [-724 mm, 790 mm])
+    s4 = rect(800 mm, 375 mm, center: [212 mm, 790 mm])
+    s5 = rect(639 mm, 375 mm, center: [937 mm, 790 mm])
+    s6 = rect(968 mm, 415 mm, center: [-765 mm, 1190 mm])
+    s7 = rect(1526 mm, 415 mm, center: [486 mm, 1190 mm])
+    s8 = rect(1541 mm, 385 mm, center: [-472 mm, 1595 mm])
+    s9 = rect(938 mm, 385 mm, center: [773 mm, 1595 mm])
+    s10 = rect(956 mm, 375 mm, center: [-757 mm, 1980 mm])
+    s11 = rect(1510 mm, 375 mm, center: [481 mm, 1980 mm])
+    s12 = rect(1534 mm, 385 mm, center: [-462 mm, 2365 mm])
+    s13 = rect(919 mm, 385 mm, center: [769 mm, 2365 mm])
+    s14 = rect(1043 mm, 355 mm, center: [-701 mm, 2740 mm])
+    s15 = rect(1397 mm, 355 mm, center: [524 mm, 2740 mm])
+    s16 = rect(1299 mm, 375 mm, center: [-566 mm, 3110 mm])
+    s17 = rect(1128 mm, 375 mm, center: [652 mm, 3110 mm]) }
+  stones_fl = extrude(stones_fl_plan, 28 mm, draft: 22 deg)
+  // 문틀이 들어갈 자리
+  sketch door_plan on xz(3.3 m) { r = rect(1.36 m, 2.2 m, center: [0, 1.56 m]) }
+  door_opening = cut(door_plan, depth: 0.75 m)
+  // 돌 하나하나의 빛깔
+  color stones_front.near([-975 mm, -3091 mm, 390 mm]) "#857f75"
+  color stones_front.near([975 mm, -3091 mm, 390 mm]) "#948b7e"
+  color stones_front.near([-971 mm, -3075 mm, 790 mm]) "#a89c8a"
+  color stones_front.near([971 mm, -3075 mm, 790 mm]) "#8f8d88"
+  color stones_front.near([-968 mm, -3058 mm, 1190 mm]) "#9d9182"
+  color stones_front.near([968 mm, -3058 mm, 1190 mm]) "#b3a894"
+  color stones_front.near([-964 mm, -3041 mm, 1595 mm]) "#b3a894"
+  color stones_front.near([964 mm, -3041 mm, 1595 mm]) "#a89c8a"
+  color stones_front.near([-961 mm, -3025 mm, 1980 mm]) "#857f75"
+  color stones_front.near([961 mm, -3025 mm, 1980 mm]) "#8f8d88"
+  color stones_front.near([-958 mm, -3009 mm, 2365 mm]) "#948b7e"
+  color stones_front.near([958 mm, -3009 mm, 2365 mm]) "#a89c8a"
+  color stones_front.near([-770 mm, -2993 mm, 2740 mm]) "#9d9182"
+  color stones_front.near([455 mm, -2993 mm, 2740 mm]) "#9d9182"
+  color stones_front.near([-533 mm, -2978 mm, 3110 mm]) "#948b7e"
+  color stones_front.near([685 mm, -2978 mm, 3110 mm]) "#857f75"
+  color stones_fr.near([1600 mm, -2771 mm, 390 mm]) "#b3a894"
+  color stones_fr.near([2172 mm, -2200 mm, 390 mm]) "#a89c8a"
+  color stones_fr.near([2757 mm, -1615 mm, 390 mm]) "#9d9182"
+  color stones_fr.near([1652 mm, -2696 mm, 790 mm]) "#948b7e"
+  color stones_fr.near([2319 mm, -2029 mm, 790 mm]) "#a39787"
+  color stones_fr.near([2842 mm, -1506 mm, 790 mm]) "#8f8d88"
+  color stones_fr.near([1718 mm, -2606 mm, 1190 mm]) "#857f75"
+  color stones_fr.near([2603 mm, -1721 mm, 1190 mm]) "#a39787"
+  color stones_fr.near([1776 mm, -2525 mm, 1595 mm]) "#948b7e"
+  color stones_fr.near([2656 mm, -1645 mm, 1595 mm]) "#9d9182"
+  color stones_fr.near([1681 mm, -2597 mm, 1980 mm]) "#a39787"
+  color stones_fr.near([2556 mm, -1722 mm, 1980 mm]) "#b3a894"
+  color stones_fr.near([1716 mm, -2539 mm, 2365 mm]) "#9d9182"
+  color stones_fr.near([2587 mm, -1668 mm, 2365 mm]) "#b3a894"
+  color stones_fr.near([1630 mm, -2603 mm, 2740 mm]) "#8f8d88"
+  color stones_fr.near([2497 mm, -1737 mm, 2740 mm]) "#b3a894"
+  color stones_fr.near([1758 mm, -2453 mm, 3110 mm]) "#a39787"
+  color stones_fr.near([2620 mm, -1592 mm, 3110 mm]) "#a39787"
+  color stones_right.near([2993 mm, -766 mm, 2740 mm]) "#948b7e"
+  color stones_right.near([2993 mm, 459 mm, 2740 mm]) "#948b7e"
+  color stones_right.near([2978 mm, -454 mm, 3110 mm]) "#8f8d88"
+  color stones_right.near([2978 mm, 765 mm, 3110 mm]) "#948b7e"
+  color stones_br.near([2833 mm, 1539 mm, 390 mm]) "#b3a894"
+  color stones_br.near([2310 mm, 2062 mm, 390 mm]) "#857f75"
+  color stones_br.near([1663 mm, 2709 mm, 390 mm]) "#b3a894"
+  color stones_br.near([2662 mm, 1686 mm, 790 mm]) "#a89c8a"
+  color stones_br.near([2035 mm, 2313 mm, 790 mm]) "#a39787"
+  color stones_br.near([1547 mm, 2801 mm, 790 mm]) "#b3a894"
+  color stones_br.near([2728 mm, 1596 mm, 1190 mm]) "#a39787"
+  color stones_br.near([1843 mm, 2481 mm, 1190 mm]) "#a89c8a"
+  color stones_br.near([2547 mm, 1753 mm, 1595 mm]) "#a89c8a"
+  color stones_br.near([1667 mm, 2633 mm, 1595 mm]) "#a39787"
+  color stones_br.near([2733 mm, 1545 mm, 1980 mm]) "#9d9182"
+  color stones_br.near([1858 mm, 2420 mm, 1980 mm]) "#857f75"
+  color stones_br.near([2477 mm, 1778 mm, 2365 mm]) "#8f8d88"
+  color stones_br.near([1606 mm, 2649 mm, 2365 mm]) "#857f75"
+  color stones_br.near([2613 mm, 1620 mm, 2740 mm]) "#a39787"
+  color stones_br.near([1747 mm, 2487 mm, 2740 mm]) "#b3a894"
+  color stones_br.near([2448 mm, 1764 mm, 3110 mm]) "#b3a894"
+  color stones_br.near([1586 mm, 2625 mm, 3110 mm]) "#a89c8a"
+  color stones_back.near([983 mm, 3091 mm, 390 mm]) "#8f8d88"
+  color stones_back.near([295 mm, 3091 mm, 390 mm]) "#a89c8a"
+  color stones_back.near([-688 mm, 3091 mm, 390 mm]) "#9d9182"
+  color stones_back.near([763 mm, 3075 mm, 790 mm]) "#b3a894"
+  color stones_back.near([-153 mm, 3075 mm, 790 mm]) "#a89c8a"
+  color stones_back.near([-916 mm, 3075 mm, 790 mm]) "#a89c8a"
+  color stones_back.near([683 mm, 3058 mm, 1190 mm]) "#b3a894"
+  color stones_back.near([-569 mm, 3058 mm, 1190 mm]) "#9d9182"
+  color stones_back.near([483 mm, 3041 mm, 1595 mm]) "#b3a894"
+  color stones_back.near([-762 mm, 3041 mm, 1595 mm]) "#857f75"
+  color stones_back.near([815 mm, 3025 mm, 1980 mm]) "#b3a894"
+  color stones_back.near([-423 mm, 3025 mm, 1980 mm]) "#b3a894"
+  color stones_back.near([568 mm, 3009 mm, 2365 mm]) "#948b7e"
+  color stones_back.near([-663 mm, 3009 mm, 2365 mm]) "#9d9182"
+  color stones_back.near([767 mm, 2993 mm, 2740 mm]) "#8f8d88"
+  color stones_back.near([-458 mm, 2993 mm, 2740 mm]) "#b3a894"
+  color stones_back.near([451 mm, 2978 mm, 3110 mm]) "#b3a894"
+  color stones_back.near([-767 mm, 2978 mm, 3110 mm]) "#a89c8a"
+  color stones_bl.near([-1597 mm, 2775 mm, 390 mm]) "#9d9182"
+  color stones_bl.near([-2155 mm, 2217 mm, 390 mm]) "#b3a894"
+  color stones_bl.near([-2744 mm, 1628 mm, 390 mm]) "#857f75"
+  color stones_bl.near([-1688 mm, 2661 mm, 790 mm]) "#b3a894"
+  color stones_bl.near([-2347 mm, 2001 mm, 790 mm]) "#b3a894"
+  color stones_bl.near([-2834 mm, 1515 mm, 790 mm]) "#8f8d88"
+  color stones_bl.near([-1611 mm, 2713 mm, 1190 mm]) "#948b7e"
+  color stones_bl.near([-2496 mm, 1828 mm, 1190 mm]) "#8f8d88"
+  color stones_bl.near([-1822 mm, 2479 mm, 1595 mm]) "#8f8d88"
+  color stones_bl.near([-2702 mm, 1599 mm, 1595 mm]) "#948b7e"
+  color stones_bl.near([-1631 mm, 2647 mm, 1980 mm]) "#8f8d88"
+  color stones_bl.near([-2506 mm, 1772 mm, 1980 mm]) "#b3a894"
+  color stones_bl.near([-1816 mm, 2439 mm, 2365 mm]) "#9d9182"
+  color stones_bl.near([-2687 mm, 1568 mm, 2365 mm]) "#948b7e"
+  color stones_bl.near([-1600 mm, 2633 mm, 2740 mm]) "#8f8d88"
+  color stones_bl.near([-2466 mm, 1767 mm, 2740 mm]) "#a39787"
+  color stones_bl.near([-1700 mm, 2512 mm, 3110 mm]) "#a39787"
+  color stones_bl.near([-2561 mm, 1650 mm, 3110 mm]) "#a89c8a"
+  color stones_left.near([-3091 mm, 936 mm, 390 mm]) "#a39787"
+  color stones_left.near([-3091 mm, 238 mm, 390 mm]) "#b3a894"
+  color stones_left.near([-3091 mm, -698 mm, 390 mm]) "#857f75"
+  color stones_left.near([-3075 mm, 697 mm, 790 mm]) "#a89c8a"
+  color stones_left.near([-3075 mm, -236 mm, 790 mm]) "#a39787"
+  color stones_left.near([-3075 mm, -933 mm, 790 mm]) "#9d9182"
+  color stones_left.near([-3058 mm, 798 mm, 1190 mm]) "#948b7e"
+  color stones_left.near([-3058 mm, -453 mm, 1190 mm]) "#b3a894"
+  color stones_left.near([-3041 mm, 564 mm, 1595 mm]) "#857f75"
+  color stones_left.near([-3041 mm, -680 mm, 1595 mm]) "#9d9182"
+  color stones_left.near([-3025 mm, 716 mm, 1980 mm]) "#8f8d88"
+  color stones_left.near([-3025 mm, -522 mm, 1980 mm]) "#948b7e"
+  color stones_left.near([-3009 mm, 569 mm, 2365 mm]) "#b3a894"
+  color stones_left.near([-3009 mm, -662 mm, 2365 mm]) "#a39787"
+  color stones_left.near([-2993 mm, 630 mm, 2740 mm]) "#8f8d88"
+  color stones_left.near([-2993 mm, -595 mm, 2740 mm]) "#8f8d88"
+  color stones_left.near([-2978 mm, 521 mm, 3110 mm]) "#a89c8a"
+  color stones_left.near([-2978 mm, -698 mm, 3110 mm]) "#a89c8a"
+  color stones_fl.near([-2794 mm, -1577 mm, 390 mm]) "#b3a894"
+  color stones_fl.near([-2218 mm, -2154 mm, 390 mm]) "#9d9182"
+  color stones_fl.near([-1609 mm, -2762 mm, 390 mm]) "#9d9182"
+  color stones_fl.near([-2686 mm, -1662 mm, 790 mm]) "#8f8d88"
+  color stones_fl.near([-2024 mm, -2324 mm, 790 mm]) "#948b7e"
+  color stones_fl.near([-1512 mm, -2836 mm, 790 mm]) "#a39787"
+  color stones_fl.near([-2703 mm, -1621 mm, 1190 mm]) "#948b7e"
+  color stones_fl.near([-1818 mm, -2506 mm, 1190 mm]) "#857f75"
+  color stones_fl.near([-2484 mm, -1817 mm, 1595 mm]) "#a39787"
+  color stones_fl.near([-1604 mm, -2697 mm, 1595 mm]) "#9d9182"
+  color stones_fl.near([-2675 mm, -1603 mm, 1980 mm]) "#a39787"
+  color stones_fl.near([-1799 mm, -2479 mm, 1980 mm]) "#8f8d88"
+  color stones_fl.near([-2454 mm, -1801 mm, 2365 mm]) "#948b7e"
+  color stones_fl.near([-1584 mm, -2672 mm, 2365 mm]) "#948b7e"
+  color stones_fl.near([-2612 mm, -1621 mm, 2740 mm]) "#b3a894"
+  color stones_fl.near([-1746 mm, -2487 mm, 2740 mm]) "#948b7e"
+  color stones_fl.near([-2506 mm, -1705 mm, 3110 mm]) "#b3a894"
+  color stones_fl.near([-1645 mm, -2567 mm, 3110 mm]) "#9d9182"
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

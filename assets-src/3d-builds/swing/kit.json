@@ -1,0 +1,74 @@
+{
+  "parts": {
+    "frame": {},
+    "seat": {
+      "pivot": [
+        0,
+        2.05,
+        0
+      ]
+    }
+  },
+  "bodies": [
+    {
+      "match": "timber",
+      "part": "frame",
+      "rough": 0.8,
+      "pattern": "wood"
+    },
+    {
+      "match": "joints",
+      "part": "frame",
+      "rough": 0.5,
+      "metal": 0.7,
+      "pattern": "metal"
+    },
+    {
+      "match": "wire",
+      "part": "frame",
+      "rough": 0.7
+    },
+    {
+      "match": "lights",
+      "part": "frame",
+      "rough": 0.3,
+      "emissive": 0.6
+    },
+    {
+      "match": "*bench",
+      "part": "seat",
+      "rough": 0.55,
+      "pattern": "wood"
+    },
+    {
+      "match": "*rope",
+      "part": "seat",
+      "rough": 0.95,
+      "pattern": "rope"
+    },
+    {
+      "match": "*chain",
+      "part": "seat",
+      "rough": 0.35,
+      "metal": 1
+    },
+    {
+      "match": "*cushions",
+      "part": "seat",
+      "rough": 0.95,
+      "pattern": "fabric"
+    },
+    {
+      "match": "*blanket",
+      "part": "seat",
+      "rough": 1,
+      "pattern": "fabric"
+    }
+  ],
+  "ratio": 0.385,
+  "error": 0.0035,
+  "ao": {
+    "distance": 0.6,
+    "samples": 96
+  }
+}

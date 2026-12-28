@@ -1,0 +1,15 @@
+partdown 3
+part "귀한대" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 귀기둥 위에서 45도로 뻗는 살미 두 단
+  sketch out_1_outline on yz(-50 mm) { p = polygon([[450 mm, 240 mm], [450 mm, 150 mm], [350 mm, 90 mm], [-440 mm, 90 mm], [-580 mm, 125 mm], [-720 mm, 225 mm], [-695 mm, 250 mm], [-560 mm, 220 mm], [-500 mm, 240 mm]]) }
+  out_1 = extrude(out_1_outline, 0.1 m)
+  sketch out_2_outline on yz(-50 mm) { p = polygon([[700 mm, 440 mm], [700 mm, 350 mm], [600 mm, 290 mm], [-840 mm, 290 mm], [-980 mm, 325 mm], [-1120 mm, 425 mm], [-1095 mm, 450 mm], [-960 mm, 420 mm], [-900 mm, 440 mm]]) }
+  out_2 = extrude(out_2_outline, 0.1 m)
+  sketch out_3_outline on yz(-50 mm) { p = polygon([[0.6 m, 0.60 m], [0.6 m, 0.47 m], [-1.10 m, 0.47 m], [-1.24 m, 0.60 m]]) }
+  out_3 = extrude(out_3_outline, 0.1 m)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

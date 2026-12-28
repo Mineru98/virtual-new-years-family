@@ -1,0 +1,21 @@
+partdown 3
+part "우체통 지붕" {
+  material "Copper" (density: 8960 kg/m3)
+  color "#24423f"
+  made by form then coat
+  or made by cast, material "Cast iron" (density: 7200 kg/m3)
+
+  param width = 600 mm in 480..700 mm "몸통 폭"
+  let r = width / 2
+  // 둥근 머리를 덮는 처마. 앞으로 조금 더 나와 비를 막는다.
+  sketch hood_plan on xz(286 mm) {
+    ring = circle(r: r + 34 mm, center: [0, 1416 mm]) - circle(r: r + 2 mm, center: [0, 1416 mm])
+    top = rect(900 mm, 460 mm, center: [0, 1572 mm])
+    lip_right = rect(74 mm, 26 mm, center: [r + 24 mm, 1344 mm], corner: 12 mm)
+    lip_left = rect(74 mm, 26 mm, center: [-r - 24 mm, 1344 mm], corner: 12 mm)
+    all = (ring & top) + lip_right + lip_left
+  }
+  hood = extrude(hood_plan, 536 mm, down: true)
+  hood_edge = chamfer(edges(hood.start + hood.end, hood.sides), 7 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

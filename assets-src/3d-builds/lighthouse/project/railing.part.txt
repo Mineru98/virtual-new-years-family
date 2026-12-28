@@ -1,0 +1,24 @@
+partdown 3
+part "난간" {
+  material "1018 steel"
+  color "#dfe2e0"
+  made by weld then coat
+  param r = 2.48 m in 2.3..2.6 m "난간 반지름"
+  // 기둥 사이를 곧게 잇는 가는 가로대 세 줄
+  let hoop = formula(z, is: ngon(16, across: 2 * r * cos(11.25 deg) + 22 mm) - ngon(16, across: 2 * r * cos(11.25 deg) - 22 mm))
+  sketch rail_low_outline on xy(14.57 m) { h = turn(hoop(0), 11.25 deg) }
+  rail_low = extrude(rail_low_outline, 22 mm)
+  sketch rail_mid_outline on xy(14.83 m) { h = turn(hoop(0), 11.25 deg) }
+  rail_mid = extrude(rail_mid_outline, 22 mm)
+  sketch rail_high_outline on xy(15.09 m) { h = turn(hoop(0), 11.25 deg) }
+  rail_high = extrude(rail_high_outline, 22 mm)
+  // 둥글게 이어지는 손잡이
+  sketch hand_low on xy(15.325 m) { o = ngon(32, across: 2 * r + 30 mm) - ngon(32, across: 2 * r - 30 mm) }
+  sketch hand_mid on xy(15.355 m) { o = ngon(32, across: 2 * r + 72 mm) - ngon(32, across: 2 * r - 72 mm) }
+  sketch hand_top on xy(15.385 m) { o = ngon(32, across: 2 * r + 30 mm) - ngon(32, across: 2 * r - 30 mm) }
+  hand_rail = loft([hand_low, hand_mid])
+  hand_rail_top = loft([hand_mid, hand_top])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,9 @@
+partdown 3
+assembly "한지 소원 등불" {
+  use flame = part("lantern_flame.part")
+  use frame = part("lantern_frame.part")
+  use paper = part("lantern_paper.part")
+  joint fix_flame = fixed(world, flame.base, same_way: true)
+  joint fix_frame = fixed(world, frame.base, same_way: true)
+  joint fix_paper = fixed(world, paper.base, same_way: true)
+}

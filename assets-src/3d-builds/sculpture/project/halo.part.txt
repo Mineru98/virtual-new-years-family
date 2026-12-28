@@ -1,0 +1,30 @@
+partdown 3
+part "해무리 고리" {
+  material "304 stainless"
+  color "#cdd1d6"
+  made by bend then weld then grind
+  use digits = part("digits.part")
+  param ring_d = 2600 mm in 2300..2800 mm "고리 지름"
+  param bar = 42 mm in 30..60 mm "고리 살 두께"
+  param bar_deep = 64 mm in 40..90 mm "고리 살 깊이"
+  param ring_y = 594 mm "고리의 앞뒤 위치"
+  let cx = -560 mm
+  let cz = digits.deck_top + digits.tall / 2
+  // 데크를 수평선 삼아 떠오르는 고리
+  sketch ring_plan on xz(-ring_y - bar_deep / 2) {
+    hoop = (circle(d: ring_d, center: [cx, cz]) - circle(d: ring_d - 2 * bar, center: [cx, cz])) & rect(3000 mm, 3000 mm, center: [cx, digits.deck_top + 1500 mm])
+  }
+  hoop = extrude(ring_plan, bar_deep)
+  soft = chamfer(edges(hoop.end, hoop.sides), 9 mm)
+  // 고리 바깥으로 뻗는 가는 햇살: 길고 짧은 살을 번갈아 둔다
+  let ray = formula(a, long, is: stroke([[cx + (ring_d / 2 - 20 mm) * cos(a), cz + (ring_d / 2 - 20 mm) * sin(a)], [cx + (ring_d / 2 + long) * cos(a), cz + (ring_d / 2 + long) * sin(a)]], width: 16 mm))
+  sketch rays_plan on xz(-ring_y - 8 mm) {
+    rays = ray(34 deg, 80 mm) + ray(48 deg, 150 mm) + ray(62 deg, 80 mm) + ray(76 deg, 150 mm) + ray(90 deg, 210 mm) + ray(104 deg, 150 mm) + ray(118 deg, 80 mm) + ray(132 deg, 150 mm) + ray(146 deg, 80 mm)
+  }
+  rays = extrude(rays_plan, 16 mm)
+  // 0의 뒤판과 고리를 잇는 가로대
+  sketch tie_plan on xz(-digits.back - 12 mm) {
+    ties = rect(ring_d - 40 mm, 40 mm, center: [cx, cz]) - rect(digits.tall - 200 mm, 60 mm, center: [cx, cz])
+  }
+  ties = extrude(tie_plan, 12 mm)
+}

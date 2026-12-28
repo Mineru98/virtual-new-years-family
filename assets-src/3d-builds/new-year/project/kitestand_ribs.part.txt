@@ -1,0 +1,17 @@
+partdown 3
+part "전시 연 대나무 살" {
+  material "Bamboo" (density: 700 kg/m3)
+  color "#c79a5b"
+  made by cut
+  or made by saw, material "Pine" (density: 520 kg/m3)
+
+  // 뒷면의 다섯 살.
+  sketch plan on xz(-7 mm) {
+    s0 = rect(620 mm, 12 mm, center: [0, 382 mm]) + rect(616 mm, 8 mm) + rect(9 mm, 780 mm)
+    s1 = stroke([[-300 mm, 380 mm], [300 mm, -380 mm]], width: 9 mm)
+    s2 = stroke([[300 mm, 380 mm], [-300 mm, -380 mm]], width: 9 mm)
+    all = s0 + s1 + s2
+  }
+  ribs = extrude(plan, 6 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

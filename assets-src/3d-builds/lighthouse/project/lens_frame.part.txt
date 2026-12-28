@@ -1,0 +1,24 @@
+partdown 3
+part "렌즈 황동 틀" {
+  material "360 brass"
+  color "#a87a34"
+  made by machine then "polishing"
+  // 아래 회전판과 위 덮개
+  let eight = formula(a, is: ngon(8, across: a))
+  sketch table_plan on xy(15.18 m) { o = ngon(16, across: 0.90 m) }
+  table = extrude(table_plan, 70 mm)
+  table_edge = chamfer(edges(table.top, table.sides), 14 mm)
+  sketch base_ring_outline on xy(15.25 m) { o = turn(eight(0.62 m), 22.5 deg) }
+  base_ring = extrude(base_ring_outline, 0.030 m)
+  sketch cap_low on xy(16.586 m) { o = eight(0.40 m) }
+  sketch cap_high on xy(16.686 m) { o = eight(0.10 m) }
+  cap = loft([cap_low, cap_high])
+  // 유리 면이 만나는 여덟 모서리의 살
+  sketch rib_side on xz(9 mm) { p = polygon([[200 mm, 15264 mm], [440 mm, 15530 mm], [485 mm, 15750 mm], [503 mm, 15930 mm], [485 mm, 16110 mm], [440 mm, 16330 mm], [200 mm, 16616 mm], [120 mm, 16566 mm], [400 mm, 16130 mm], [400 mm, 15730 mm], [120 mm, 15294 mm]]) }
+  rib = extrude(rib_side, 18 mm, down: true)
+  ribs = spin(rib, count: 8, about: z)
+  frame half = place(origin: [0, 0, 0], z: [0, 0, 1], x: [0.923880, -0.382683, 0])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

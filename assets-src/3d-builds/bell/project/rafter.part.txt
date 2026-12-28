@@ -1,0 +1,16 @@
+partdown 3
+part "서까래" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by turn then coat
+  param length = 1.25 m in 1..3 m "길이"
+  // 둥근 서까래. 원점은 밖으로 나온 끝, +Z가 처마 쪽
+  sketch round_plan on xy(-0.15 m) { c = circle(d: 0.13 m) }
+  rafter = extrude(round_plan, length - 0.15 m, down: true, draft: 0.3 deg)
+  // 끝마구리에 칠한 단청 부리
+  sketch end_plan on xy(-0.15 m) { c = circle(d: 0.13 m) }
+  painted = extrude(end_plan, 0.15 m)
+  color painted "#c48a35"
+
+  frame tip = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

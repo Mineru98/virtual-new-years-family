@@ -1,0 +1,15 @@
+partdown 3
+part "들보 단청 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#e6d7ae"
+  made by coat
+  let ring = formula(g, is: rect(0.34 m + g, 0.42 m + g, center: [0, 3.57 m], corner: 55 mm))
+  sketch a on yz(0.62 m) { r = ring(7 mm) }
+  a_band = extrude(a, 45 mm)
+  sketch b on yz(0.96 m) { r = ring(7 mm) }
+  b_band = extrude(b, 45 mm)
+  others = mirror(a_band + b_band, across: yz)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

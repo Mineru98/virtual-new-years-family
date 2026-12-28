@@ -1,0 +1,12 @@
+partdown 3
+part "천장 꽃" {
+  material "Pine" (density: 500 kg/m3)
+  color "#c48a35"
+  made by coat
+  // 칸마다 그린 마름모 꽃
+  sketch flower_plan on xy(4462 mm) { r = repeat(turn(rect(0.27 m, 0.27 m), 45 deg), at: grid(center: [0, 0], count: [6, 6], step: [773.3 mm, 773.3 mm])) }
+  flowers = extrude(flower_plan, 20 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

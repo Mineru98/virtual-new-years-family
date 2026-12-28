@@ -1,0 +1,10 @@
+partdown 3
+assembly "매달린 의자" {
+  use bench = part("bench.part")
+  use rope = part("rope.part")
+  use chain = part("chain.part")
+  use cushions = part("cushions.part")
+  use blanket = part("blanket.part")
+  // 보의 중심축
+  frame pivot = place(origin: [0, 0, 2050 mm], z: [1, 0, 0], x: [0, 1, 0])
+}

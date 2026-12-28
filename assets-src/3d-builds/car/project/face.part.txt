@@ -1,0 +1,29 @@
+partdown 3
+part "그릴과 램프 테두리" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  mouth_ring = tube(along: spline([[315 mm, -1669.17 mm, 470 mm], [311.66 mm, -1669.19 mm, 481.43 mm], [301.69 mm, -1669.66 mm, 491.39 mm], [285.24 mm, -1670.56 mm, 500.47 mm], [262.52 mm, -1671.83 mm, 508.64 mm], [233.81 mm, -1673.4 mm, 515.8 mm], [199.45 mm, -1675.14 mm, 521.84 mm], [159.72 mm, -1676.95 mm, 526.65 mm], [114.73 mm, -1678.64 mm, 530.16 mm], [63.89 mm, -1680.02 mm, 532.29 mm], [0, -1680.74 mm, 533 mm], [-63.89 mm, -1680.02 mm, 532.29 mm], [-114.73 mm, -1678.64 mm, 530.16 mm], [-159.72 mm, -1676.95 mm, 526.65 mm], [-199.45 mm, -1675.14 mm, 521.84 mm], [-233.81 mm, -1673.4 mm, 515.8 mm], [-262.52 mm, -1671.83 mm, 508.64 mm], [-285.24 mm, -1670.56 mm, 500.47 mm], [-301.69 mm, -1669.66 mm, 491.39 mm], [-311.66 mm, -1669.19 mm, 481.43 mm], [-315 mm, -1669.17 mm, 470 mm], [-311.66 mm, -1669.64 mm, 458.57 mm], [-301.69 mm, -1670.97 mm, 448.61 mm], [-285.24 mm, -1673.1 mm, 439.53 mm], [-262.52 mm, -1675.89 mm, 431.36 mm], [-233.81 mm, -1679.11 mm, 424.2 mm], [-199.45 mm, -1682.51 mm, 418.16 mm], [-159.72 mm, -1685.8 mm, 413.35 mm], [-114.73 mm, -1688.68 mm, 409.84 mm], [-63.89 mm, -1690.84 mm, 407.71 mm], [0, -1691.82 mm, 407 mm], [63.89 mm, -1690.84 mm, 407.71 mm], [114.73 mm, -1688.68 mm, 409.84 mm], [159.72 mm, -1685.8 mm, 413.35 mm], [199.45 mm, -1682.51 mm, 418.16 mm], [233.81 mm, -1679.11 mm, 424.2 mm], [262.52 mm, -1675.89 mm, 431.36 mm], [285.24 mm, -1673.1 mm, 439.53 mm], [301.69 mm, -1670.97 mm, 448.61 mm], [311.66 mm, -1669.64 mm, 458.57 mm], [315 mm, -1669.17 mm, 470 mm]]), d: 17 mm)
+  slat_0 = tube(along: spline([[-255.7 mm, -1647.85 mm, 432 mm], [-170.47 mm, -1657.29 mm, 432 mm], [-85.23 mm, -1662.96 mm, 432 mm], [0, -1664.84 mm, 432 mm], [85.23 mm, -1662.96 mm, 432 mm], [170.47 mm, -1657.29 mm, 432 mm], [255.7 mm, -1647.85 mm, 432 mm]]), d: 7.5 mm)
+  slat_1 = tube(along: spline([[-300.72 mm, -1642.2 mm, 451 mm], [-200.48 mm, -1655.26 mm, 451 mm], [-100.24 mm, -1663.1 mm, 451 mm], [0, -1665.71 mm, 451 mm], [100.24 mm, -1663.1 mm, 451 mm], [200.48 mm, -1655.26 mm, 451 mm], [300.72 mm, -1642.2 mm, 451 mm]]), d: 7.5 mm)
+  slat_2 = tube(along: spline([[-312 mm, -1640.66 mm, 470 mm], [-208 mm, -1654.7 mm, 470 mm], [-104 mm, -1663.12 mm, 470 mm], [0, -1665.92 mm, 470 mm], [104 mm, -1663.12 mm, 470 mm], [208 mm, -1654.7 mm, 470 mm], [312 mm, -1640.66 mm, 470 mm]]), d: 7.5 mm)
+  slat_3 = tube(along: spline([[-300.72 mm, -1641.14 mm, 489 mm], [-200.48 mm, -1654.1 mm, 489 mm], [-100.24 mm, -1661.86 mm, 489 mm], [0, -1664.45 mm, 489 mm], [100.24 mm, -1661.86 mm, 489 mm], [200.48 mm, -1654.1 mm, 489 mm], [300.72 mm, -1641.14 mm, 489 mm]]), d: 7.5 mm)
+  slat_4 = tube(along: spline([[-255.7 mm, -1643.9 mm, 508 mm], [-170.47 mm, -1653.2 mm, 508 mm], [-85.23 mm, -1658.77 mm, 508 mm], [0, -1660.62 mm, 508 mm], [85.23 mm, -1658.77 mm, 508 mm], [170.47 mm, -1653.2 mm, 508 mm], [255.7 mm, -1643.9 mm, 508 mm]]), d: 7.5 mm)
+  frame lamp_ring_left_seat = place(origin: [572 mm, -1642 mm, 597 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_ring_left_half on lamp_ring_left_seat { half = polygon([[84 mm, -8 mm], [86 mm, 18 mm], [95 mm, 21 mm], [103 mm, 9 mm], [104 mm, -12 mm]]) }
+  lamp_ring_left = revolve(lamp_ring_left_half, axis: y)
+  frame side_ring_left_seat = place(origin: [572 mm, -1654.89 mm, 474 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch side_ring_left_half on side_ring_left_seat { half = polygon([[23 mm, 0], [23 mm, 14 mm], [28 mm, 17 mm], [34 mm, 0]]) }
+  side_ring_left = revolve(side_ring_left_half, axis: y)
+  frame lamp_ring_right_seat = place(origin: [-572 mm, -1642 mm, 597 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_ring_right_half on lamp_ring_right_seat { half = polygon([[84 mm, -8 mm], [86 mm, 18 mm], [95 mm, 21 mm], [103 mm, 9 mm], [104 mm, -12 mm]]) }
+  lamp_ring_right = revolve(lamp_ring_right_half, axis: y)
+  frame side_ring_right_seat = place(origin: [-572 mm, -1654.89 mm, 474 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch side_ring_right_half on side_ring_right_seat { half = polygon([[23 mm, 0], [23 mm, 14 mm], [28 mm, 17 mm], [34 mm, 0]]) }
+  side_ring_right = revolve(side_ring_right_half, axis: y)
+  frame emblem_ring_seat = place(origin: [0, -1679.92 mm, 470 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch emblem_ring_half on emblem_ring_seat { half = polygon([[38 mm, -14 mm], [38 mm, 8 mm], [41 mm, 12 mm], [45 mm, 10 mm], [47 mm, 4 mm], [47 mm, -14 mm]]) }
+  emblem_ring = revolve(emblem_ring_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

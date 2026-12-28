@@ -1,0 +1,47 @@
+partdown 3
+part "알전구" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ffd79a"
+  bought
+  use digits = part("digits.part")
+  param d = 62 mm in 50..70 mm "전구 지름"
+  // 전구 중심의 앞뒤 위치: 숫자 앞면보다 살짝 나온다
+  let yy = digits.back - digits.depth + 6 mm
+  let floor_y = digits.back - digits.depth + digits.groove_d + 1 mm
+  // 숫자 획의 중심선 (digits.part와 같은 치수)
+  let r = 360 mm
+  let low = digits.deck_top + digits.stroke_w / 2
+  let high = digits.deck_top + digits.tall - digits.stroke_w / 2
+  let cz = high - r
+  let gap = sqrt(r * r + (cz - low) * (cz - low))
+  let a_end = acos(r / gap) + atan2(low - cz, -r)
+  let ring_z = digits.deck_top + digits.tall / 2
+  let ring_r = digits.tall / 2 - digits.ring_w / 2
+  let ex = r * cos(a_end)
+  let ez = cz + r * sin(a_end)
+  let l_arc = plot(t, from: 0, to: 1, count: 7, at: [-2145 mm + r * cos(188 deg + t * (a_end - 188 deg)), yy, cz + r * sin(188 deg + t * (a_end - 188 deg))])
+  let l_slope = plot(t, from: 0.19, to: 0.985, count: 5, at: [-2145 mm + ex + t * (10 mm - r - ex), yy, ez + t * (low - ez)])
+  let l_foot = plot(t, from: 0.33, to: 1, count: 3, at: [-2145 mm + 10 mm - r + t * (2 * r - 10 mm), yy, low])
+  let r_arc = plot(t, from: 0, to: 1, count: 7, at: [1050 mm + r * cos(188 deg + t * (a_end - 188 deg)), yy, cz + r * sin(188 deg + t * (a_end - 188 deg))])
+  let r_slope = plot(t, from: 0.19, to: 0.985, count: 5, at: [1050 mm + ex + t * (10 mm - r - ex), yy, ez + t * (low - ez)])
+  let r_foot = plot(t, from: 0.33, to: 1, count: 3, at: [1050 mm + 10 mm - r + t * (2 * r - 10 mm), yy, low])
+  let zero = plot(t, from: 0, to: 21, count: 22, at: [-560 mm + ring_r * cos(90 deg + t * 360 deg / 22), yy, ring_z + ring_r * sin(90 deg + t * 360 deg / 22)])
+  let s_top = plot(t, from: 0, to: 0.985, count: 4, at: [2180 mm - r + t * 2 * r, yy, high])
+  let s_stem = plot(t, from: 0.145, to: 1, count: 7, at: [2180 mm + r + t * (-110 mm - r), yy, high + t * (low - high)])
+  let first = zero[0]
+  // 앞쪽으로 둥근 매입형 전구. z = first[2] 높이에서 앞뒤 축으로 돌려 만든다
+  sketch half on xy(first[2]) {
+    lobe = polygon([[first[0], floor_y], [first[0] + 0.84 * d / 2, floor_y], [first[0] + d / 2, yy], [first[0] + 0.66 * d / 2, yy - 0.75 * d / 2], [first[0], yy - d / 2]])
+  }
+  globe = revolve(half, axis: y, at: first[0])
+  // 나머지 전구는 같은 전구를 획의 중심선으로 옮겨 놓는다
+  ring_globes = repeat(globe, at: zero)
+  l_arc_globes = repeat(globe, at: [first, l_arc[0], l_arc[1], l_arc[2], l_arc[3], l_arc[4], l_arc[5], l_arc[6]])
+  l_slope_globes = repeat(globe, at: [first, l_slope[0], l_slope[1], l_slope[2], l_slope[3], l_slope[4]])
+  l_foot_globes = repeat(globe, at: [first, l_foot[0], l_foot[1], l_foot[2]])
+  r_arc_globes = repeat(globe, at: [first, r_arc[0], r_arc[1], r_arc[2], r_arc[3], r_arc[4], r_arc[5], r_arc[6]])
+  r_slope_globes = repeat(globe, at: [first, r_slope[0], r_slope[1], r_slope[2], r_slope[3], r_slope[4]])
+  r_foot_globes = repeat(globe, at: [first, r_foot[0], r_foot[1], r_foot[2]])
+  s_top_globes = repeat(globe, at: [first, s_top[0], s_top[1], s_top[2], s_top[3]])
+  s_stem_globes = repeat(globe, at: [first, s_stem[0], s_stem[1], s_stem[2], s_stem[3], s_stem[4], s_stem[5], s_stem[6]])
+}

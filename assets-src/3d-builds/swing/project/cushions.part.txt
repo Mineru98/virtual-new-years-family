@@ -1,0 +1,29 @@
+partdown 3
+part "쿠션 둘" {
+  material "Wool" (density: 250 kg/m3)
+  color "#b4472f"
+  made by sew
+  use bench = part("bench.part")
+  param size = 370 mm in 300..420 mm "쿠션 크기"
+  param plump = 112 mm in 80..140 mm "쿠션 두께"
+  // 등받이에 기대어 살짝 틀어진 베개 모양: 단면 다섯 장을 잇는다
+  let pillow = formula(k, r, a, dx, is: move(turn(rect(size * k, size * k, corner: r), a), by: [dx, 212 mm]))
+  frame b0 = place(origin: [0, 200 mm - 0 * plump * cos(17 deg), bench.seat_h + 0 * plump * sin(17 deg)], z: [0, -cos(17 deg), sin(17 deg)], x: [1, 0, 0])
+  frame b1 = place(origin: [0, 200 mm - 0.18 * plump * cos(17 deg), bench.seat_h + 0.18 * plump * sin(17 deg)], z: [0, -cos(17 deg), sin(17 deg)], x: [1, 0, 0])
+  frame b2 = place(origin: [0, 200 mm - 0.5 * plump * cos(17 deg), bench.seat_h + 0.5 * plump * sin(17 deg)], z: [0, -cos(17 deg), sin(17 deg)], x: [1, 0, 0])
+  frame b3 = place(origin: [0, 200 mm - 0.82 * plump * cos(17 deg), bench.seat_h + 0.82 * plump * sin(17 deg)], z: [0, -cos(17 deg), sin(17 deg)], x: [1, 0, 0])
+  frame b4 = place(origin: [0, 200 mm - 1 * plump * cos(17 deg), bench.seat_h + 1 * plump * sin(17 deg)], z: [0, -cos(17 deg), sin(17 deg)], x: [1, 0, 0])
+  sketch l0 on b0 { o = pillow(0.45, 60 mm, 5 deg, -470 mm) }
+  sketch l1 on b1 { o = pillow(0.82, 64 mm, 5 deg, -470 mm) }
+  sketch l2 on b2 { o = pillow(1, 40 mm, 5 deg, -470 mm) }
+  sketch l3 on b3 { o = pillow(0.82, 64 mm, 5 deg, -470 mm) }
+  sketch l4 on b4 { o = pillow(0.45, 60 mm, 5 deg, -470 mm) }
+  left_pillow = loft([l0, l1, l2, l3, l4])
+  sketch r0 on b0 { o = pillow(0.45, 60 mm, -7 deg, 480 mm) }
+  sketch r1 on b1 { o = pillow(0.82, 64 mm, -7 deg, 480 mm) }
+  sketch r2 on b2 { o = pillow(1, 40 mm, -7 deg, 480 mm) }
+  sketch r3 on b3 { o = pillow(0.82, 64 mm, -7 deg, 480 mm) }
+  sketch r4 on b4 { o = pillow(0.45, 60 mm, -7 deg, 480 mm) }
+  right_pillow = loft([r0, r1, r2, r3, r4])
+  color right_pillow "#d9a441"
+}

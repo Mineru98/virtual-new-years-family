@@ -1,0 +1,10 @@
+partdown 3
+part "바구니 끈" {
+  material "Leather" (density: 860 kg/m3)
+  color "#6e3a1e"
+  made by form
+  strap_0 = tube(along: spline([[-400 mm, 650 mm, 690 mm], [-400 mm, 640 mm, 742 mm], [-400 mm, 655 mm, 767 mm], [-400 mm, 720 mm, 773 mm]]), d: 9 mm)
+  strap_1 = tube(along: spline([[-280 mm, 650 mm, 690 mm], [-280 mm, 640 mm, 742 mm], [-280 mm, 655 mm, 767 mm], [-280 mm, 720 mm, 773 mm]]), d: 9 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

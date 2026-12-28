@@ -1,0 +1,44 @@
+partdown 3
+part "망원경 머리" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#24565a"
+  made by cast then coat
+  or made by cast, material "A356 aluminum" (density: 2680 kg/m3)
+
+  param eye_z = 1050 mm in 950..1150 mm "눈 높이"
+
+  // 회전판과 U자 받침.
+  sketch turn_half on xz { half = path([0, 826 mm], line([92 mm, 826 mm]), line([92 mm, 848 mm]), line([74 mm, 862 mm]), line([0, 862 mm])) }
+  turntable = revolve(turn_half, axis: y)
+  sketch yoke_plan on xz(-34 mm) {
+    outer = path([-176 mm, eye_z], line([-176 mm, 940 mm]), spline([[-150 mm, 880 mm], [-70 mm, 856 mm]]), line([70 mm, 856 mm]), spline([[150 mm, 880 mm], [176 mm, 940 mm]]), line([176 mm, eye_z]), line([152 mm, eye_z]), line([152 mm, 948 mm]), spline([[130 mm, 902 mm], [62 mm, 884 mm]]), line([-62 mm, 884 mm]), spline([[-130 mm, 902 mm], [-152 mm, 948 mm]]), line([-152 mm, eye_z]))
+  }
+  yoke = extrude(yoke_plan, 68 mm)
+  sketch ear_plan on yz(-176 mm) { ears = circle(d: 76 mm, center: [0, eye_z]) }
+  ear_left = extrude(ear_plan, 24 mm)
+  sketch ear_plan_b on yz(152 mm) { ears = circle(d: 76 mm, center: [0, eye_z]) }
+  ear_right = extrude(ear_plan_b, 24 mm)
+
+  // 몸통: 앞이 넓고 눈 쪽이 좁은 둥근 상자.
+  sketch s1 on xz(170 mm) { a = rect(176 mm, 104 mm, center: [0, eye_z], corner: 44 mm) }
+  sketch s2 on xz(140 mm) { a = rect(214 mm, 138 mm, center: [0, eye_z], corner: 58 mm) }
+  sketch s3 on xz(0) { a = rect(262 mm, 172 mm, center: [0, eye_z], corner: 70 mm) }
+  sketch s4 on xz(-120 mm) { a = rect(262 mm, 158 mm, center: [0, eye_z], corner: 70 mm) }
+  sketch s5 on xz(-158 mm) { a = rect(236 mm, 128 mm, center: [0, eye_z], corner: 58 mm) }
+  housing = loft([s1, s2, s3, s4, s5])
+
+  // 바다 쪽 대물렌즈 통.
+  sketch barrel_plan on xz(-130 mm) { barrels = circle(d: 112 mm, center: [-66 mm, eye_z]) + circle(d: 112 mm, center: [66 mm, eye_z]) }
+  barrels = extrude(barrel_plan, 150 mm, down: true)
+  sketch bore_plan on xz(-236 mm) { bores = circle(d: 92 mm, center: [-66 mm, eye_z]) + circle(d: 92 mm, center: [66 mm, eye_z]) }
+  bores = cut(bore_plan, depth: 60 mm)
+
+  // 눈 쪽 접안 통.
+  sketch eye_plan on xz(150 mm) { eyes = circle(d: 50 mm, center: [-35 mm, eye_z]) + circle(d: 50 mm, center: [35 mm, eye_z]) }
+  eyes = extrude(eye_plan, 46 mm)
+
+  // 동전통.
+  sketch box_plan on xy(884 mm) { box = rect(150 mm, 118 mm, center: [0, -72 mm], corner: 20 mm) }
+  coin_box = extrude(box_plan, 110 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

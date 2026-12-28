@@ -1,0 +1,16 @@
+partdown 3
+part "기단" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#8f8a7f"
+  made by saw then grind
+  param half = 3200 mm in 3 m..3.5 m "기단 반폭"
+  // 지대석과 안쪽 몸
+  sketch foot_plan on xy { r = rect(2 * half + 0.16 m, 2 * half + 0.16 m) }
+  foot = extrude(foot_plan, 90 mm)
+  foot_edge = chamfer(edges(foot.top, foot.sides), 22 mm)
+  sketch core_plan on xy { r = rect(2 * half - 0.05 m, 2 * half - 0.05 m) }
+  core = extrude(core_plan, 0.55 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

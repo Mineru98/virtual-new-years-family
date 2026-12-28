@@ -1,0 +1,12 @@
+partdown 3
+part "용마루" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#5b5f64"
+  made by mold then "firing"
+  // 양 끝이 살짝 들린 용마루. 적새를 쌓고 수마룻장을 덮었다
+  sketch ridge_end on place(origin: [-2330 mm, 0, 7334.5 mm], z: [0.990602, 0, -0.136776], x: [0, 1, 0]) { p = polygon([[-162.8 mm, -126 mm], [162.8 mm, -126 mm], [162.8 mm, 73.5 mm], [123.9 mm, 89.3 mm], [123.9 mm, 199.5 mm], [141.8 mm, 206.8 mm], [141.8 mm, 233.1 mm], [117.6 mm, 241.5 mm], [117.6 mm, 346.5 mm], [157.5 mm, 359.1 mm], [157.5 mm, 393.8 mm], [89.3 mm, 472.5 mm], [0, 498.7 mm], [-89.3 mm, 472.5 mm], [-157.5 mm, 393.8 mm], [-157.5 mm, 359.1 mm], [-117.6 mm, 346.5 mm], [-117.6 mm, 241.5 mm], [-141.8 mm, 233.1 mm], [-141.8 mm, 206.8 mm], [-123.9 mm, 199.5 mm], [-123.9 mm, 89.3 mm], [-162.8 mm, 73.5 mm]]) }
+  ridge = sweep(ridge_end, along: spline([[-2330 mm, 0, 7334.5 mm], [-1165 mm, 0, 7173.6 mm], [0, 0, 7120 mm], [1165 mm, 0, 7173.6 mm], [2330 mm, 0, 7334.5 mm]]))
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

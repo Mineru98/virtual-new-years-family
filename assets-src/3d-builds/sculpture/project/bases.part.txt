@@ -1,0 +1,29 @@
+partdown 3
+part "바닥 고정판" {
+  material "1018 steel"
+  color "#4b4038"
+  made by laser then weld then coat
+  use digits = part("digits.part")
+    let mid_y = digits.back - digits.depth / 2 - 6 mm
+  param plate_t = 14 mm in 10..20 mm "고정판 두께"
+  let z0 = digits.deck_top - plate_t
+  // 숫자마다 데크에 볼트로 고정하는 판
+  sketch plates_plan on xy(z0) {
+    plates = rect(1000 mm, 440 mm, center: [-2145 mm, mid_y], corner: 30 mm) + rect(1000 mm, 440 mm, center: [1050 mm, mid_y], corner: 30 mm) + rect(780 mm, 440 mm, center: [-560 mm, mid_y], corner: 30 mm) + rect(560 mm, 440 mm, center: [2070 mm, mid_y], corner: 30 mm)
+  }
+  plates = extrude(plates_plan, plate_t)
+  // 둥근 0과 7의 발을 감싸는 안장
+  sketch cradle_plan on xz(-mid_y - 120 mm) {
+    zero_saddle = polygon([[-560 mm - 330 mm, z0 + 5 mm], [-560 mm + 330 mm, z0 + 5 mm], [-560 mm + 290 mm, z0 + 78 mm], [-560 mm - 290 mm, z0 + 78 mm]], corner: 8 mm) - circle(r: digits.tall / 2 + 1 mm, center: [-560 mm, digits.deck_top + digits.tall / 2])
+    seven_saddle = polygon([[2070 mm - 190 mm, z0 + 5 mm], [2070 mm + 190 mm, z0 + 5 mm], [2070 mm + 160 mm, z0 + 86 mm], [2070 mm - 160 mm, z0 + 86 mm]], corner: 8 mm) - circle(r: digits.stroke_w / 2 + 1 mm, center: [2070 mm, digits.deck_top + digits.stroke_w / 2])
+    saddles = zero_saddle + seven_saddle
+  }
+  saddles = extrude(cradle_plan, 240 mm)
+  // 육각 볼트
+  sketch bolt_plan on xy(z0 + plate_t) {
+    bolt = ngon(6, across: 30 mm)
+    front_bolts = repeat(bolt, at: [[-2600 mm, mid_y - 193 mm], [-1690 mm, mid_y - 193 mm], [595 mm, mid_y - 193 mm], [1505 mm, mid_y - 193 mm], [-915 mm, mid_y - 193 mm], [-205 mm, mid_y - 193 mm], [1830 mm, mid_y - 193 mm], [2310 mm, mid_y - 193 mm]])
+  }
+  bolts = extrude(bolt_plan, 13 mm)
+  color bolts "#a9a39a"
+}

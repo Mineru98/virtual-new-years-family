@@ -1,0 +1,11 @@
+partdown 3
+part "우물천장 널" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then coat
+  sketch board_outline on xy(4470 mm) { r = rect(4640 mm, 4640 mm) }
+  board = extrude(board_outline, 60 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

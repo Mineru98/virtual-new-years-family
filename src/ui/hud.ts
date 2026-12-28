@@ -1,0 +1,389 @@
+import type { Action } from '../game/activity';
+import type { GestureKind } from '../net/messages';
+import type { StickView } from '../player/input';
+import { h, hasKeyboard, icon, prefersReducedMotion, type IconName } from './dom';
+
+export interface HudActions {
+  onPartner: () => void;
+  onMap: () => void;
+  onPhoto: () => void;
+  onLetter: () => void;
+  onTour: () => void;
+  onModels: () => void;
+  onSky: () => void;
+  onCar: () => void;
+  onPouches: () => void;
+  onHelp: () => void;
+  onMute: (muted: boolean) => void;
+  onGesture: (kind: GestureKind) => void;
+  onGuideEnd: () => void;
+}
+
+export interface PartnerView {
+  name: string;
+  status: string;
+  connected: boolean;
+}
+
+const QUIET_AFTER_MS = 4000;
+const TOAST_MS = 3800;
+const ASK_MS = 11000;
+const HINT_MS = 7000;
+const PLACE_MS = 3400;
+/** 행동 버튼과 화면 가장자리 사이에 남기는 간격(px) */
+const PROMPT_MARGIN = 14;
+
+const gestures: readonly [GestureKind, string, IconName][] = [
+  ['wave', '손 흔들기', 'wave'],
+  ['cheer', '만세', 'cheer'],
+  ['heart', '하트', 'heart'],
+  ['point', '저기 봐', 'point'],
+];
+
+/** 버튼 하나와 그 버튼이 나타내는 행동 */
+interface ActionButton {
+  action: Action;
+  element: HTMLButtonElement;
+  label: HTMLElement;
+  shown: string;
+}
+
+/** 돌아다닐 때의 화면. 평소에는 상대 이름표와 작은 버튼 두 개만 보인다. */
+export class HudView {
+  readonly element: HTMLElement;
+  /** 다른 화면에서도 보이도록 HUD 바깥에 따로 붙인다. */
+  readonly overlay: HTMLElement;
+  /** 상대의 요청에 답하는 중이면 true */
+  asking = false;
+
+  private readonly partnerName = h('b');
+  private readonly partnerStatus = h('small');
+  private readonly partner: HTMLButtonElement;
+  private readonly prompt: HTMLButtonElement;
+  private readonly promptText = h('span');
+  private readonly side: HTMLButtonElement;
+  private readonly stick: HTMLElement;
+  private readonly knob = h('i');
+  private readonly hint = h('p', { class: 'hint' }, hasKeyboard() ? 'WASD나 방향키로 걷고, 마우스를 끌어 둘러보세요' : '왼쪽 아래를 끌어서 걸어 보세요');
+  private readonly menuToggle = h('button', { type: 'button', class: 'round', attrs: { 'aria-label': '메뉴', 'aria-expanded': 'false' } }, icon('menu'));
+  private readonly menuItems: HTMLElement;
+  private readonly pouches = h('small', {}, '0 / 12');
+  private readonly cluster = h('div', { class: 'cluster', hidden: true });
+  private readonly emotes: HTMLElement;
+  private readonly emoteList: HTMLElement;
+  private readonly emoteToggle: HTMLButtonElement;
+  private readonly place = h('p', { class: 'place', attrs: { 'aria-live': 'polite', 'data-visible': 'false' } });
+  private readonly guide: HTMLButtonElement;
+  private readonly guideArrow = h('i', {}, icon('arrow'));
+  private readonly guideText = h('span');
+  private readonly toast = h('p', { class: 'toast', attrs: { role: 'status', 'data-visible': 'false' } });
+  private readonly count = h('p', { class: 'countdown', hidden: true, attrs: { 'aria-live': 'assertive' } });
+  private buttons: ActionButton[] = [];
+  private shownActions: readonly Action[] | null = null;
+  private act: () => void = () => {};
+  private sideAct: () => void = () => {};
+  private hintTimer = 0;
+  private promptLabel = '';
+  private promptHalf = 0;
+  private quietTimer = 0;
+  private toastTimer = 0;
+  private placeTimer = 0;
+  private dismissAsk: () => void = () => {};
+
+  constructor(actions: HudActions) {
+    this.partner = h('button', { type: 'button', class: 'tag', onclick: actions.onPartner }, h('span', {}, this.partnerName, this.partnerStatus));
+    this.prompt = h('button', { type: 'button', class: 'prompt', hidden: true, onclick: () => this.act() }, hasKeyboard() && h('kbd', { attrs: { 'aria-hidden': 'true' } }, 'E'), this.promptText);
+    this.side = h('button', { type: 'button', class: 'side', hidden: true, onclick: () => this.sideAct() });
+    this.stick = h('div', { class: 'stick', hidden: true, attrs: { 'aria-hidden': 'true' } }, this.knob);
+    this.menuItems = this.buildMenu(actions);
+    this.emoteList = h('div', { class: 'emote-list', hidden: true, attrs: { role: 'group', 'aria-label': '인사' } }, ...gestures.map(([kind, label, name]) => this.tool(label, name, () => this.pickGesture(kind, actions))));
+    this.emoteToggle = h('button', { type: 'button', class: 'round', onclick: () => this.setEmotes(this.emoteList.hidden === true), attrs: { 'aria-label': '인사하기', 'aria-expanded': 'false' } }, icon('smile'));
+    this.emotes = h('div', { class: 'emotes' }, this.emoteList, this.emoteToggle);
+    this.guide = h('button', { type: 'button', class: 'guide', hidden: true, onclick: actions.onGuideEnd, attrs: { 'aria-label': '길 안내 끝내기' } }, this.guideArrow, this.guideText);
+    this.element = h(
+      'div',
+      { class: 'hud' },
+      this.partner,
+      h('div', { class: 'menu', onkeydown: (event) => this.onMenuKey(event) }, this.menuToggle, this.menuItems),
+      this.guide,
+      this.place,
+      this.stick,
+      this.hint,
+      this.prompt,
+      this.side,
+      this.cluster,
+      this.emotes,
+    );
+    this.menuToggle.onclick = () => this.setMenu(this.menuItems.hidden === true);
+    this.overlay = h('div', { class: 'overlay' }, this.count, this.toast);
+    window.addEventListener('pointerdown', () => this.wake(), { passive: true });
+    this.wake();
+  }
+
+  private tool(label: string, name: IconName, run: () => void): HTMLButtonElement {
+    return h('button', { type: 'button', class: 'tool', onclick: run }, h('i', {}, icon(name)), h('span', {}, label));
+  }
+
+  private pickGesture(kind: GestureKind, actions: HudActions): void {
+    this.setEmotes(false);
+    actions.onGesture(kind);
+  }
+
+  private setEmotes(open: boolean): void {
+    this.emoteList.hidden = !open;
+    this.emoteToggle.setAttribute('aria-expanded', String(open));
+    this.emoteToggle.replaceChildren(icon(open ? 'close' : 'smile'));
+  }
+
+  private buildMenu(actions: HudActions): HTMLElement {
+    const item = (name: IconName, text: string, run: () => void, extra?: HTMLElement) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'item',
+          onclick: () => {
+            this.setMenu(false);
+            run();
+          },
+        },
+        icon(name),
+        h('span', {}, text),
+        extra,
+      );
+    let muted = false;
+    const sound = item('sound', '소리 끄기', () => {
+      muted = !muted;
+      sound.replaceChildren(icon(muted ? 'mute' : 'sound'), h('span', {}, muted ? '소리 켜기' : '소리 끄기'));
+      actions.onMute(muted);
+    });
+    return h(
+      'div',
+      { class: 'items', hidden: true },
+      item('map', '지도', actions.onMap),
+      item('car', '차 부르기', actions.onCar),
+      item('camera', '사진 찍기', actions.onPhoto),
+      item('sun', '하늘 시간', actions.onSky),
+      item('view', '풍경 감상', actions.onTour),
+      item('model', '모형 감상', actions.onModels),
+      item('letter', '편지 쓰기', actions.onLetter),
+      item('pouch', '복주머니', actions.onPouches, this.pouches),
+      item('help', '조작 방법', actions.onHelp),
+      sound,
+    );
+  }
+
+  private setMenu(open: boolean): void {
+    this.menuItems.hidden = !open;
+    this.menuToggle.setAttribute('aria-expanded', String(open));
+    this.menuToggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴');
+    this.menuToggle.replaceChildren(icon(open ? 'close' : 'menu'));
+  }
+
+  private onMenuKey({ key }: KeyboardEvent): void {
+    if (key === 'Escape' && !this.menuItems.hidden) {
+      this.setMenu(false);
+      this.menuToggle.focus();
+    }
+  }
+
+  /** 열려 있던 메뉴를 닫는다. 화면의 빈 곳을 눌렀을 때 부른다. */
+  closeMenus(): void {
+    if (!this.menuItems.hidden) this.setMenu(false);
+    if (!this.emoteList.hidden) this.setEmotes(false);
+  }
+
+  setPartner({ name, status, connected }: PartnerView): void {
+    this.partnerName.textContent = name;
+    this.partnerStatus.textContent = status;
+    this.partner.dataset.state = connected ? 'connected' : 'waiting';
+  }
+
+  setPouches(found: number, total: number): void {
+    this.pouches.textContent = `${found} / ${total}`;
+  }
+
+  setStick(stick: StickView): void {
+    this.stick.hidden = !stick.active;
+    if (!stick.active) return;
+    this.hideHint();
+    this.stick.style.transform = `translate(${stick.x}px, ${stick.y}px)`;
+    this.knob.style.transform = `translate(${stick.dx}px, ${stick.dy}px)`;
+  }
+
+  /** 들어온 직후에 걷는 방법을 알려 준다. */
+  showHint(): void {
+    this.hintTimer = window.setTimeout(() => this.hideHint(), HINT_MS);
+  }
+
+  hideHint(): void {
+    window.clearTimeout(this.hintTimer);
+    this.hint.hidden = true;
+  }
+
+  /** 가까이 있는 대상 옆에 행동 버튼을 띄운다. label이 null이면 숨긴다. */
+  setPrompt(label: string | null, act: () => void = () => {}): void {
+    this.act = act;
+    if (label === (this.prompt.hidden ? null : this.promptLabel)) return;
+    this.promptLabel = label ?? '';
+    this.promptText.textContent = this.promptLabel;
+    this.prompt.hidden = label === null;
+    this.promptHalf = this.prompt.offsetWidth / 2;
+  }
+
+  movePrompt(x: number, y: number): void {
+    const edge = this.promptHalf + PROMPT_MARGIN;
+    const inside = Math.max(edge, Math.min(window.innerWidth - edge, x));
+    const level = Math.max(130, Math.min(window.innerHeight - 120, y));
+    this.prompt.style.transform = `translate(${Math.round(inside)}px, ${Math.round(level)}px) translate(-50%, -50%)`;
+  }
+
+  /** 화면 아래 가운데의 보조 버튼. 하던 일을 그만두거나, 가까이 있는 다른 행동을 보여 준다. */
+  setSide(label: string | null, act: () => void = () => {}): void {
+    this.sideAct = act;
+    if (label === (this.side.hidden ? null : this.side.textContent)) return;
+    this.side.hidden = label === null;
+    this.side.textContent = label;
+    if (label !== null) this.hideHint();
+  }
+
+  pressPrompt(): void {
+    if (!this.prompt.hidden) this.act();
+  }
+
+  pressSide(): void {
+    if (!this.side.hidden) this.sideAct();
+  }
+
+  /** 지금 하는 놀이의 버튼들. 같은 배열이면 켜짐 표시와 이름만 바꾼다. */
+  setActions(actions: readonly Action[] | null): void {
+    if (actions !== this.shownActions) {
+      this.shownActions = actions;
+      this.buttons = (actions ?? []).map((action) => this.actionButton(action));
+      this.cluster.replaceChildren(...this.buttons.map(({ element }) => element));
+      this.cluster.hidden = this.buttons.length === 0;
+      this.emotes.hidden = this.buttons.length > 0;
+      this.setEmotes(false);
+    }
+    for (const button of this.buttons) {
+      const { action, element, label } = button;
+      const key = `${action.label}${action.pressed ?? ''}`;
+      if (key === button.shown) continue;
+      button.shown = key;
+      element.setAttribute('aria-label', action.label);
+      label.textContent = action.short ?? action.label;
+      if (action.pressed !== undefined) element.setAttribute('aria-pressed', String(action.pressed));
+    }
+  }
+
+  private actionButton(action: Action): ActionButton {
+    const label = h('span', { attrs: { 'aria-hidden': 'true' } });
+    const element = h('button', { type: 'button', class: 'tool' }, h('i', {}, icon(action.icon)), label);
+    if (!action.hold) element.onclick = () => action.act(true);
+    else {
+      let down = false;
+      const set = (next: boolean) => {
+        if (next === down) return;
+        down = next;
+        element.toggleAttribute('data-down', next);
+        action.act(next);
+      };
+      element.addEventListener('pointerdown', (event) => {
+        element.setPointerCapture?.(event.pointerId);
+        set(true);
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur'] as const) element.addEventListener(type, () => set(false));
+      element.addEventListener('keydown', ({ key, repeat }) => {
+        if (!repeat && (key === ' ' || key === 'Enter')) set(true);
+      });
+      element.addEventListener('keyup', () => set(false));
+      element.addEventListener('contextmenu', (event) => event.preventDefault());
+    }
+    return { action, element, label, shown: '' };
+  }
+
+  /** 새로운 구역에 들어서면 이름이 잠깐 떠오른다. */
+  showPlace(name: string): void {
+    this.place.textContent = name;
+    this.place.dataset.visible = 'true';
+    window.clearTimeout(this.placeTimer);
+    this.placeTimer = window.setTimeout(() => (this.place.dataset.visible = 'false'), PLACE_MS);
+  }
+
+  /** 지도에서 고른 곳까지의 거리와 방향. angle은 화면 위쪽에서 시계 방향으로 돈 각도이다. */
+  setGuide(name: string | null, distance = 0, angle = 0): void {
+    if (this.guide.hidden !== (name === null)) this.guide.hidden = name === null;
+    if (name === null) return;
+    const text = `${name} ${distance < 1000 ? `${Math.round(distance / 5) * 5} m` : `${(distance / 1000).toFixed(1)} km`}`;
+    if (text !== this.guideText.textContent) this.guideText.textContent = text;
+    this.guideArrow.style.transform = `rotate(${angle.toFixed(2)}rad)`;
+  }
+
+  say(text: string): void {
+    this.toast.textContent = text;
+    this.toast.dataset.visible = 'true';
+    window.clearTimeout(this.toastTimer);
+    this.toastTimer = window.setTimeout(() => (this.toast.dataset.visible = 'false'), TOAST_MS + text.length * 30);
+  }
+
+  /** 화면의 한 자리에서 떠오르며 사라지는 글 */
+  float(text: string, x: number, y: number): void {
+    const element = h('p', { class: 'float' }, text);
+    element.style.left = `${Math.round(x)}px`;
+    element.style.top = `${Math.round(y)}px`;
+    this.overlay.append(element);
+    window.setTimeout(() => element.remove(), 2600);
+  }
+
+  /** 해가 떠오르기 전의 카운트다운. null이면 숨긴다. */
+  countdown(left: number | null): void {
+    this.count.hidden = left === null;
+    if (left === null) return;
+    // 숫자마다 새 요소를 넣어서 같은 움직임이 처음부터 다시 시작하게 한다.
+    this.count.replaceChildren(h('span', {}, String(left)));
+  }
+
+  /** 화면 가운데의 큰 글 */
+  title(text: string, sub: string): void {
+    const element = h('div', { class: 'title', attrs: { role: 'status' } }, h('strong', {}, text), h('span', {}, sub));
+    this.overlay.append(element);
+    window.setTimeout(() => element.remove(), prefersReducedMotion() ? 6000 : 8000);
+  }
+
+  /** 상대의 요청에 답한다. 답하지 않으면 거절로 처리한다. */
+  ask(text: string, yes: string, no: string, answer: (accepted: boolean) => void): void {
+    this.dismissAsk();
+    let timer = 0;
+    this.asking = true;
+    const finish = (accepted: boolean) => {
+      this.asking = false;
+      window.clearTimeout(timer);
+      card.remove();
+      this.dismissAsk = () => {};
+      answer(accepted);
+    };
+    const card = h(
+      'div',
+      { class: 'ask', tabIndex: -1, attrs: { role: 'alertdialog', 'aria-label': text } },
+      h('p', {}, text),
+      h('button', { type: 'button', class: 'secondary', onclick: () => finish(false) }, no),
+      h('button', { type: 'button', class: 'primary', onclick: () => finish(true) }, yes),
+    );
+    timer = window.setTimeout(() => finish(false), ASK_MS);
+    this.dismissAsk = () => finish(false);
+    this.overlay.append(card);
+    card.focus({ preventScroll: true });
+  }
+
+  /** 창을 닫은 뒤 초점을 창을 열었던 버튼으로 돌려준다. 그 버튼이 사라졌으면 메뉴로 옮긴다. */
+  restoreFocus(opener: Element | null): void {
+    const visible = opener instanceof HTMLElement && this.element.contains(opener) && opener.offsetParent !== null;
+    (visible ? opener : this.menuToggle).focus({ preventScroll: true });
+  }
+
+  private wake(): void {
+    this.element.dataset.quiet = 'false';
+    window.clearTimeout(this.quietTimer);
+    this.quietTimer = window.setTimeout(() => (this.element.dataset.quiet = 'true'), QUIET_AFTER_MS);
+  }
+}

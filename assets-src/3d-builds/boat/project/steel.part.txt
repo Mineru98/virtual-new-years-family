@@ -1,0 +1,27 @@
+partdown 3
+part "뱃머리 난간과 쇠붙이" {
+  material "316 stainless" (density: 8000 kg/m3)
+  color "#c9cdd1"
+  made by bend then weld then grind
+  // 뱃전 곡선을 따라 오르는 난간
+  top_rail = tube(along: spline([[985.3 mm, -1390.0 mm, 734.9 mm], [985.3 mm, -1420.0 mm, 978.1 mm], [985.3 mm, -1500.0 mm, 1088.0 mm], [906.6 mm, -1950.0 mm, 1149.6 mm], [778.1 mm, -2400.0 mm, 1220.5 mm], [600.3 mm, -2800.0 mm, 1297.0 mm], [380.4 mm, -3130.0 mm, 1364.9 mm], [170.6 mm, -3360.0 mm, 1416.1 mm], [0, -3470.0 mm, 1444.1 mm]]), d: 32 mm)
+  mid_rail = tube(along: spline([[989.3 mm, -1500.0 mm, 898.0 mm], [910.6 mm, -1950.0 mm, 959.6 mm], [782.1 mm, -2400.0 mm, 1030.5 mm], [604.3 mm, -2800.0 mm, 1107.0 mm], [384.4 mm, -3130.0 mm, 1174.9 mm], [174.6 mm, -3360.0 mm, 1226.1 mm], [0, -3440.0 mm, 1249.1 mm]]), d: 20 mm)
+  post_0 = tube(along: [[906.6 mm, -1950.0 mm, 759.6 mm], [906.6 mm, -1950.0 mm, 1147.6 mm]], d: 26 mm)
+  post_1 = tube(along: [[716.6 mm, -2550.0 mm, 857.9 mm], [716.6 mm, -2550.0 mm, 1245.9 mm]], d: 26 mm)
+  post_2 = tube(along: [[445.1 mm, -3050.0 mm, 958.2 mm], [445.1 mm, -3050.0 mm, 1346.2 mm]], d: 26 mm)
+  left_rail = mirror(top_rail + mid_rail + post_0 + post_1 + post_2, across: yz)
+  // 밧줄을 매는 쌍기둥과 이물 도르래
+  sketch bitt_plan on xy(803 mm) { bitts = circle(d: 76 mm, center: [-105 mm, -2300 mm]) + circle(d: 76 mm, center: [105 mm, -2300 mm]) }
+  bitts = extrude(bitt_plan, 200 mm)
+  bitt_bar = tube(along: [[-190 mm, -2300 mm, 943 mm], [190 mm, -2300 mm, 943 mm]], d: 34 mm)
+  sketch bitt_foot on xy(793 mm) { foot = rect(360 mm, 160 mm, center: [0, -2300 mm], corner: 20 mm) }
+  bitt_base = extrude(bitt_foot, 24 mm)
+  sketch roller_side on yz(-60 mm) { cheek = polygon([[-3180 mm, 935 mm], [-3660 mm, 1090 mm], [-3680 mm, 1160 mm], [-3560 mm, 1160 mm], [-3180 mm, 1010 mm]]) }
+  cheek = extrude(roller_side, 12 mm)
+  cheek_two = repeat(cheek, count: 2, by: [108 mm, 0, 0])
+  roller = tube(along: [[-52 mm, -3630 mm, 1120 mm], [52 mm, -3630 mm, 1120 mm]], d: 66 mm)
+  // 고물 클리트
+  sketch cleat_side on yz(-972 mm) { cleat = polygon([[3090 mm, 643 mm], [3310 mm, 643 mm], [3290 mm, 617 mm], [3240 mm, 617 mm], [3240 mm, 577 mm], [3160 mm, 577 mm], [3160 mm, 617 mm], [3110 mm, 617 mm]]) }
+  cleat = extrude(cleat_side, 30 mm, both: true)
+  cleat_r = mirror(cleat, across: yz)
+}

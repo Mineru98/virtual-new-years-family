@@ -1,0 +1,13 @@
+partdown 3
+part "부연" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 서까래 끝에 덧댄 네모난 부연. 끝이 가늘다
+  sketch out_end on xy { r = rect(72 mm, 88 mm, center: [0, -44 mm]) }
+  sketch in_end on xy(-0.70 m) { r = rect(92 mm, 112 mm, center: [0, -50 mm]) }
+  flying = loft([in_end, out_end])
+  color flying.end "#e6d7ae"
+
+  frame tip = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

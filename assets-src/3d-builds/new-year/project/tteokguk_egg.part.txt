@@ -1,0 +1,40 @@
+partdown 3
+part "달걀지단" {
+  material "Egg" (density: 1050 kg/m3)
+  color "#f2bd3a"
+  made by cut
+  or made by mold, material "Silicone" (density: 1150 kg/m3)
+
+  // 노른자와 흰자로 부쳐 채 썬 지단을 가운데에 소복이 올렸다.
+  sketch yolk_plan_0 on xy(87.0 mm) { strip = stroke([[10.8 mm, -39.3 mm], [10.6 mm, -23.0 mm], [4.9 mm, -9.0 mm], [-6.3 mm, 2.9 mm]], width: 5.0 mm) }
+  yolk_0 = extrude(yolk_plan_0, 2.4 mm)
+  sketch yolk_plan_1 on xy(88.3 mm) { strip = stroke([[37.1 mm, -8.6 mm], [24.4 mm, -2.5 mm], [15.4 mm, 7.1 mm], [10.1 mm, 20.2 mm]], width: 5.0 mm) }
+  yolk_1 = extrude(yolk_plan_1, 2.4 mm)
+  sketch yolk_plan_2 on xy(89.6 mm) { strip = stroke([[29.5 mm, -14.4 mm], [18.8 mm, -7.9 mm], [7.3 mm, -5.8 mm], [-5.0 mm, -8.2 mm]], width: 5.0 mm) }
+  yolk_2 = extrude(yolk_plan_2, 2.4 mm)
+  sketch yolk_plan_3 on xy(91.0 mm) { strip = stroke([[-5.0 mm, -22.2 mm], [-9.0 mm, -8.1 mm], [-7.7 mm, 5.4 mm], [-1.1 mm, 18.5 mm]], width: 5.0 mm) }
+  yolk_3 = extrude(yolk_plan_3, 2.4 mm)
+  sketch yolk_plan_4 on xy(92.3 mm) { strip = stroke([[-23.6 mm, 7.1 mm], [-8.4 mm, 1.9 mm], [6.7 mm, 2.5 mm], [21.5 mm, 9.0 mm]], width: 5.0 mm) }
+  yolk_4 = extrude(yolk_plan_4, 2.4 mm)
+  sketch yolk_plan_5 on xy(93.6 mm) { strip = stroke([[15.8 mm, -13.8 mm], [3.9 mm, -9.3 mm], [-4.8 mm, -1.4 mm], [-10.4 mm, 9.9 mm]], width: 5.0 mm) }
+  yolk_5 = extrude(yolk_plan_5, 2.4 mm)
+  sketch yolk_plan_6 on xy(94.9 mm) { strip = stroke([[8.4 mm, -21.8 mm], [8.4 mm, -5.9 mm], [3.1 mm, 8.0 mm], [-7.7 mm, 19.8 mm]], width: 5.0 mm) }
+  yolk_6 = extrude(yolk_plan_6, 2.4 mm)
+  sketch yolk_plan_7 on xy(96.2 mm) { strip = stroke([[-10.7 mm, -16.5 mm], [-2.5 mm, -2.8 mm], [9.2 mm, 6.3 mm], [24.6 mm, 10.8 mm]], width: 5.0 mm) }
+  yolk_7 = extrude(yolk_plan_7, 2.4 mm)
+  sketch yolk_plan_8 on xy(97.6 mm) { strip = stroke([[-37.5 mm, -20.6 mm], [-24.5 mm, -12.9 mm], [-15.9 mm, -1.8 mm], [-11.6 mm, 12.7 mm]], width: 5.0 mm) }
+  yolk_8 = extrude(yolk_plan_8, 2.4 mm)
+  sketch white_plan_0 on xy(87.0 mm) { strip = stroke([[1.1 mm, -13.3 mm], [8.2 mm, 0.1 mm], [9.8 mm, 14.1 mm], [6.0 mm, 28.8 mm]], width: 5.0 mm) }
+  white_0 = extrude(white_plan_0, 2.4 mm)
+  sketch white_plan_1 on xy(88.3 mm) { strip = stroke([[-5.9 mm, -10.3 mm], [5.0 mm, -5.8 mm], [15.9 mm, -5.5 mm], [27.0 mm, -9.6 mm]], width: 5.0 mm) }
+  white_1 = extrude(white_plan_1, 2.4 mm)
+  sketch white_plan_2 on xy(89.6 mm) { strip = stroke([[16.3 mm, -14.3 mm], [18.9 mm, -1.5 mm], [16.8 mm, 10.5 mm], [10.1 mm, 21.7 mm]], width: 5.0 mm) }
+  white_2 = extrude(white_plan_2, 2.4 mm)
+  sketch white_plan_3 on xy(91.0 mm) { strip = stroke([[10.0 mm, -23.9 mm], [-0.2 mm, -17.5 mm], [-7.0 mm, -8.4 mm], [-10.2 mm, 3.3 mm]], width: 5.0 mm) }
+  white_3 = extrude(white_plan_3, 2.4 mm)
+  color white_0 "#fffbef"
+  color white_1 "#fffbef"
+  color white_2 "#fffbef"
+  color white_3 "#fffbef"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

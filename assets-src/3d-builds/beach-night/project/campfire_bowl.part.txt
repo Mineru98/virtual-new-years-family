@@ -1,0 +1,28 @@
+partdown 3
+part "내후성강 화로" {
+  material "Weathering steel" (density: 7850 kg/m3)
+  color "#8c4a2b"
+  made by spin then weld
+  or made by stamp then weld, material "1018 steel"
+
+  param rim_r = 450 mm in 380..520 mm "화로 반지름"
+  param rim_z = 330 mm in 260..380 mm "테두리 높이"
+
+  // 두들겨 만든 접시 모양 화로. 테두리는 바깥으로 말려 있다.
+  sketch half on xz {
+    wall = path([0, 92 mm], line([120 mm, 92 mm]), spline([[250 mm, 122 mm], [360 mm, 200 mm], [rim_r - 18 mm, rim_z - 16 mm]]), line([rim_r, rim_z - 18 mm]), line([rim_r + 8 mm, rim_z - 8 mm]), line([rim_r + 2 mm, rim_z + 6 mm]), line([rim_r - 20 mm, rim_z + 6 mm]), line([rim_r - 34 mm, rim_z - 8 mm]), spline([[346 mm, 212 mm], [240 mm, 136 mm], [118 mm, 106 mm]]), line([0, 106 mm]))
+  }
+  bowl = revolve(half, axis: y)
+
+  // 바깥으로 벌어진 네 다리와 발.
+  sketch leg_plan on xz(-24 mm) {
+    leg = polygon([[222 mm, 108 mm], [300 mm, 146 mm], [352 mm, 14 mm], [372 mm, 14 mm], [372 mm, 0], [318 mm, 0], [306 mm, 14 mm]])
+  }
+  leg = extrude(leg_plan, 48 mm)
+  legs = spin(leg, count: 4, step: 90 deg, about: z)
+
+  // 옮길 때 잡는 고리 손잡이.
+  handle = tube(along: [[-90 mm, 436 mm, 296 mm], [-74 mm, 512 mm, 306 mm], [74 mm, 512 mm, 306 mm], [90 mm, 436 mm, 296 mm]], d: 17 mm, bend: 26 mm)
+  handle_b = mirror(handle, across: xz)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

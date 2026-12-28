@@ -1,0 +1,16 @@
+partdown 3
+part "우물천장 틀" {
+  material "Pine" (density: 500 kg/m3)
+  color "#7f3225"
+  made by saw then "joinery" then coat
+  // 정자로 짠 반자틀
+  sketch grid_plan on xy(4420 mm) { a1 = rect(75 mm, 4640 mm, center: [-1546.7 mm, 0])
+    a2 = rect(75 mm, 4640 mm, center: [-773.3 mm, 0])
+    a3 = rect(75 mm, 4640 mm, center: [0, 0])
+    a4 = rect(75 mm, 4640 mm, center: [773.3 mm, 0])
+    a5 = rect(75 mm, 4640 mm, center: [1546.7 mm, 0]) }
+  bars = extrude(grid_plan, 70 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

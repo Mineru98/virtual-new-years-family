@@ -1,0 +1,14 @@
+partdown 3
+part "좌석 뒤판" {
+  material "Leather" (density: 860 kg/m3)
+  color "#80502f"
+  made by form
+  frame base_left_seat = place(origin: [404 mm, 270 mm, 205 mm], z: [0, 0, 1], x: [1, 0, 0])
+  sketch base_left_plan on base_left_seat { area = rect(470 mm, 420 mm, corner: 40 mm) }
+  base_left = extrude(base_left_plan, 70 mm)
+  frame base_right_seat = place(origin: [-404 mm, 270 mm, 205 mm], z: [0, 0, 1], x: [1, 0, 0])
+  sketch base_right_plan on base_right_seat { area = rect(470 mm, 420 mm, corner: 40 mm) }
+  base_right = extrude(base_right_plan, 70 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

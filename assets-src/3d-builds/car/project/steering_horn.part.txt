@@ -1,0 +1,12 @@
+partdown 3
+part "경적 단추" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#efe3cc"
+  made by form
+  frame horn_seat = place(origin: [400 mm, -19.46 mm, 689.5 mm], z: [0, 0.390731, -0.920505], x: [-1, 0, 0])
+  sketch horn_half on horn_seat { half = path([0, 0], line([30 mm, 0]), line([30 mm, 6 mm]), spline([[18 mm, 13 mm], [0, 15 mm]])) }
+  horn = revolve(horn_half, axis: y)
+  frame wheel_axis = place(origin: [400 mm, -28.66 mm, 685.59 mm], z: [0, 0.920505, 0.390731], x: [-1, 0, 0])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,89 @@
+partdown 3
+part "위 차체 (크림색)" {
+  material "1018 steel"
+  color "#eddcb6"
+  made by form then weld then coat
+  use low = part("lower.part")
+  param open_from = -1400 mm in -1600..-1000 mm "판매창 왼쪽 끝"
+  param open_to = 760 mm in 400..800 mm "판매창 오른쪽 끝"
+  param open_top = 1885 mm in 1700..2000 mm "판매창 윗선"
+  let e = low.long / 2
+  let w = low.wide / 2
+
+  // 아래 차체와 같은 덩어리에서 허리선 위만 남긴다
+  sketch side_view on xz {
+    outline = polygon([[-e, 100 mm], [e, 100 mm], [e, 1010 mm], [1700 mm, 1130 mm], [1380 mm, low.high], [-e, low.high]], corner: [0, 0, 220 mm, 60 mm, 260 mm, 260 mm])
+  }
+  loaf = extrude(side_view, low.wide, both: true)
+  round_off = fillet(edges(loaf.start, loaf.sides) + edges(loaf.end, loaf.sides), low.soft)
+  below = cut(below: xy(low.belt + 17 mm))
+
+  // 빗물 홈통 두 줄과 지붕 보강 골
+  sketch gutter_plan on xy(1985 mm) {
+    strip = rect(low.long + 20 mm, low.wide + 20 mm, corner: low.soft + 10 mm) & rect(2650 mm, 3000 mm, center: [-e + 1275 mm, 0])
+  }
+  gutter = extrude(gutter_plan, 24 mm)
+  sketch roof_ribs on yz(-1650 mm) {
+    ribs = repeat(rect(46 mm, 40 mm, center: [0, low.high - 8 mm], corner: 10 mm), at: row(from: [-520 mm, 0], to: [520 mm, 0], count: 5))
+  }
+  roof_rib = extrude(roof_ribs, 2700 mm)
+
+  // 주방 안쪽
+  sketch kitchen_plan on yz(800 mm) { room = rect(low.wide - 150 mm, 1500 mm, center: [0, 1460 mm], corner: 170 mm) }
+  kitchen = cut(kitchen_plan, depth: 800 mm + e - 95 mm)
+  // 운전석 안쪽
+  sketch cab_plan on xz(795 mm) {
+    room = polygon([[870 mm, 1000 mm], [1560 mm, 1000 mm], [1642 mm, 1140 mm], [1352 mm, 2240 mm], [870 mm, 2240 mm]])
+  }
+  cab_room = cut(cab_plan, depth: 1590 mm)
+
+  // 판매창
+  sketch hatch_plan on xz(w + 60 mm) {
+    opening = rect(open_to - open_from, open_top - low.belt + 60 mm, center: [(open_to + open_from) / 2, (open_top + low.belt - 60 mm) / 2], corner: 36 mm)
+  }
+  hatch_opening = cut(hatch_plan, depth: 160 mm)
+  // 두 쪽으로 나뉜 앞유리창
+  sketch shield_plan on yz(2200 mm) {
+    pane = rect(606 mm, 740 mm, center: [337 mm, 1590 mm], corner: 80 mm)
+    panes = pane + mirror(pane, across: y)
+  }
+  windshield = cut(shield_plan, depth: 790 mm)
+  // 양쪽 문 유리창
+  sketch side_window on xz {
+    light = polygon([[935 mm, 1190 mm], [1405 mm, 1190 mm], [1222 mm, 1900 mm], [935 mm, 1900 mm]], corner: 60 mm)
+  }
+  door_windows = cut(side_window)
+  // 뒷문 유리창
+  sketch rear_window on yz(-1800 mm) {
+    lights = rect(400 mm, 430 mm, center: [-280 mm, 1640 mm], corner: 60 mm) + rect(400 mm, 430 mm, center: [280 mm, 1640 mm], corner: 60 mm)
+  }
+  rear_windows = cut(rear_window, depth: 200 mm)
+
+  // 문 틈
+  let gap_rect = formula(a, b, cx, cz, r, is: rect(a + 8 mm, b + 8 mm, center: [cx, cz], corner: r + 4 mm) - rect(a - 8 mm, b - 8 mm, center: [cx, cz], corner: r - 4 mm))
+  sketch door_plan on xz(w) {
+    leaf = polygon([[860 mm, 772 mm], [1470 mm, 772 mm], [1470 mm, 1150 mm], [1238 mm, 2050 mm], [860 mm, 2050 mm]], corner: 60 mm)
+    cab_door = offset(leaf, 5 mm) - offset(leaf, -5 mm)
+  }
+  door_right = cut(door_plan, depth: 9 mm)
+  sketch door_plan_l on xz(-w + 9 mm) {
+    leaf = polygon([[860 mm, 772 mm], [1470 mm, 772 mm], [1470 mm, 1150 mm], [1238 mm, 2050 mm], [860 mm, 2050 mm]], corner: 60 mm)
+    cab_door = offset(leaf, 5 mm) - offset(leaf, -5 mm)
+  }
+  door_left = cut(door_plan_l, depth: 9 mm)
+  sketch rear_plan on yz(-e + 5 mm) { doors = gap_rect(1120 mm, 1690 mm, 0, 1240 mm, 60 mm) + rect(8 mm, 1690 mm, center: [0, 1240 mm]) }
+  rear_doors = cut(rear_plan, depth: 40 mm)
+
+  // 바다 쪽 옆면의 해돋이 무늬: 반원 해와 햇살
+  let ray = formula(a, is: stroke([[-420 mm + 380 mm * cos(a), 1240 mm + 380 mm * sin(a)], [-420 mm + 560 mm * cos(a), 1240 mm + 560 mm * sin(a)]], width: 44 mm))
+  sketch mural_plan on xz(-w - 3 mm) {
+    sun = circle(r: 310 mm, center: [-420 mm, 1240 mm]) & rect(800 mm, 400 mm, center: [-420 mm, 1440 mm])
+    horizon = rect(1500 mm, 34 mm, center: [-420 mm, 1200 mm], corner: 17 mm) + rect(1050 mm, 28 mm, center: [-420 mm, 1130 mm], corner: 14 mm)
+    rays = ray(12 deg) + ray(38 deg) + ray(64 deg) + ray(90 deg) + ray(116 deg) + ray(142 deg) + ray(168 deg)
+    art = sun + horizon + rays
+  }
+  mural = extrude(mural_plan, 8 mm)
+  color mural "#c4532f"
+  color kitchen "#d8b988"
+  color cab_room "#6b5a4c"
+}

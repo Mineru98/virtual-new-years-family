@@ -1,0 +1,30 @@
+partdown 3
+part "방패연 붉은 햇살" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#c5342a"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 방구멍에서 퍼지는 햇살.
+  sketch rays_plan on xz(30 mm) {
+    ray_0 = polygon([[135.1 mm, -20.3 mm], [128.8 mm, -45.5 mm], [210.8 mm, -55.6 mm], [212.3 mm, -49.8 mm]])
+    ray_1 = polygon([[135.0 mm, 20.9 mm], [136.5 mm, -5.1 mm], [183.9 mm, 7.7 mm], [183.5 mm, 13.7 mm]])
+    ray_2 = polygon([[122.7 mm, 60.2 mm], [131.8 mm, 35.8 mm], [205.0 mm, 74.1 mm], [202.9 mm, 79.7 mm]])
+    ray_3 = polygon([[99.2 mm, 94.0 mm], [115.2 mm, 73.5 mm], [146.8 mm, 110.9 mm], [143.1 mm, 115.6 mm]])
+    ray_4 = polygon([[66.7 mm, 119.3 mm], [88.0 mm, 104.5 mm], [126.5 mm, 177.6 mm], [121.5 mm, 181.0 mm]])
+    ray_5 = polygon([[28.1 mm, 133.7 mm], [52.9 mm, 126.0 mm], [57.7 mm, 174.8 mm], [52.0 mm, 176.5 mm]])
+    ray_6 = polygon([[-13.0 mm, 136.0 mm], [13.0 mm, 136.0 mm], [3.0 mm, 218.0 mm], [-3.0 mm, 218.0 mm]])
+    ray_7 = polygon([[-52.9 mm, 126.0 mm], [-28.1 mm, 133.7 mm], [-52.0 mm, 176.5 mm], [-57.7 mm, 174.8 mm]])
+    ray_8 = polygon([[-88.0 mm, 104.5 mm], [-66.7 mm, 119.3 mm], [-121.5 mm, 181.0 mm], [-126.5 mm, 177.6 mm]])
+    ray_9 = polygon([[-115.2 mm, 73.5 mm], [-99.2 mm, 94.0 mm], [-143.1 mm, 115.6 mm], [-146.8 mm, 110.9 mm]])
+    ray_10 = polygon([[-131.8 mm, 35.8 mm], [-122.7 mm, 60.2 mm], [-202.9 mm, 79.7 mm], [-205.0 mm, 74.1 mm]])
+    ray_11 = polygon([[-136.5 mm, -5.1 mm], [-135.0 mm, 20.9 mm], [-183.5 mm, 13.7 mm], [-183.9 mm, 7.7 mm]])
+    ray_12 = polygon([[-128.8 mm, -45.5 mm], [-135.1 mm, -20.3 mm], [-212.3 mm, -49.8 mm], [-210.8 mm, -55.6 mm]])
+    all = ray_0 + ray_1 + ray_2 + ray_3 + ray_4 + ray_5 + ray_6 + ray_7 + ray_8 + ray_9 + ray_10 + ray_11 + ray_12
+  }
+  rays = extrude(rays_plan, 120 mm, down: true)
+  // 바람을 받게 좌우로 휜 면에 맞춘다.
+  sketch bow on xy { arc = polygon([[-314.3 mm, 54.8 mm], [-253.4 mm, 34.5 mm], [-191.2 mm, 18.7 mm], [-128.0 mm, 7.3 mm], [-64.2 mm, 0.5 mm], [0.0 mm, -1.8 mm], [64.2 mm, 0.5 mm], [128.0 mm, 7.3 mm], [191.2 mm, 18.7 mm], [253.4 mm, 34.5 mm], [314.3 mm, 54.8 mm], [313.1 mm, 58.1 mm], [252.4 mm, 38.0 mm], [190.4 mm, 22.2 mm], [127.5 mm, 10.9 mm], [63.9 mm, 4.1 mm], [0.0 mm, 1.8 mm], [-63.9 mm, 4.1 mm], [-127.5 mm, 10.9 mm], [-190.4 mm, 22.2 mm], [-252.4 mm, 38.0 mm], [-313.1 mm, 58.1 mm]]) }
+  bend = cut(bow, outside: true)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,12 @@
+partdown 3
+part "외목도리" {
+  material "Pine" (density: 500 kg/m3)
+  color "#7f3225"
+  made by turn then coat
+  // 처마를 받치는 둥근 도리
+  sketch end_view on yz(-3370 mm) { c = circle(d: 0.2 m, center: [-2950 mm, 4465 mm]) }
+  purlin = extrude(end_view, 6740 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

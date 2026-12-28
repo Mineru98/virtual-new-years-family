@@ -1,0 +1,12 @@
+partdown 3
+part "당목 밧줄" {
+  material "Hemp" (density: 900 kg/m3)
+  color "#b79c6c"
+  made by "rope laying"
+  // 들보에서 내려와 당목을 매단 밧줄 두 줄. 위 끝은 들보 속에 묻힌다
+  near = tube(along: [[1385 mm, 0, 1665 mm], [1770 mm, 0, 3360 mm], [1770 mm, 0, 3440 mm]], d: 40 mm, bend: 0)
+  far = tube(along: [[2515 mm, 0, 1665 mm], [2130 mm, 0, 3360 mm], [2130 mm, 0, 3440 mm]], d: 40 mm, bend: 0)
+
+  // 밧줄 위 끝의 한가운데. 여기를 축으로 흔들린다
+  frame swing = place(origin: [1950 mm, 0, 3360 mm], z: [0, 1, 0], x: [1, 0, 0])
+}

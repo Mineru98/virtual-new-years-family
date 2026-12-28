@@ -1,0 +1,19 @@
+partdown 3
+part "굴뚝" {
+  material "Brick" (density: 1900 kg/m3)
+  color "#9b5a42"
+  made by "masonry"
+  // 뒤쪽 지붕을 뚫고 나온 벽돌 굴뚝
+  sketch stack_outline on xy(2.3 m) { r = rect(0.52 m, 0.44 m, center: [5.95 m, 0.72 m]) }
+  stack = extrude(stack_outline, 1.55 m)
+  sketch course_outline on xy(3.76 m) { r = rect(0.62 m, 0.54 m, center: [5.95 m, 0.72 m]) }
+  course = extrude(course_outline, 0.10 m)
+  sketch cap_outline on xy(3.86 m) { r = rect(0.70 m, 0.62 m, center: [5.95 m, 0.72 m]) }
+  cap = extrude(cap_outline, 0.08 m)
+  cap_edge = chamfer(edges(cap.top, cap.sides), 25 mm)
+  sketch pot_a on xy(3.9 m) { c = circle(d: 0.21 m, center: [5.95 m, 0.72 m]) - circle(d: 0.15 m, center: [5.95 m, 0.72 m]) }
+  pot = extrude(pot_a, 0.27 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

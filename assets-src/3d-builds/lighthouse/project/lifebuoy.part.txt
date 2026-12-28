@@ -1,0 +1,13 @@
+partdown 3
+part "구명환" {
+  material "Foam" (density: 60 kg/m3)
+  color "#d8d2c6"
+  bought
+  // 별채 앞벽에 걸린 구명환. 붉은 천을 네 군데 감았다
+  sketch ring_side on xz { c = circle(d: 0.115 m, center: [0.245 m, 0]) }
+  ring = revolve(ring_side, axis: y)
+  frame hook = place(origin: [0, 0, -0.05 m], z: [0, 0, -1], x: [1, 0, 0])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,12 @@
+partdown 3
+part "내림마루" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#5b5f64"
+  made by mold then "firing"
+  // 용마루 끝에서 지붕면을 타고 내려오는 마루
+  sketch fall_end on place(origin: [2170 mm, -50 mm, 7264.9 mm], z: [0, -0.729309, -0.684184], x: [1, 0, 0]) { p = polygon([[-124 mm, -96 mm], [124 mm, -96 mm], [124 mm, 64 mm], [92 mm, 76 mm], [92 mm, 256 mm], [120 mm, 268 mm], [120 mm, 300 mm], [56 mm, 372 mm], [-56 mm, 372 mm], [-120 mm, 300 mm], [-120 mm, 268 mm], [-92 mm, 256 mm], [-92 mm, 76 mm], [-124 mm, 64 mm]]) }
+  fall = sweep(fall_end, along: spline([[2170 mm, -50 mm, 7264.9 mm], [2170 mm, -642.5 mm, 6709.1 mm], [2170 mm, -1235 mm, 6215.6 mm], [2170 mm, -1827.5 mm, 5800.4 mm], [2170 mm, -2420 mm, 5504.9 mm]]))
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,12 @@
+partdown 3
+part "합각벽" {
+  material "Plaster" (density: 1800 kg/m3)
+  color "#c4ab80"
+  made by "plastering" then coat
+  // 앞뒤 지붕면 사이 세모난 합각벽
+  sketch gable_side on yz(2010 mm) { p = polygon([[-2200 mm, 5555.8 mm], [-1900 mm, 5709.5 mm], [-1450 mm, 6002.7 mm], [-950 mm, 6397.1 mm], [-450 mm, 6836.4 mm], [0, 7270 mm], [450 mm, 6836.4 mm], [950 mm, 6397.1 mm], [1450 mm, 6002.7 mm], [1900 mm, 5709.5 mm], [2200 mm, 5555.8 mm], [2200 mm, 5100 mm], [-2200 mm, 5100 mm]]) }
+  wall = extrude(gable_side, 60 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

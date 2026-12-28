@@ -1,0 +1,29 @@
+partdown 3
+part "반쪽 통나무 의자" {
+  material "Pine" (density: 520 kg/m3)
+  color "#5d4632"
+  made by saw then carve then coat
+  or made by carve, material "Oak" (density: 720 kg/m3)
+
+  param seat_z = 420 mm in 360..460 mm "앉는 높이"
+
+  // 길이를 따라 굵기가 조금씩 달라지는 반원 단면. 윗면은 평평하게 켰다.
+  sketch cut_1 on xz(370 mm) { ring = path([-188 mm, seat_z - 14 mm], line([-173 mm, seat_z]), line([173 mm, seat_z]), line([188 mm, seat_z - 14 mm]), spline([[175 mm, seat_z - 14 mm - 73 mm], [146 mm, seat_z - 14 mm - 131 mm], [91 mm, seat_z - 14 mm - 164 mm], [33 mm, seat_z - 14 mm - 193 mm], [-33 mm, seat_z - 14 mm - 194 mm], [-91 mm, seat_z - 14 mm - 164 mm], [-145 mm, seat_z - 14 mm - 130 mm], [-175 mm, seat_z - 14 mm - 73 mm], [-188 mm, seat_z - 14 mm]])) }
+  sketch cut_2 on xz(190 mm) { ring = path([-194 mm, seat_z - 14 mm], line([-179 mm, seat_z]), line([179 mm, seat_z]), line([194 mm, seat_z - 14 mm]), spline([[185 mm, seat_z - 14 mm - 78 mm], [154 mm, seat_z - 14 mm - 140 mm], [96 mm, seat_z - 14 mm - 174 mm], [35 mm, seat_z - 14 mm - 207 mm], [-33 mm, seat_z - 14 mm - 197 mm], [-97 mm, seat_z - 14 mm - 177 mm], [-150 mm, seat_z - 14 mm - 137 mm], [-177 mm, seat_z - 14 mm - 74 mm], [-194 mm, seat_z - 14 mm]])) }
+  sketch cut_3 on xz(0 mm) { ring = path([-190 mm, seat_z - 14 mm], line([-175 mm, seat_z]), line([175 mm, seat_z]), line([190 mm, seat_z - 14 mm]), spline([[175 mm, seat_z - 14 mm - 73 mm], [149 mm, seat_z - 14 mm - 134 mm], [95 mm, seat_z - 14 mm - 172 mm], [33 mm, seat_z - 14 mm - 194 mm], [-33 mm, seat_z - 14 mm - 195 mm], [-94 mm, seat_z - 14 mm - 170 mm], [-148 mm, seat_z - 14 mm - 133 mm], [-177 mm, seat_z - 14 mm - 73 mm], [-190 mm, seat_z - 14 mm]])) }
+  sketch cut_4 on xz(-190 mm) { ring = path([-196 mm, seat_z - 14 mm], line([-181 mm, seat_z]), line([181 mm, seat_z]), line([196 mm, seat_z - 14 mm]), spline([[180 mm, seat_z - 14 mm - 76 mm], [152 mm, seat_z - 14 mm - 139 mm], [96 mm, seat_z - 14 mm - 175 mm], [35 mm, seat_z - 14 mm - 207 mm], [-34 mm, seat_z - 14 mm - 203 mm], [-96 mm, seat_z - 14 mm - 176 mm], [-154 mm, seat_z - 14 mm - 140 mm], [-181 mm, seat_z - 14 mm - 76 mm], [-196 mm, seat_z - 14 mm]])) }
+  sketch cut_5 on xz(-370 mm) { ring = path([-186 mm, seat_z - 14 mm], line([-171 mm, seat_z]), line([171 mm, seat_z]), line([186 mm, seat_z - 14 mm]), spline([[172 mm, seat_z - 14 mm - 71 mm], [149 mm, seat_z - 14 mm - 133 mm], [93 mm, seat_z - 14 mm - 167 mm], [33 mm, seat_z - 14 mm - 190 mm], [-33 mm, seat_z - 14 mm - 190 mm], [-92 mm, seat_z - 14 mm - 165 mm], [-148 mm, seat_z - 14 mm - 132 mm], [-174 mm, seat_z - 14 mm - 72 mm], [-186 mm, seat_z - 14 mm]])) }
+  trunk = loft([cut_5, cut_4, cut_3, cut_2, cut_1])
+
+  // 굴러가지 않게 받치는 나무 토막 둘.
+  sketch stump_plan on xy { stumps = ngon(14, across: 196 mm, center: [4 mm, 235 mm]) + ngon(14, across: 188 mm, center: [-6 mm, -232 mm]) }
+  stumps = extrude(stump_plan, 262 mm)
+
+  color trunk.side(cut_5.ring.seg[1]) "#c99c67"
+  color trunk.side(cut_5.ring.seg[0]) "#c08f5b"
+  color trunk.side(cut_5.ring.seg[2]) "#c08f5b"
+  color trunk.start "#d0a672"
+  color trunk.end "#d0a672"
+  color stumps "#6a5039"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

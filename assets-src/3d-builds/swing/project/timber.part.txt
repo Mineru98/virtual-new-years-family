@@ -1,0 +1,25 @@
+partdown 3
+part "통나무 틀" {
+  material "Larch" (density: 590 kg/m3)
+  color "#866f56"
+  made by saw then "peeling" then coat
+  param beam_z = 2050 mm in 1900..2200 mm "보 중심 높이"
+  param beam_d = 130 mm in 110..160 mm "보 지름"
+  param leg_d = 108 mm in 90..130 mm "다리 지름"
+  param top_x = 1130 mm in 1000..1300 mm "다리 위쪽 간격 (반)"
+  param foot_x = 1290 mm in 1100..1500 mm "다리 아래쪽 간격 (반)"
+  param foot_y = 720 mm in 600..850 mm "다리 앞뒤 벌림 (반)"
+  // 그네를 매다는 보
+  beam = tube(along: [[-1345 mm, 0, beam_z], [1345 mm, 0, beam_z]], d: beam_d)
+  beam_ends = chamfer(edges(beam.start, beam.sides) + edges(beam.end, beam.sides), 14 mm)
+  // 앞뒤로 벌어진 다리 네 개
+  leg_rf = tube(along: [[foot_x, -foot_y, 14 mm], [top_x, -44 mm, beam_z - 40 mm]], d: leg_d)
+  leg_rb = tube(along: [[foot_x, foot_y, 14 mm], [top_x, 44 mm, beam_z - 40 mm]], d: leg_d)
+  // 다리 사이 가로대
+  let bar_z = 520 mm
+  let k = bar_z / (beam_z - 40 mm)
+  let bar_x = foot_x + (top_x - foot_x) * k
+  let bar_y = foot_y + (44 mm - foot_y) * k
+  bar_r = tube(along: [[bar_x, -bar_y - 105 mm, bar_z], [bar_x, bar_y + 105 mm, bar_z]], d: 82 mm)
+  left_side = mirror(leg_rf + leg_rb + bar_r, across: yz)
+}

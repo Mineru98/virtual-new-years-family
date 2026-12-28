@@ -1,0 +1,16 @@
+partdown 3
+part "유리창" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#a9c9d2"
+  bought
+  use house = part("house.part")
+  let slope = (205 mm - 60 mm) / (house.top - 1130 mm)
+  let front_at = formula(z, is: 60 mm + (z - 1130 mm) * slope)
+  sketch front_side on yz(-505 mm) { pane = polygon([[front_at(1240 mm) + 20 mm, 1240 mm], [front_at(1740 mm) + 20 mm, 1740 mm], [front_at(1740 mm) + 26 mm, 1740 mm], [front_at(1240 mm) + 26 mm, 1240 mm]]) }
+  front = extrude(front_side, 1010 mm)
+  sketch flank_plan on yz(house.half - 26 mm) { panes = polygon([[232 mm, 1242 mm], [798 mm, 1242 mm], [798 mm, 1738 mm], [316 mm, 1738 mm]]) + rect(616 mm, 496 mm, center: [1190 mm, 1490 mm]) }
+  right = extrude(flank_plan, 6 mm)
+  left = mirror(right, across: yz)
+  sketch back_plan on xz(-1628 mm) { pane = rect(396 mm, 496 mm, center: [-120 mm, 1490 mm]) }
+  back = extrude(back_plan, 6 mm, down: true)
+}

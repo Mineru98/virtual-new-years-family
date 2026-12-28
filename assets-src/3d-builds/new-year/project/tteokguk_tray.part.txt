@@ -1,0 +1,21 @@
+partdown 3
+part "나무 쟁반" {
+  material "Walnut" (density: 650 kg/m3)
+  color "#7a4f30"
+  made by cnc_router then grind then coat
+  or made by carve, material "Cherry" (density: 560 kg/m3)
+
+  param length = 380 mm in 320..440 mm "가로"
+  param width = 270 mm in 230..320 mm "세로"
+  // 얕게 파낸 쟁반. 테두리는 위로 살짝 벌어진다.
+  sketch low on xy(6 mm) { a = rect(length - 34 mm, width - 34 mm, corner: 34 mm) }
+  sketch high on xy(28 mm) { a = rect(length, width, corner: 46 mm) }
+  tray = loft([low, high])
+  sketch in_low on xy(14 mm) { a = rect(length - 44 mm, width - 44 mm, corner: 29 mm) }
+  sketch in_high on xy(29 mm) { a = rect(length - 18 mm, width - 18 mm, corner: 38 mm) }
+  hollow = cut(loft: [in_low, in_high])
+  // 바닥에 닿는 낮은 굽.
+  sketch foot_plan on xy { feet = rect(26 mm, width - 80 mm, center: [length / 2 - 66 mm, 0], corner: 5 mm) + rect(26 mm, width - 80 mm, center: [66 mm - length / 2, 0], corner: 5 mm) }
+  feet = extrude(foot_plan, 8 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

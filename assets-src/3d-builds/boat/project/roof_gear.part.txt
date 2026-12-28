@@ -1,0 +1,26 @@
+partdown 3
+part "지붕 장비" {
+  material "ABS"
+  color "#eceae3"
+  bought
+  // 둥근 레이더 덮개
+  sketch dome_half on xz(-1050 mm) { dome = polygon([[0, 2006 mm], [90 mm, 2006 mm], [90 mm, 2050 mm], [205 mm, 2062 mm], [215 mm, 2110 mm], [190 mm, 2160 mm], [110 mm, 2182 mm], [0, 2188 mm]]) }
+  dome = revolve(dome_half, axis: y)
+  // 탐조등
+  sketch spot_half on xy(2120 mm) { spot = polygon([[0, 20 mm], [92 mm, 20 mm], [98 mm, 40 mm], [98 mm, 130 mm], [60 mm, 190 mm], [0, 200 mm]]) }
+  spot = revolve(spot_half, axis: y)
+  sketch spot_foot on xy(2004 mm) { post = rect(40 mm, 40 mm, center: [0, 110 mm]) }
+  spot_post = extrude(spot_foot, 40 mm)
+  // 안테나 둘
+  antenna = tube(along: [[-560 mm, 1640 mm, 2000 mm], [-560 mm, 1680 mm, 3080 mm]], d: 14 mm)
+  antenna_two = tube(along: [[560 mm, 1640 mm, 2000 mm], [560 mm, 1660 mm, 2720 mm]], d: 14 mm)
+  // 배 안 조종대와 타륜
+  sketch dash_side on yz(-480 mm) { dash = polygon([[112 mm, 895 mm], [112 mm, 1130 mm], [330 mm, 1080 mm], [430 mm, 895 mm]]) }
+  dash = extrude(dash_side, 960 mm)
+  sketch helm_plan on xz(-470 mm) { helm = circle(d: 380 mm, center: [180 mm, 1120 mm]) - circle(d: 326 mm, center: [180 mm, 1120 mm]) + rect(340 mm, 26 mm, center: [180 mm, 1120 mm]) + rect(26 mm, 340 mm, center: [180 mm, 1120 mm]) }
+  helm = extrude(helm_plan, 24 mm)
+  helm_axle = tube(along: [[180 mm, 300 mm, 1120 mm], [180 mm, 470 mm, 1120 mm]], d: 40 mm)
+  color dash "#5d6a70"
+  color helm + helm_axle "#8a5a30"
+  color spot_post + antenna + antenna_two "#54595c"
+}

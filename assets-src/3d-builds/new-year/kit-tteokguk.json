@@ -1,0 +1,12 @@
+{"out": "tteokguk.glb", "ratio": 0.227, "error": 0.004, "pick": "tteokguk.*", "offset": [-800, 0, 0], "parts": {"tteokguk": {}}, "ao": {"distance": 0.09, "samples": 128},
+  "bodies": [
+    {"match": "tteokguk.tray", "rough": 0.5, "pattern": "wood", "tol": 0.0006},
+    {"match": "tteokguk.bowl*", "rough": 0.16},
+    {"match": "tteokguk.rest", "rough": 0.2, "tol": 0.0006},
+    {"match": "tteokguk.broth*", "rough": 0.12, "tol": 0.0006},
+    {"match": "tteokguk.cake*", "rough": 0.38},
+    {"match": "tteokguk.egg*", "rough": 0.55},
+    {"match": "tteokguk.garnish*", "rough": 0.7},
+    {"match": "tteokguk.spoon", "rough": 0.25, "metal": 0.95, "pattern": "metal"}
+  ]
+}

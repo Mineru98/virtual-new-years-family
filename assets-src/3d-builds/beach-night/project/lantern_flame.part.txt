@@ -1,0 +1,13 @@
+partdown 3
+part "등불 불꽃" {
+  material "Beeswax" (density: 960 kg/m3)
+  color "#ffb347"
+  bought
+  // 불잔 위의 작은 불꽃.
+  sketch a on xy(24 mm) { a = ngon(8, across: 34 mm) }
+  sketch b on xy(44 mm) { a = ngon(8, across: 44 mm) }
+  low = loft([a, b])
+  sketch c on xy(98 mm) { a = ngon(8, across: 5 mm, center: [3 mm, 0]) }
+  high = loft([b, c])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

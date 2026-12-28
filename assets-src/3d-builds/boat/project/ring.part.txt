@@ -1,0 +1,22 @@
+partdown 3
+part "구명환과 부표" {
+  material "PU foam" (density: 120 kg/m3)
+  color "#e0562b"
+  bought
+  // 조타실 양옆의 구명환: 주황과 흰 띠
+  let cy = 1200 mm
+  let cz = 690 mm
+  sketch ring_half on xz(-cy) { tube_section = polygon([[588 mm, cz + 165 mm], [588 mm, cz + 215 mm], [606 mm, cz + 238 mm], [634 mm, cz + 238 mm], [652 mm, cz + 215 mm], [652 mm, cz + 165 mm], [634 mm, cz + 142 mm], [606 mm, cz + 142 mm]]) }
+  ring_body = revolve(ring_half, axis: x, at: cz)
+  sketch band_plan on yz(586 mm) { outer = circle(d: 486 mm, center: [cy, cz]) - circle(d: 272 mm, center: [cy, cz])
+    cross = rect(90 mm, 600 mm, center: [cy, cz]) + rect(600 mm, 90 mm, center: [cy, cz])
+    bands = outer & cross }
+  ring_bands = extrude(band_plan, 70 mm)
+  ring_left = mirror(ring_body, across: yz)
+  bands_left = mirror(ring_bands, across: yz)
+  // 그물 부표 셋
+  sketch float_half on xz(-2620 mm) { float = polygon([[-700 mm, 188 mm], [-630 mm, 205 mm], [-590 mm, 258 mm], [-590 mm, 320 mm], [-630 mm, 374 mm], [-700 mm, 392 mm]]) }
+  float = revolve(float_half, axis: y, at: -700 mm)
+  floats = repeat(float, at: [[-700 mm, 2620 mm, 290 mm], [-480 mm, 2680 mm, 290 mm], [-600 mm, 2660 mm, 455 mm]])
+  color ring_bands + bands_left "#f4f1e8"
+}

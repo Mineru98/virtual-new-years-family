@@ -1,0 +1,49 @@
+partdown 3
+part "우체통 놋쇠" {
+  material "360 brass"
+  color "#c0924c"
+  made by cast then machine
+  or made by machine, material "Bronze" (density: 8800 kg/m3)
+
+  param front = 215 mm in 170..260 mm "몸통 앞면"
+
+  // 편지 넣는 곳의 테와 덮개.
+  sketch slot_plan on xz(front - 2 mm) { frame_out = rect(330 mm, 92 mm, center: [0, 1184 mm], corner: 18 mm) - rect(258 mm, 26 mm, center: [0, 1170 mm], corner: 6 mm) }
+  slot_frame = extrude(slot_plan, 14 mm)
+  slot_edge = chamfer(edges(slot_frame.end), 3 mm)
+  sketch flap_plan on yz(-136 mm) { flap = polygon([[-front - 6 mm, 1216 mm], [-front - 14 mm, 1216 mm], [-front - 44 mm, 1186 mm], [-front - 40 mm, 1180 mm], [-front - 8 mm, 1206 mm]]) }
+  flap = extrude(flap_plan, 272 mm)
+
+  // 문 왼쪽 경첩 셋과 오른쪽 자물쇠.
+  sketch hinge_plan on xy(330 mm) { barrel = ngon(12, across: 26 mm, center: [-224 mm, -front - 14 mm]) }
+  hinge_low = extrude(hinge_plan, 90 mm)
+  sketch hinge_plan_b on xy(591 mm) { barrel = ngon(12, across: 26 mm, center: [-224 mm, -front - 14 mm]) }
+  hinge_mid = extrude(hinge_plan_b, 90 mm)
+  sketch hinge_plan_c on xy(852 mm) { barrel = ngon(12, across: 26 mm, center: [-224 mm, -front - 14 mm]) }
+  hinge_top = extrude(hinge_plan_c, 90 mm)
+  sketch leaf_plan on xz(front + 12 mm) { leaves = repeat(rect(56 mm, 62 mm, center: [-192 mm, 0], corner: 8 mm), at: [[0, 375 mm], [0, 636 mm], [0, 897 mm]]) }
+  leaves = extrude(leaf_plan, 6 mm)
+  sketch lock_plan on xz(front + 12 mm) { lock = slot(from: [196 mm, 610 mm], to: [196 mm, 662 mm], width: 46 mm) - circle(d: 11 mm, center: [196 mm, 618 mm]) - rect(6 mm, 18 mm, center: [196 mm, 608 mm]) }
+  lock = extrude(lock_plan, 8 mm)
+  sketch knob_plan on xz(front + 18 mm) { knob = ngon(12, across: 30 mm, center: [196 mm, 658 mm]) }
+  knob = extrude(knob_plan, 20 mm, draft: 10 deg)
+
+  // 떠오르는 해와 물결 돋을새김.
+  sketch sun_plan on xz(front - 2 mm) {
+    disc = ngon(28, across: 156 mm, center: [0, 1452 mm]) - rect(300 mm, 100 mm, center: [0, 1402 mm])
+    ray = polygon([[-7 mm, 96 mm], [7 mm, 96 mm], [3.5 mm, 156 mm], [-3.5 mm, 156 mm]])
+    short = polygon([[-6 mm, 96 mm], [6 mm, 96 mm], [3 mm, 132 mm], [-3 mm, 132 mm]])
+    rays = turn(ray, 72 deg) + turn(short, 54 deg) + turn(ray, 36 deg) + turn(short, 18 deg) + ray + turn(short, -18 deg) + turn(ray, -36 deg) + turn(short, -54 deg) + turn(ray, -72 deg)
+    all = disc + move(rays, by: [0, 1452 mm])
+  }
+  sunrise = extrude(sun_plan, 12 mm)
+  sketch wave_plan on xz(front - 2 mm) {
+    crest = stroke([[-200.0 mm, 1431.0 mm], [-183.3 mm, 1434.5 mm], [-166.7 mm, 1441.5 mm], [-150.0 mm, 1445.0 mm], [-133.3 mm, 1441.5 mm], [-116.7 mm, 1434.5 mm], [-100.0 mm, 1431.0 mm], [-83.3 mm, 1434.5 mm], [-66.7 mm, 1441.5 mm], [-50.0 mm, 1445.0 mm], [-33.3 mm, 1441.5 mm], [-16.7 mm, 1434.5 mm], [0.0 mm, 1431.0 mm], [16.7 mm, 1434.5 mm], [33.3 mm, 1441.5 mm], [50.0 mm, 1445.0 mm], [66.7 mm, 1441.5 mm], [83.3 mm, 1434.5 mm], [100.0 mm, 1431.0 mm], [116.7 mm, 1434.5 mm], [133.3 mm, 1441.5 mm], [150.0 mm, 1445.0 mm], [166.7 mm, 1441.5 mm], [183.3 mm, 1434.5 mm], [200.0 mm, 1431.0 mm]], width: 12 mm)
+    swell = stroke([[-150.0 mm, 1408.0 mm], [-133.3 mm, 1411.0 mm], [-116.7 mm, 1417.0 mm], [-100.0 mm, 1420.0 mm], [-83.3 mm, 1417.0 mm], [-66.7 mm, 1411.0 mm], [-50.0 mm, 1408.0 mm], [-33.3 mm, 1411.0 mm], [-16.7 mm, 1417.0 mm], [0.0 mm, 1420.0 mm], [16.7 mm, 1417.0 mm], [33.3 mm, 1411.0 mm], [50.0 mm, 1408.0 mm], [66.7 mm, 1411.0 mm], [83.3 mm, 1417.0 mm], [100.0 mm, 1420.0 mm], [116.7 mm, 1417.0 mm], [133.3 mm, 1411.0 mm], [150.0 mm, 1408.0 mm]], width: 11 mm)
+    all = crest + swell
+  }
+  waves = extrude(wave_plan, 16 mm)
+  color sunrise "#e2b45e"
+  color waves "#e8d9b4"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,13 @@
+partdown 3
+part "범종" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#74582f"
+  made by cast then "polishing"
+  param wall = 60 mm in 45..80 mm "종 두께"
+  // 배가 살짝 부르고 입이 오므라든 한국 종의 몸
+  sketch half on xz { p = path([537 mm, 1050 mm], line([0.612 m, 1050 mm]), spline([[622 mm, 1110 mm], [636 mm, 1250 mm], [645 mm, 1500 mm], [632 mm, 1800 mm], [598 mm, 2100 mm], [553 mm, 2350 mm], [508 mm, 2530 mm], [483 mm, 2595 mm]]), arc([0.43 m, 2650 mm], through: [0.468 m, 2633 mm]), line([0, 2665 mm]), line([0, 2600 mm]), line([0.40 m, 2580 mm]), spline([[490 mm, 2350 mm], [550 mm, 1950 mm], [575 mm, 1500 mm], [537 mm, 1050 mm]])) }
+  body = revolve(half, axis: y)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

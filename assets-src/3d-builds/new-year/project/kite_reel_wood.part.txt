@@ -1,0 +1,21 @@
+partdown 3
+part "네모 얼레" {
+  material "Birch" (density: 640 kg/m3)
+  color "#a8743f"
+  made by turn then saw then glue
+  or made by machine, material "Oak" (density: 720 kg/m3)
+
+  param reach = 92 mm in 70..120 mm "살 길이"
+  // 손잡이 축.
+  sketch half on xz { shaft = path([0, -250 mm], line([10 mm, -250 mm]), line([16 mm, -240 mm]), line([17 mm, -205 mm]), line([12 mm, -150 mm]), line([14 mm, -106 mm]), line([9 mm, -96 mm]), line([9 mm, 104 mm]), line([15 mm, 108 mm]), line([13 mm, 124 mm]), line([0, 130 mm])) }
+  shaft = revolve(half, axis: y)
+  // 위아래 열십자 살과 네 기둥.
+  sketch low_plan on xy(-82 mm) { cross = rect(2 * reach, 19 mm) + rect(19 mm, 2 * reach) }
+  low_cross = extrude(low_plan, 12 mm)
+  sketch high_plan on xy(72 mm) { cross = rect(2 * reach, 19 mm) + rect(19 mm, 2 * reach) }
+  high_cross = extrude(high_plan, 12 mm)
+  sketch bar_plan on xy(-94 mm) { bars = spin(rect(15 mm, 20 mm, center: [reach - 8 mm, 0], corner: 3 mm), count: 4) }
+  bars = extrude(bar_plan, 190 mm)
+  color shaft "#8a5a2e"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

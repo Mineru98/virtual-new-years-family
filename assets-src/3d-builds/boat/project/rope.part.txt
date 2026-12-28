@@ -1,0 +1,13 @@
+partdown 3
+part "사려 둔 밧줄" {
+  material "Polypropylene" (density: 905 kg/m3)
+  color "#d9b152"
+  bought
+  // 갑판에 둥글게 사려 둔 밧줄: 세 겹
+  sketch coil_half on xz(-1780 mm) { pile = polygon([[745 mm, 190 mm], [742 mm, 212 mm], [760 mm, 232 mm], [762 mm, 254 mm], [788 mm, 270 mm], [800 mm, 294 mm], [820 mm, 290 mm], [828 mm, 278 mm], [842 mm, 292 mm], [860 mm, 282 mm], [866 mm, 262 mm], [886 mm, 252 mm], [890 mm, 230 mm], [908 mm, 218 mm], [906 mm, 190 mm]]) }
+  coil_pile = revolve(coil_half, axis: y, at: 640 mm)
+  tail = tube(along: spline([[860 mm, 1700 mm, 215 mm], [880 mm, 1500 mm, 206 mm], [820 mm, 1300 mm, 206 mm], [860 mm, 1080 mm, 208 mm]]), d: 34 mm)
+  // 쌍기둥에 감은 줄
+  sketch bitt_half on xz(2300 mm) { wraps = move(ngon(6, across: 30 mm), by: [105 mm + 50 mm, 847 mm]) + move(ngon(6, across: 30 mm), by: [105 mm + 50 mm, 875 mm]) + move(ngon(6, across: 30 mm), by: [105 mm + 50 mm, 903 mm]) }
+  wraps = revolve(bitt_half, axis: y, at: 105 mm)
+}

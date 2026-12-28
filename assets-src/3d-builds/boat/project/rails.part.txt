@@ -1,0 +1,11 @@
+partdown 3
+part "방현재와 뱃머리 보호대" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#3b4348"
+  made by "extrusion" then glue
+  // 뱃전을 따라 휘는 방현재: 위는 굵게, 아래는 가늘게
+  upper_rail = tube(along: spline([[999.5 mm, 3500.0 mm, 496.6 mm], [1046.1 mm, 2900.0 mm, 479.8 mm], [1092.3 mm, 2200.0 mm, 461.9 mm], [1124.0 mm, 1400.0 mm, 459.8 mm], [1140.0 mm, 600.0 mm, 472.6 mm], [1133.7 mm, -200.0 mm, 504.2 mm], [1118.6 mm, -900.0 mm, 562.5 mm], [1057.3 mm, -1500.0 mm, 626.0 mm], [958.8 mm, -2050.0 mm, 702.3 mm], [788.6 mm, -2550.0 mm, 785.9 mm], [593.2 mm, -2950.0 mm, 864.2 mm], [342.6 mm, -3260.0 mm, 930.1 mm], [119.2 mm, -3470.0 mm, 978.2 mm]]), d: 58 mm)
+  lower_rail = tube(along: spline([[953.6 mm, 3500.0 mm, 293.6 mm], [1009.2 mm, 2700.0 mm, 270.8 mm], [1046.9 mm, 1800.0 mm, 255.0 mm], [1067.9 mm, 900.0 mm, 263.6 mm], [1054.3 mm, 0, 289.2 mm], [1009.0 mm, -800.0 mm, 350.6 mm], [883.7 mm, -1500.0 mm, 423.0 mm], [712.9 mm, -2100.0 mm, 507.4 mm], [511.9 mm, -2550.0 mm, 582.9 mm]]), d: 40 mm)
+  left_rails = mirror(upper_rail + lower_rail, across: yz)
+  stem_guard = tube(along: spline([[0, -3575.0 mm, 1085.0 mm], [0, -3530.0 mm, 1010.0 mm], [0, -3440.0 mm, 850.0 mm], [0, -3330.0 mm, 650.0 mm], [0, -3215.0 mm, 520.0 mm]]), d: 74 mm)
+}

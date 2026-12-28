@@ -1,0 +1,53 @@
+partdown 3
+part "나무 판매대와 걸상" {
+  material "Oak" (density: 720 kg/m3)
+  color "#b57f4a"
+  made by saw then turn then "sanding" then coat
+  use low = part("lower.part")
+  param counter_h = 950 mm in 900..1000 mm "판매대 높이"
+  param stool_h = 420 mm in 380..460 mm "걸상 앉는 높이"
+  param stool_x = 550 mm in 450..700 mm "걸상 좌우 위치"
+  param stool_gap = 750 mm in 600..900 mm "판매대 앞에서 걸상까지"
+  param table_h = 640 mm in 560..700 mm "작은 탁자 높이"
+  let y_wall = -low.wide / 2
+  let y_front = y_wall - 310 mm
+  let y_stool = y_front - stool_gap
+  // 창밖으로 내민 판매대
+  sketch counter_plan on xy(low.belt) {
+    out = polygon([[-1430 mm, y_wall + 30 mm], [-1430 mm, y_front], [790 mm, y_front], [790 mm, y_wall + 30 mm]], corner: [0, 60 mm, 60 mm, 0])
+    inside = rect(2150 mm, 420 mm, center: [-320 mm, y_wall + 230 mm])
+    top = out + inside
+  }
+  counter = extrude(counter_plan, counter_h - low.belt)
+  counter_soft = chamfer(edges(counter.top, counter.side(out)), 7 mm)
+  // 까치발 세 개
+  sketch bracket_side on yz(-1190 mm) { bracket = polygon([[y_wall + 5 mm, 902 mm], [y_front + 60 mm, 902 mm], [y_front + 60 mm, 872 mm], [y_wall + 5 mm, 640 mm]]) - polygon([[y_wall - 40 mm, 862 mm], [y_front + 130 mm, 862 mm], [y_wall - 40 mm, 725 mm]]) }
+  bracket = extrude(bracket_side, 40 mm)
+  brackets = repeat(bracket, count: 3, by: [830 mm, 0, 0])
+  // 안쪽 벽 선반
+  sketch shelf_side on yz(-1700 mm) { shelves = rect(230 mm, 26 mm, center: [735 mm, 1330 mm]) + rect(230 mm, 26 mm, center: [735 mm, 1640 mm]) }
+  shelves = extrude(shelf_side, 1450 mm)
+
+  // 걸상 둘: 둥근 앉는 판과 벌어진 다리, 가로대
+  sketch seat_plan on xy(stool_h - 36 mm) { seats = circle(d: 310 mm, center: [-stool_x, y_stool]) + circle(d: 310 mm, center: [stool_x, y_stool]) }
+  seats = extrude(seat_plan, 36 mm)
+  seat_soft = chamfer(edges(seats.top, seats.sides), 7 mm)
+  let foot = formula(sx, sy, is: [[stool_x + sx * 85 mm, y_stool + sy * 85 mm, stool_h - 30 mm], [stool_x + sx * 135 mm, y_stool + sy * 135 mm, 3 mm]])
+  leg_a = tube(along: foot(1, 1), d: 30 mm)
+  leg_b = tube(along: foot(1, -1), d: 30 mm)
+  leg_c = tube(along: foot(-1, 1), d: 30 mm)
+  leg_d = tube(along: foot(-1, -1), d: 30 mm)
+  sketch rail_plan on xy(150 mm) { rails = rect(250 mm, 250 mm, center: [stool_x, y_stool]) - rect(206 mm, 206 mm, center: [stool_x, y_stool]) }
+  rails = extrude(rail_plan, 26 mm)
+  legs_left = mirror(leg_a + leg_b + leg_c + leg_d + rails, across: yz)
+  // 걸상 사이의 작은 둥근 탁자
+  sketch table_plan on xy(table_h - 32 mm) { top = circle(d: 460 mm, center: [0, y_stool]) }
+  table_top = extrude(table_plan, 32 mm)
+  table_soft = chamfer(edges(table_top.top, table_top.sides), 7 mm)
+  sketch post_half on xz(-y_stool) {
+    post = polygon([[0, 0], [150 mm, 0], [150 mm, 22 mm], [60 mm, 48 mm], [30 mm, 90 mm], [30 mm, 520 mm], [90 mm, table_h - 32 mm], [0, table_h - 32 mm]])
+  }
+  table_post = revolve(post_half, axis: y)
+  color brackets + bracket "#8a5a31"
+  color table_post "#6e4a2c"
+}

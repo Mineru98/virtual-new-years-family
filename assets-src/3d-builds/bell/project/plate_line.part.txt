@@ -1,0 +1,11 @@
+partdown 3
+part "평방 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#c48a35"
+  made by coat
+  sketch line_view on xz(2166 mm) { r = rect(5704 mm, 34 mm, center: [0, 3.60 m]) }
+  stripe = extrude(line_view, 0.368 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

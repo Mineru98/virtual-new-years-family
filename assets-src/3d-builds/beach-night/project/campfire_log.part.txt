@@ -1,0 +1,21 @@
+partdown 3
+part "쪼갠 장작" {
+  material "Oak" (density: 720 kg/m3)
+  color "#b98452"
+  made by saw then carve as "Split firewood"
+  or made by saw, material "Birch" (density: 640 kg/m3)
+
+  param length = 420 mm in 300..500 mm "길이"
+  // 둥근 나무를 네 쪽으로 쪼갠 단면. 바깥쪽 호가 껍질이다.
+  sketch low on xy(-length / 2) {
+    wedge = path([-46 mm, -34 mm], line([-4 mm, -44 mm]), line([44 mm, -30 mm]), line([52 mm, 4 mm]), arc([-50 mm, 6 mm], through: [2 mm, 50 mm]), line([-46 mm, -34 mm]))
+  }
+  sketch high on xy(length / 2) {
+    wedge = path([-40 mm, -36 mm], line([2 mm, -40 mm]), line([40 mm, -34 mm]), line([44 mm, 2 mm]), arc([-46 mm, 2 mm], through: [-4 mm, 42 mm]), line([-40 mm, -36 mm]))
+  }
+  split = loft([low, high])
+  color split.side(low.wedge.seg[3]) "#4b382b"
+  color split.start "#d2a56e"
+  color split.end "#d2a56e"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

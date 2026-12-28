@@ -1,0 +1,243 @@
+{
+  "parts": {
+    "foodtruck": {}
+  },
+  "bodies": [
+    {
+      "match": "glass",
+      "part": "foodtruck",
+      "material": "glass",
+      "rough": 0.05
+    },
+    {
+      "match": "lanterns_cream",
+      "part": "foodtruck",
+      "rough": 0.9,
+      "faces": {
+        "lantern_*": {
+          "emissive": 0.2
+        }
+      }
+    },
+    {
+      "match": "lower",
+      "part": "foodtruck",
+      "rough": 0.32,
+      "pattern": "paint",
+      "faces": {
+        "above": {
+          "rough": 0.7,
+          "pattern": "none",
+          "emissive": 0.05
+        },
+        "grille_mouth": {
+          "rough": 0.8,
+          "pattern": "none"
+        },
+        "arches*": {
+          "color": "#3a2622",
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "door_right": {
+          "color": "#3a1c15",
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "door_left": {
+          "color": "#3a1c15",
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "rear_doors": {
+          "color": "#3a1c15",
+          "rough": 0.9,
+          "pattern": "none"
+        }
+      }
+    },
+    {
+      "match": "upper",
+      "part": "foodtruck",
+      "rough": 0.34,
+      "pattern": "paint",
+      "faces": {
+        "kitchen": {
+          "rough": 0.7,
+          "pattern": "wood",
+          "emissive": 0.12
+        },
+        "cab_room": {
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "door_right": {
+          "color": "#5a4a3c",
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "door_left": {
+          "color": "#5a4a3c",
+          "rough": 0.9,
+          "pattern": "none"
+        },
+        "rear_doors": {
+          "color": "#5a4a3c",
+          "rough": 0.9,
+          "pattern": "none"
+        }
+      }
+    },
+    {
+      "match": "hatch",
+      "part": "foodtruck",
+      "rough": 0.36,
+      "pattern": "paint"
+    },
+    {
+      "match": "chrome",
+      "part": "foodtruck",
+      "rough": 0.16,
+      "metal": 1
+    },
+    {
+      "match": "wheels",
+      "part": "foodtruck",
+      "rough": 0.88,
+      "pattern": "rubber",
+      "faces": {
+        "rim*": {
+          "rough": 0.4,
+          "pattern": "paint"
+        },
+        "cap*": {
+          "rough": 0.15,
+          "metal": 1,
+          "pattern": "none"
+        }
+      }
+    },
+    {
+      "match": "under",
+      "part": "foodtruck",
+      "rough": 0.85
+    },
+    {
+      "match": "lights",
+      "part": "foodtruck",
+      "rough": 0.12,
+      "emissive": 0.22,
+      "faces": {
+        "tail": {
+          "emissive": 0.25
+        },
+        "amber": {
+          "emissive": 0.2
+        }
+      }
+    },
+    {
+      "match": "awning_*",
+      "part": "foodtruck",
+      "rough": 0.95,
+      "pattern": "fabric"
+    },
+    {
+      "match": "wood",
+      "part": "foodtruck",
+      "rough": 0.6,
+      "pattern": "wood",
+      "faces": {
+        "shelves": {
+          "emissive": 0.1
+        }
+      }
+    },
+    {
+      "match": "lamps",
+      "part": "foodtruck",
+      "rough": 0.35,
+      "faces": {
+        "bulb*": {
+          "emissive": 1
+        }
+      }
+    },
+    {
+      "match": "lanterns_red",
+      "part": "foodtruck",
+      "rough": 0.9,
+      "faces": {
+        "lantern_*": {
+          "emissive": 0.38
+        }
+      }
+    },
+    {
+      "match": "kitchen",
+      "part": "foodtruck",
+      "rough": 0.28,
+      "metal": 1,
+      "faces": {
+        "range": {
+          "rough": 0.6,
+          "metal": 0.5
+        }
+      },
+      "emissive": 0.03
+    },
+    {
+      "match": "food",
+      "part": "foodtruck",
+      "rough": 0.35,
+      "emissive": 0.05
+    },
+    {
+      "match": "bowls",
+      "part": "foodtruck",
+      "rough": 0.25,
+      "emissive": 0.04
+    },
+    {
+      "match": "menu",
+      "part": "foodtruck",
+      "rough": 0.85,
+      "faces": {
+        "frame_wood": {
+          "pattern": "wood",
+          "rough": 0.6
+        }
+      },
+      "emissive": 0.08
+    },
+    {
+      "match": "sign",
+      "part": "foodtruck",
+      "rough": 0.38,
+      "pattern": "paint"
+    },
+    {
+      "match": "letters",
+      "part": "foodtruck",
+      "rough": 0.4,
+      "emissive": 0.3
+    },
+    {
+      "match": "sign_frame",
+      "part": "foodtruck",
+      "rough": 0.6,
+      "metal": 0.3
+    },
+    {
+      "match": "cab",
+      "part": "foodtruck",
+      "rough": 0.6
+    }
+  ],
+  "ratio": 0.48,
+  "error": 0.004,
+  "ao": {
+    "distance": 0.9,
+    "samples": 96
+  }
+}

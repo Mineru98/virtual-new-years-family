@@ -1,0 +1,12 @@
+partdown 3
+part "들보 붉은 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#b0452e"
+  made by coat
+  sketch a on yz(0.665 m) { r = rect(0.346 m, 0.426 m, center: [0, 3.57 m], corner: 55 mm) }
+  a_band = extrude(a, 0.295 m)
+  others = mirror(a_band, across: yz)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

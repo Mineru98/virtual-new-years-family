@@ -1,0 +1,12 @@
+partdown 3
+part "머리초 꽃" {
+  material "Pine" (density: 500 kg/m3)
+  color "#33538a"
+  made by coat
+  // 누런 바탕의 마름모꼴 꽃
+  sketch flower_outline on xz(2253 mm) { p = repeat(polygon([[-0.10 m, 0], [0, -0.135 m], [0.10 m, 0], [0, 0.135 m]]), at: [[1.69 m, 3.30 m], [-1.69 m, 3.30 m]]) }
+  flower = extrude(flower_outline, 0.194 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

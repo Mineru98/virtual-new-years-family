@@ -1,0 +1,10 @@
+{"out": "letter-box.glb", "pick": "letterbox.*", "offset": [-700, 0, 0], "parts": {"letter-box": {}}, "ao": {"distance": 0.6, "samples": 128}, "tol": 0.001,
+  "bodies": [
+    {"match": "letterbox.body", "rough": 0.34, "metal": 0.1, "pattern": "paint", "maxEdge": 0.7, "tol": 0.0018},
+    {"match": "letterbox.roof", "rough": 0.45, "metal": 0.25, "pattern": "paint", "maxEdge": 0.7, "tol": 0.0024},
+    {"match": "letterbox.plinth", "rough": 0.85, "pattern": "stone", "tol": 0.002},
+    {"match": "letterbox.brass", "rough": 0.3, "metal": 0.85, "pattern": "metal", "tol": 0.0012},
+    {"match": "letterbox.letters", "tol": 0.0008, "rough": 0.45, "pattern": "paint"},
+    {"match": "letterbox.dark", "rough": 0.9}
+  ]
+}

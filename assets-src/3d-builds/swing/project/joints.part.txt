@@ -1,0 +1,33 @@
+partdown 3
+part "철제 이음쇠" {
+  material "1018 steel"
+  color "#3d3f42"
+  made by bend then weld then coat
+  use t = part("timber.part")
+  let zt = t.beam_z - 40 mm
+  // 다리 축 위의 점: s = 0은 발, 1은 꼭대기
+  let on_leg = formula(s, side, is: [t.foot_x + (t.top_x - t.foot_x) * s, side * (t.foot_y + (44 mm - t.foot_y) * s), 14 mm + (zt - 14 mm) * s])
+  // 보를 감싸는 띠와 다리를 품는 소매
+  collar = tube(along: [[t.top_x - 105 mm, 0, t.beam_z], [t.top_x + 105 mm, 0, t.beam_z]], d: t.beam_d + 18 mm)
+  sleeve_f = tube(along: [on_leg(0.86, -1), on_leg(1, -1)], d: t.leg_d + 26 mm)
+  sleeve_b = tube(along: [on_leg(0.86, 1), on_leg(1, 1)], d: t.leg_d + 26 mm)
+  // 소매 사이를 잇는 삼각 보강판
+  sketch gusset_plan on yz(t.top_x - 6 mm) { gusset = polygon([[-150 mm, 1745 mm], [150 mm, 1745 mm], [60 mm, 1990 mm], [-60 mm, 1990 mm]]) }
+  gusset = extrude(gusset_plan, 12 mm)
+  // 발 싸개와 바닥판
+  shoe_f = tube(along: [on_leg(0, -1), on_leg(0.085, -1)], d: t.leg_d + 26 mm)
+  shoe_b = tube(along: [on_leg(0, 1), on_leg(0.085, 1)], d: t.leg_d + 26 mm)
+  sketch plate_plan on xy { plates = rect(250 mm, 250 mm, center: [t.foot_x, -t.foot_y], corner: 26 mm) + rect(250 mm, 250 mm, center: [t.foot_x, t.foot_y], corner: 26 mm) }
+  plates = extrude(plate_plan, 14 mm)
+  // 가로대 띠쇠
+  strap_f = tube(along: [on_leg(0.236, -1), on_leg(0.281, -1)], d: t.leg_d + 22 mm)
+  strap_b = tube(along: [on_leg(0.236, 1), on_leg(0.281, 1)], d: t.leg_d + 22 mm)
+  // 볼트 머리
+  sketch plate_bolts on xy(14 mm) { heads = repeat(ngon(6, across: 26 mm), at: [[t.foot_x - 92 mm, -t.foot_y - 92 mm], [t.foot_x + 92 mm, -t.foot_y - 92 mm], [t.foot_x + 92 mm, -t.foot_y + 92 mm], [t.foot_x - 92 mm, -t.foot_y + 92 mm], [t.foot_x - 92 mm, t.foot_y - 92 mm], [t.foot_x + 92 mm, t.foot_y - 92 mm], [t.foot_x + 92 mm, t.foot_y + 92 mm], [t.foot_x - 92 mm, t.foot_y + 92 mm]]) }
+  plate_heads = extrude(plate_bolts, 13 mm)
+  sketch gusset_bolts on yz(t.top_x - 86 mm) { heads = repeat(ngon(6, across: 24 mm), at: [[-93 mm, 1880 mm], [93 mm, 1880 mm], [-119 mm, 1805 mm], [119 mm, 1805 mm]]) }
+  gusset_heads = extrude(gusset_bolts, 182 mm)
+  sketch collar_bolts on xz(83 mm) { heads = repeat(ngon(6, across: 24 mm), at: [[t.top_x - 70 mm, t.beam_z], [t.top_x + 70 mm, t.beam_z]]) }
+  collar_heads = extrude(collar_bolts, 166 mm, down: true)
+  left_side = mirror(collar + sleeve_f + sleeve_b + gusset + shoe_f + shoe_b + plates + strap_f + strap_b + plate_heads + gusset_heads + collar_heads, across: yz)
+}

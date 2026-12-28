@@ -1,0 +1,47 @@
+partdown 3
+part "계기 테두리" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame ring_0_seat = place(origin: [318 mm, -272 mm, 700 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_0_half on ring_0_seat { half = polygon([[50 mm, -2 mm], [53 mm, 10 mm], [58 mm, -2 mm]]) }
+  ring_0 = revolve(ring_0_half, axis: y)
+  frame ring_1_seat = place(origin: [482 mm, -272 mm, 700 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_1_half on ring_1_seat { half = polygon([[50 mm, -2 mm], [53 mm, 10 mm], [58 mm, -2 mm]]) }
+  ring_1 = revolve(ring_1_half, axis: y)
+  frame ring_2_seat = place(origin: [84 mm, -272 mm, 716 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_2_half on ring_2_seat { half = polygon([[29 mm, -2 mm], [32 mm, 10 mm], [37 mm, -2 mm]]) }
+  ring_2 = revolve(ring_2_half, axis: y)
+  frame ring_3_seat = place(origin: [0, -272 mm, 716 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_3_half on ring_3_seat { half = polygon([[29 mm, -2 mm], [32 mm, 10 mm], [37 mm, -2 mm]]) }
+  ring_3 = revolve(ring_3_half, axis: y)
+  frame ring_4_seat = place(origin: [-84 mm, -272 mm, 716 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_4_half on ring_4_seat { half = polygon([[29 mm, -2 mm], [32 mm, 10 mm], [37 mm, -2 mm]]) }
+  ring_4 = revolve(ring_4_half, axis: y)
+  frame radio_frame_seat = place(origin: [0, -274 mm, 662 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch radio_frame_plan on radio_frame_seat { area = rect(196 mm, 46 mm, corner: 9 mm) - rect(116 mm, 30 mm, corner: 5 mm) }
+  radio_frame = extrude(radio_frame_plan, 9 mm)
+  frame radio_knob_a_seat = place(origin: [-78 mm, -268 mm, 662 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch radio_knob_a_half on radio_knob_a_seat { half = polygon([[0, 0], [13 mm, 0], [11 mm, 20 mm], [0, 21 mm]]) }
+  radio_knob_a = revolve(radio_knob_a_half, axis: y)
+  frame radio_knob_b_seat = place(origin: [78 mm, -268 mm, 662 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch radio_knob_b_half on radio_knob_b_seat { half = polygon([[0, 0], [13 mm, 0], [11 mm, 20 mm], [0, 21 mm]]) }
+  radio_knob_b = revolve(radio_knob_b_half, axis: y)
+  frame glove_knob_seat = place(origin: [-400 mm, -274 mm, 722 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch glove_knob_half on glove_knob_seat { half = polygon([[0, 0], [7 mm, 0], [13 mm, 14 mm], [10 mm, 22 mm], [0, 23 mm]]) }
+  glove_knob = revolve(glove_knob_half, axis: y)
+  frame glove_line_seat = place(origin: [-400 mm, -274 mm, 696 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch glove_line_plan on glove_line_seat { area = rect(330 mm, 92 mm, corner: 16 mm) - rect(323 mm, 85 mm, corner: 13 mm) }
+  glove_line = extrude(glove_line_plan, 4 mm)
+  frame switch_0_seat = place(origin: [182 mm, -274 mm, 660 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch switch_0_half on switch_0_seat { half = polygon([[0, 0], [8 mm, 0], [5 mm, 6 mm], [4 mm, 18 mm], [0, 19 mm]]) }
+  switch_0 = revolve(switch_0_half, axis: y)
+  frame switch_1_seat = place(origin: [210 mm, -274 mm, 660 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch switch_1_half on switch_1_seat { half = polygon([[0, 0], [8 mm, 0], [5 mm, 6 mm], [4 mm, 18 mm], [0, 19 mm]]) }
+  switch_1 = revolve(switch_1_half, axis: y)
+  frame switch_2_seat = place(origin: [238 mm, -274 mm, 660 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch switch_2_half on switch_2_seat { half = polygon([[0, 0], [8 mm, 0], [5 mm, 6 mm], [4 mm, 18 mm], [0, 19 mm]]) }
+  switch_2 = revolve(switch_2_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

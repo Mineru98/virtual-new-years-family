@@ -1,0 +1,15 @@
+partdown 3
+part "당좌" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#94733f"
+  made by cast then "polishing"
+  // 당목이 닿는 둥근 연꽃 당좌
+  sketch lotus_outline on place(origin: [628.7 mm, 0, 1600 mm], z: [0.999062, 0, 0.043293], x: [0, 1, 0]) { ring = ngon(16, across: 0.33 m) - ngon(16, across: 0.292 m)
+    petals = spin(polygon([[0, 58 mm], [24 mm, 84 mm], [20 mm, 116 mm], [0, 130 mm], [-20 mm, 116 mm], [-24 mm, 84 mm]]), count: 8)
+    heart = ngon(12, across: 0.1 m) }
+  lotus = extrude(lotus_outline, 26 mm)
+  other = spin(lotus, count: 2, about: z)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

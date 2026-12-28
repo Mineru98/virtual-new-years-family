@@ -1,0 +1,18 @@
+partdown 3
+part "타이어 방현재" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#2b2d2f"
+  bought
+  // 헌 타이어를 뱃전에 줄로 매달았다
+  sketch tyre_0_half on xz(750 mm) { tread = polygon([[1069 mm, 420 mm], [1069 mm, 500 mm], [1091 mm, 532 mm], [1167 mm, 532 mm], [1189 mm, 500 mm], [1189 mm, 430 mm], [1169 mm, 418 mm]]) }
+  tyre_0 = revolve(tyre_0_half, axis: x, at: 300 mm)
+  lash_0 = tube(along: [[1129 mm, -750 mm, 525 mm], [1133 mm, -750 mm, 633 mm]], d: 22 mm)
+  sketch tyre_1_half on xz(-650 mm) { tread = polygon([[1131 mm, 420 mm], [1131 mm, 500 mm], [1153 mm, 532 mm], [1229 mm, 532 mm], [1251 mm, 500 mm], [1251 mm, 430 mm], [1231 mm, 418 mm]]) }
+  tyre_1 = revolve(tyre_1_half, axis: x, at: 300 mm)
+  lash_1 = tube(along: [[1191 mm, 650 mm, 525 mm], [1150 mm, 650 mm, 555 mm]], d: 22 mm)
+  sketch tyre_2_half on xz(-2050 mm) { tread = polygon([[1096 mm, 420 mm], [1096 mm, 500 mm], [1118 mm, 532 mm], [1194 mm, 532 mm], [1216 mm, 500 mm], [1216 mm, 430 mm], [1196 mm, 418 mm]]) }
+  tyre_2 = revolve(tyre_2_half, axis: x, at: 300 mm)
+  lash_2 = tube(along: [[1156 mm, 2050 mm, 525 mm], [1109 mm, 2050 mm, 544 mm]], d: 22 mm)
+  left_tyres = mirror(tyre_0 + lash_0 + tyre_1 + lash_1 + tyre_2 + lash_2, across: yz)
+  color lash_0 + lash_1 + lash_2 "#a08a55"
+}

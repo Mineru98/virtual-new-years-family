@@ -1,0 +1,19 @@
+partdown 3
+part "창틀" {
+  material "1018 steel"
+  color "#3e4a47"
+  made by weld then coat
+  // 가는 철제 창살
+  sketch sash_plan on xz(0) {
+    outer = polygon([[-0.325 m, 0.01 m], [0.325 m, 0.01 m], [0.325 m, 0.780 m], [0.281 m, 0.943 m], [0.163 m, 1.061 m], [0.000 m, 1.105 m], [-0.162 m, 1.061 m], [-0.281 m, 0.943 m], [-0.325 m, 0.780 m]])
+    light = polygon([[-0.275 m, 0.06 m], [0.275 m, 0.06 m], [0.275 m, 0.780 m], [0.238 m, 0.917 m], [0.138 m, 1.018 m], [0.000 m, 1.055 m], [-0.137 m, 1.018 m], [-0.238 m, 0.917 m], [-0.275 m, 0.780 m]])
+    upright = rect(0.03 m, 1.06 m, center: [0, 0.55 m])
+    low_bar = rect(0.62 m, 0.026 m, center: [0, 0.42 m])
+    high_bar = rect(0.62 m, 0.026 m, center: [0, 0.78 m])
+    all = outer - light + upright + low_bar + high_bar
+  }
+  sash = extrude(sash_plan, 45 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

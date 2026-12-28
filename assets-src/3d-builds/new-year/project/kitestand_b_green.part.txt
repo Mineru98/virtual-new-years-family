@@ -1,0 +1,17 @@
+partdown 3
+part "물결연 초록 색지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#2f7a68"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 초록 물결과 귀퉁이.
+  sketch plan on xz(1.0 mm) {
+    s0 = polygon([[-310.0 mm, -390.0 mm], [310.0 mm, -390.0 mm], [310.0 mm, -250.0 mm], [289.3 mm, -227.2 mm], [268.7 mm, -217.1 mm], [248.0 mm, -214.0 mm], [227.3 mm, -217.1 mm], [206.7 mm, -227.2 mm], [186.0 mm, -250.0 mm], [165.3 mm, -227.2 mm], [144.7 mm, -217.1 mm], [124.0 mm, -214.0 mm], [103.3 mm, -217.1 mm], [82.7 mm, -227.2 mm], [62.0 mm, -250.0 mm], [41.3 mm, -227.2 mm], [20.7 mm, -217.1 mm], [0.0 mm, -214.0 mm], [-20.7 mm, -217.1 mm], [-41.3 mm, -227.2 mm], [-62.0 mm, -250.0 mm], [-82.7 mm, -227.2 mm], [-103.3 mm, -217.1 mm], [-124.0 mm, -214.0 mm], [-144.7 mm, -217.1 mm], [-165.3 mm, -227.2 mm], [-186.0 mm, -250.0 mm], [-206.7 mm, -227.2 mm], [-227.3 mm, -217.1 mm], [-248.0 mm, -214.0 mm], [-268.7 mm, -217.1 mm], [-289.3 mm, -227.2 mm], [-310.0 mm, -250.0 mm]])
+    s1 = polygon([[-310.0 mm, 390.0 mm], [-128.0 mm, 390.0 mm], [-310.0 mm, 196.0 mm]])
+    s2 = polygon([[310.0 mm, 390.0 mm], [310.0 mm, 196.0 mm], [128.0 mm, 390.0 mm]])
+    all = s0 + s1 + s2
+  }
+  sheet = extrude(plan, 2.0 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

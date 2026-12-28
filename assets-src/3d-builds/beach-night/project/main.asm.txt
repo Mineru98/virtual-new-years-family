@@ -1,0 +1,15 @@
+partdown 3
+assembly "해변의 밤 소품" {
+  use campfire = assembly("campfire.asm")
+  use lantern = assembly("lantern.asm")
+  use sparkler = assembly("sparkler.asm")
+  use basket = assembly("basket.asm")
+  frame spot_campfire = place(origin: [0 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_campfire = fixed(spot_campfire, campfire.world, same_way: true)
+  frame spot_lantern = place(origin: [900 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_lantern = fixed(spot_lantern, lantern.world, same_way: true)
+  frame spot_sparkler = place(origin: [1400 mm, 0 mm, 45 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_sparkler = fixed(spot_sparkler, sparkler.world, same_way: true)
+  frame spot_basket = place(origin: [1950 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_basket = fixed(spot_basket, basket.world, same_way: true)
+}

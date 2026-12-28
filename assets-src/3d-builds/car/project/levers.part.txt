@@ -1,0 +1,28 @@
+partdown 3
+part "변속 레버와 손브레이크" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  column = tube(along: [[400 mm, -36.03 mm, 682.46 mm], [400 mm, -376.61 mm, 537.89 mm]], d: 42 mm, bend: 0)
+  stalk = tube(along: spline([[419.96 mm, -62.29 mm, 672.68 mm], [489.82 mm, -58.48 mm, 679.07 mm], [548.82 mm, -52.58 mm, 695.86 mm]]), d: 9 mm)
+  gear_rod = tube(along: spline([[0, -70 mm, 320 mm], [0, -62 mm, 420 mm], [0, -40 mm, 545 mm]]), d: 13 mm)
+  brake_rod = tube(along: spline([[52 mm, 330 mm, 330 mm], [52 mm, 250 mm, 372 mm], [52 mm, 150 mm, 432 mm]]), d: 16 mm)
+  frame winder_boss_left_seat = place(origin: [746 mm, -20 mm, 560 mm], z: [0, 0, -1], x: [0, -1, 0])
+  sketch winder_boss_left_half on winder_boss_left_seat { half = polygon([[0, 0], [21 mm, 0], [19 mm, 9 mm], [10 mm, 14 mm], [0, 14 mm]]) }
+  winder_boss_left = revolve(winder_boss_left_half, axis: y)
+  winder_left = tube(along: [[732 mm, -20 mm, 560 mm], [729 mm, 46 mm, 520 mm]], d: 10 mm, bend: 0)
+  frame winder_knob_left_seat = place(origin: [734 mm, 46 mm, 520 mm], z: [0, 0, -1], x: [0, -1, 0])
+  sketch winder_knob_left_half on winder_knob_left_seat { half = polygon([[0, 0], [9 mm, 0], [11 mm, 22 mm], [0, 24 mm]]) }
+  winder_knob_left = revolve(winder_knob_left_half, axis: y)
+  latch_left = tube(along: [[750 mm, 118 mm, 632 mm], [731 mm, 118 mm, 632 mm], [731 mm, 196 mm, 632 mm]], d: 11 mm, bend: 9 mm)
+  frame winder_boss_right_seat = place(origin: [-746 mm, -20 mm, 560 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch winder_boss_right_half on winder_boss_right_seat { half = polygon([[0, 0], [21 mm, 0], [19 mm, 9 mm], [10 mm, 14 mm], [0, 14 mm]]) }
+  winder_boss_right = revolve(winder_boss_right_half, axis: y)
+  winder_right = tube(along: [[-732 mm, -20 mm, 560 mm], [-729 mm, 46 mm, 520 mm]], d: 10 mm, bend: 0)
+  frame winder_knob_right_seat = place(origin: [-734 mm, 46 mm, 520 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch winder_knob_right_half on winder_knob_right_seat { half = polygon([[0, 0], [9 mm, 0], [11 mm, 22 mm], [0, 24 mm]]) }
+  winder_knob_right = revolve(winder_knob_right_half, axis: y)
+  latch_right = tube(along: [[-750 mm, 118 mm, 632 mm], [-731 mm, 118 mm, 632 mm], [-731 mm, 196 mm, 632 mm]], d: 11 mm, bend: 9 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

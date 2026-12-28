@@ -1,0 +1,61 @@
+partdown 3
+part "벤치 볼트" {
+  material "360 brass"
+  color "#b48a4c"
+  bought
+  or made by turn, material "304 stainless"
+
+  param side = 752 mm in 560..770 mm "가운데에서 다리까지"
+  let heads = formula(is: ngon(8, across: 19 mm, center: [side, 0]) + ngon(8, across: 19 mm, center: [-side, 0]))
+
+  // 앉는 살을 다리에 조이는 볼트 머리.
+  frame at_1 = place(origin: [0, -203 mm, 415 mm], z: [0, -sin(9 deg), cos(9 deg)], x: [1, 0, 0])
+  frame at_2 = place(origin: [0, -117 mm, 421 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame at_3 = place(origin: [0, -31 mm, 419 mm], z: [0, sin(2.5 deg), cos(2.5 deg)], x: [1, 0, 0])
+  frame at_4 = place(origin: [0, 55 mm, 415 mm], z: [0, sin(3 deg), cos(3 deg)], x: [1, 0, 0])
+  frame at_5 = place(origin: [0, 141 mm, 412 mm], z: [0, sin(1 deg), cos(1 deg)], x: [1, 0, 0])
+  sketch s1 on at_1 { a = heads() }
+  b1 = extrude(s1, 4 mm, draft: 40 deg)
+  sketch s2 on at_2 { a = heads() }
+  b2 = extrude(s2, 4 mm, draft: 40 deg)
+  sketch s3 on at_3 { a = heads() }
+  b3 = extrude(s3, 4 mm, draft: 40 deg)
+  sketch s4 on at_4 { a = heads() }
+  b4 = extrude(s4, 4 mm, draft: 40 deg)
+  sketch s5 on at_5 { a = heads() }
+  b5 = extrude(s5, 4 mm, draft: 40 deg)
+
+  // 등받이 살의 볼트 머리.
+  frame at_6 = place(origin: [0, 208 mm - 24 mm * cos(11 deg), 498 mm + 24 mm * sin(11 deg)], z: [0, -cos(11 deg), sin(11 deg)], x: [1, 0, 0])
+  frame at_7 = place(origin: [0, 226 mm - 24 mm * cos(12 deg), 588 mm + 24 mm * sin(12 deg)], z: [0, -cos(12 deg), sin(12 deg)], x: [1, 0, 0])
+  frame at_8 = place(origin: [0, 248 mm - 24 mm * cos(15 deg), 677 mm + 24 mm * sin(15 deg)], z: [0, -cos(15 deg), sin(15 deg)], x: [1, 0, 0])
+  frame at_9 = place(origin: [0, 277 mm - 24 mm * cos(18 deg), 768 mm + 24 mm * sin(18 deg)], z: [0, -cos(18 deg), sin(18 deg)], x: [1, 0, 0])
+  sketch s6 on at_6 { a = heads() }
+  b6 = extrude(s6, 4 mm, draft: 40 deg)
+  sketch s7 on at_7 { a = heads() }
+  b7 = extrude(s7, 4 mm, draft: 40 deg)
+  sketch s8 on at_8 { a = heads() }
+  b8 = extrude(s8, 4 mm, draft: 40 deg)
+  sketch s9 on at_9 { a = heads() }
+  b9 = extrude(s9, 4 mm, draft: 40 deg)
+
+  // 발판을 바닥에 고정하는 앵커 볼트.
+  sketch s10 on xy(12 mm) {
+    a = repeat(ngon(6, across: 18 mm), at: grid(center: [0, 25 mm], count: [2, 2], step: [2 * side, 612 mm]))
+  }
+  b10 = extrude(s10, 9 mm)
+
+  // 등받이 가운데의 작은 놋쇠 명판: 수평선 위로 떠오르는 해.
+  sketch plate_plan on at_9 { plate = rect(170 mm, 44 mm, corner: 7 mm) }
+  plate = extrude(plate_plan, 2.5 mm)
+  sketch sun_plan on at_9 {
+    sun = circle(d: 26 mm, center: [0, -7 mm]) - rect(60 mm, 20 mm, center: [0, -17 mm])
+    ray = polygon([[-1.2 mm, 16 mm], [1.2 mm, 16 mm], [0.6 mm, 23 mm], [-0.6 mm, 23 mm]])
+    rays = move(turn(ray, 70 deg) + turn(ray, 35 deg) + ray + turn(ray, -35 deg) + turn(ray, -70 deg), by: [0, -7 mm])
+    sea = rect(120 mm, 2.4 mm, center: [0, -9 mm]) + rect(74 mm, 2.2 mm, center: [0, -14 mm])
+    all = sun + rays + sea
+  }
+  sun = extrude(sun_plan, 4 mm)
+  color sun "#e9c27a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

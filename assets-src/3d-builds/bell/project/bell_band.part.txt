@@ -1,0 +1,15 @@
+partdown 3
+part "종 띠" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#86673a"
+  made by cast then "polishing"
+  // 하대와 상대의 도드라진 테두리
+  sketch lines_outline on xz { a = polygon([[594 mm, 1062 mm], [614 mm, 1062 mm], [629.8 mm, 1073 mm], [631.8 mm, 1085 mm], [619.7 mm, 1096 mm], [599.7 mm, 1096 mm]])
+    b = polygon([[613.6 mm, 1226 mm], [633.6 mm, 1226 mm], [646.7 mm, 1237 mm], [647.5 mm, 1245 mm], [636.2 mm, 1256 mm], [616.2 mm, 1256 mm]])
+    c = polygon([[530 mm, 2362 mm], [550 mm, 2362 mm], [559.3 mm, 2373 mm], [557.3 mm, 2381 mm], [542.5 mm, 2392 mm], [522.5 mm, 2392 mm]])
+    d = polygon([[492.5 mm, 2512 mm], [512.5 mm, 2512 mm], [521.8 mm, 2523 mm], [519.6 mm, 2531 mm], [503.4 mm, 2542 mm], [483.4 mm, 2542 mm]]) }
+  lines = revolve(lines_outline, axis: y)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

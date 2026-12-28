@@ -1,0 +1,13 @@
+partdown 3
+part "전망대 까치발" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#ece8de"
+  made by cast
+  // 바닥판을 받치는 곡선 까치발 열여섯 개
+  sketch corbel_side on xz(80 mm) { p = polygon([[1.55 m, 13.20 m], [1.71 m, 13.20 m], [1.80 m, 13.24 m], [1.855 m, 13.34 m], [1.90 m, 13.53 m], [2.02 m, 13.69 m], [2.20 m, 13.775 m], [2.40 m, 13.81 m], [2.40 m, 14.05 m], [1.55 m, 14.05 m]]) }
+  corbel = extrude(corbel_side, 160 mm, down: true)
+  corbels = spin(corbel, count: 16, about: z)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

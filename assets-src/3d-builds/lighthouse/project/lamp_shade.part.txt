@@ -1,0 +1,13 @@
+partdown 3
+part "문등 갓" {
+  material "360 brass"
+  color "#6b5a3a"
+  made by spin
+  // 차양 아래 뱃전 등
+  sketch s on xz { p = polygon([[0, 2.72 m], [30 mm, 2.72 m], [34 mm, 2.66 m], [110 mm, 2.62 m], [110 mm, 2.60 m], [0, 2.605 m]]) }
+  shade = revolve(s, axis: y)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

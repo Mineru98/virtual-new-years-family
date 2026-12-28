@@ -1,0 +1,16 @@
+partdown 3
+part "금색 매듭 끈과 술" {
+  material "Silk cord" (density: 1300 kg/m3)
+  color "#d9a441"
+  made by "braiding"
+  or made by print(process: "SLS"), material "PA12"
+
+  // 목을 두 번 감은 끈.
+  wrap_a = tube(along: spline([[54 mm, 0, 180 mm], [40 mm, 24 mm, 180 mm], [0, 33 mm, 180 mm], [-40 mm, 24 mm, 180 mm], [-54 mm, 0, 180 mm], [-40 mm, -24 mm, 180 mm], [0, -33 mm, 180 mm], [40 mm, -24 mm, 180 mm], [54 mm, 0, 180 mm]]), d: 9 mm)
+  // 앞에서 맨 나비 매듭.
+  sketch knot_half on yz { knot = path([-34 mm, 174 mm], line([-44 mm, 176 mm]), line([-49 mm, 184 mm]), line([-44 mm, 192 mm]), line([-34 mm, 194 mm])) }
+  knot = extrude(knot_half, 20 mm, both: true)
+  tail_a = tube(along: spline([[4 mm, -44 mm, 180 mm], [20 mm, -56 mm, 158 mm], [46 mm, -64 mm, 128 mm], [76 mm, -62 mm, 98 mm], [84 mm, -59 mm, 74 mm]]), d: 6 mm)
+  tail_b = tube(along: spline([[-4 mm, -44 mm, 180 mm], [-20 mm, -56 mm, 158 mm], [-46 mm, -64 mm, 128 mm], [-76 mm, -62 mm, 98 mm], [-84 mm, -59 mm, 74 mm]]), d: 6 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

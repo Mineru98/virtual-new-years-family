@@ -1,0 +1,12 @@
+partdown 3
+part "등 푸른 천" {
+  material "Silk" (density: 1300 kg/m3)
+  color "#2f5f8f"
+  made by "papering"
+  // 아래쪽에 두른 푸른 천
+  sketch half on xz { p = path([0, -190 mm], line([112 mm, -190 mm]), spline([[121.6 mm, -171.7 mm], [130.1 mm, -153.3 mm], [137.7 mm, -135 mm]]), line([0, -135 mm])) }
+  body = revolve(half, axis: y)
+
+  // 매다는 자리. 원점은 등 한가운데
+  frame hang = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,33 @@
+partdown 3
+part "전구 소켓" {
+  material "360 brass"
+  color "#d8b26a"
+  made by turn then coat
+  use digits = part("digits.part")
+  param d = 66 mm in 60..76 mm "소켓 지름"
+  // 숫자 획의 중심선 (digits.part와 같은 치수)
+  let r = 360 mm
+  let low = digits.deck_top + digits.stroke_w / 2
+  let high = digits.deck_top + digits.tall - digits.stroke_w / 2
+  let cz = high - r
+  let gap = sqrt(r * r + (cz - low) * (cz - low))
+  let a_end = acos(r / gap) + atan2(low - cz, -r)
+  let ring_z = digits.deck_top + digits.tall / 2
+  let ring_r = digits.tall / 2 - digits.ring_w / 2
+  let ex = r * cos(a_end)
+  let ez = cz + r * sin(a_end)
+  let l_arc = plot(t, from: 0, to: 1, count: 7, at: [-2145 mm + r * cos(188 deg + t * (a_end - 188 deg)), cz + r * sin(188 deg + t * (a_end - 188 deg))])
+  let l_slope = plot(t, from: 0.19, to: 0.985, count: 5, at: [-2145 mm + ex + t * (10 mm - r - ex), ez + t * (low - ez)])
+  let l_foot = plot(t, from: 0.33, to: 1, count: 3, at: [-2145 mm + 10 mm - r + t * (2 * r - 10 mm), low])
+  let r_arc = plot(t, from: 0, to: 1, count: 7, at: [1050 mm + r * cos(188 deg + t * (a_end - 188 deg)), cz + r * sin(188 deg + t * (a_end - 188 deg))])
+  let r_slope = plot(t, from: 0.19, to: 0.985, count: 5, at: [1050 mm + ex + t * (10 mm - r - ex), ez + t * (low - ez)])
+  let r_foot = plot(t, from: 0.33, to: 1, count: 3, at: [1050 mm + 10 mm - r + t * (2 * r - 10 mm), low])
+  let zero = plot(t, from: 0, to: 21, count: 22, at: [-560 mm + ring_r * cos(90 deg + t * 360 deg / 22), ring_z + ring_r * sin(90 deg + t * 360 deg / 22)])
+  let s_top = plot(t, from: 0, to: 0.985, count: 4, at: [2180 mm - r + t * 2 * r, high])
+  let s_stem = plot(t, from: 0.145, to: 1, count: 7, at: [2180 mm + r + t * (-110 mm - r), high + t * (low - high)])
+  // 홈 바닥에 붙는 황동 고리
+  sketch plan on xz(-(digits.back - digits.depth + digits.groove_d)) {
+    cups = repeat(circle(d: d) - circle(d: 55 mm), at: l_arc) + repeat(circle(d: d) - circle(d: 55 mm), at: l_slope) + repeat(circle(d: d) - circle(d: 55 mm), at: l_foot) + repeat(circle(d: d) - circle(d: 55 mm), at: r_arc) + repeat(circle(d: d) - circle(d: 55 mm), at: r_slope) + repeat(circle(d: d) - circle(d: 55 mm), at: r_foot) + repeat(circle(d: d) - circle(d: 55 mm), at: zero) + repeat(circle(d: d) - circle(d: 55 mm), at: s_top) + repeat(circle(d: d) - circle(d: 55 mm), at: s_stem)
+  }
+  cups = extrude(plan, 12 mm)
+}

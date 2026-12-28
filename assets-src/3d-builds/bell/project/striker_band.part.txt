@@ -1,0 +1,17 @@
+partdown 3
+part "당목 쇠띠" {
+  material "Wrought iron" (density: 7700 kg/m3)
+  color "#3a3632"
+  made by forge
+  // 밧줄을 거는 쇠띠와 고리
+  sketch bands on yz(1365 mm) { c = circle(d: 0.236 m, center: [0, 1600 mm]) }
+  band = extrude(bands, 70 mm)
+  sketch lug_outline on xz(-12 mm) { r = rect(50 mm, 70 mm, center: [1400 mm, 1740 mm]) }
+  lug = extrude(lug_outline, 24 mm)
+  others = repeat(band + lug, count: 2, by: [1.10 m, 0, 0])
+  sketch tail_outline on yz(2880 mm) { c = circle(d: 0.232 m, center: [0, 1600 mm]) }
+  tail = extrude(tail_outline, 45 mm)
+
+  // 밧줄 위 끝의 한가운데. 여기를 축으로 흔들린다
+  frame swing = place(origin: [1950 mm, 0, 3360 mm], z: [0, 1, 0], x: [1, 0, 0])
+}

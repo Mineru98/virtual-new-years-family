@@ -1,0 +1,16 @@
+partdown 3
+part "붉은 돔 지붕" {
+  material "5052 aluminum" (density: 2680 kg/m3)
+  color "#ab2e20"
+  made by spin then coat
+  // 빗물받이 턱에서 환기통까지 이어지는 돔
+  sketch dome_side on xz { p = path([0, 17.02 m], line([1.40 m, 17.02 m]), line([1.50 m, 17.06 m]), arc([1.56 m, 17.14 m], through: [1.55 m, 17.085 m]), arc([1.49 m, 17.20 m], through: [1.545 m, 17.18 m]), line([1.42 m, 17.20 m]), spline([[1.36 m, 17.33 m], [1.13 m, 17.60 m], [0.74 m, 17.83 m], [0.36 m, 17.95 m], [0.25 m, 18.02 m]]), line([0.22 m, 18.12 m]), line([0.30 m, 18.14 m]), line([0.30 m, 18.18 m]), line([0.17 m, 18.21 m]), line([0, 18.21 m])) }
+  dome = revolve(dome_side, axis: y)
+  // 판을 이은 열두 줄의 돌출 이음
+  sketch seam_side on xz(16 mm) { p = path([1.30 m, 17.20 m], line([1.45 m, 17.20 m]), spline([[1.392 m, 17.345 m], [1.155 m, 17.626 m], [0.752 m, 17.862 m], [0.36 m, 17.985 m], [0.22 m, 18.04 m]]), line([0.2 m, 17.9 m])) }
+  seam = extrude(seam_side, 32 mm, down: true)
+  seams = spin(seam, count: 12, about: z)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

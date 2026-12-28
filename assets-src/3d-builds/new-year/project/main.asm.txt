@@ -1,0 +1,15 @@
+partdown 3
+assembly "새해 놀이 소품" {
+  use kite = assembly("kite.asm")
+  use tteokguk = assembly("tteokguk.asm")
+  use pouch = assembly("pouch.asm")
+  use kitestand = assembly("kitestand.asm")
+  frame spot_kite = place(origin: [0 mm, 0 mm, 400 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_kite = fixed(spot_kite, kite.world, same_way: true)
+  frame spot_tteokguk = place(origin: [800 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_tteokguk = fixed(spot_tteokguk, tteokguk.world, same_way: true)
+  frame spot_pouch = place(origin: [1200 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_pouch = fixed(spot_pouch, pouch.world, same_way: true)
+  frame spot_kitestand = place(origin: [2200 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_kitestand = fixed(spot_kitestand, kitestand.world, same_way: true)
+}

@@ -1,0 +1,23 @@
+partdown 3
+part "방패연 한지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#f4ecd8"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  param hole_d = 190 mm in 150..220 mm "방구멍 지름"
+
+  // 네모난 한지 한 장.
+  sketch sheet_plan on xz(30 mm) { sheet = rect(620 mm, 780 mm) - ngon(28, across: hole_d) }
+  sheet = extrude(sheet_plan, 120 mm, down: true)
+  // 색지를 붙일 자리는 비워 둔다.
+  sketch room_plan on xz { room = polygon([[-302.5 mm, 382.0 mm], [-143.1 mm, 382.0 mm], [-302.5 mm, 212.0 mm]]) + polygon([[302.5 mm, 382.0 mm], [302.5 mm, 212.0 mm], [143.1 mm, 382.0 mm]]) + (ngon(28, across: 228 mm) - ngon(28, across: 204 mm))
+  }
+  room = cut(room_plan)
+  sketch sea_plan on xz { sea = rect(604 mm, 56 mm, center: [0, -354 mm]) }
+  sea_room = cut(sea_plan)
+  // 바람을 받게 좌우로 휜 면에 맞춘다.
+  sketch bow on xy { arc = polygon([[-313.9 mm, 55.9 mm], [-253.1 mm, 35.7 mm], [-190.9 mm, 19.9 mm], [-127.8 mm, 8.5 mm], [-64.1 mm, 1.7 mm], [0.0 mm, -0.6 mm], [64.1 mm, 1.7 mm], [127.8 mm, 8.5 mm], [190.9 mm, 19.9 mm], [253.1 mm, 35.7 mm], [313.9 mm, 55.9 mm], [313.5 mm, 57.0 mm], [252.7 mm, 36.8 mm], [190.7 mm, 21.0 mm], [127.7 mm, 9.7 mm], [64.0 mm, 2.9 mm], [0.0 mm, 0.6 mm], [-64.0 mm, 2.9 mm], [-127.7 mm, 9.7 mm], [-190.7 mm, 21.0 mm], [-252.7 mm, 36.8 mm], [-313.5 mm, 57.0 mm]]) }
+  bend = cut(bow, outside: true)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

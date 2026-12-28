@@ -1,0 +1,31 @@
+partdown 3
+part "조타실" {
+  material "FRP" (density: 1800 kg/m3)
+  color "#f3f1ea"
+  made by layup then "sanding" then coat
+  param half = 580 mm in 500..640 mm "조타실 너비 (반)"
+  param foot = 206 mm "푸른 굽 위 벽이 시작하는 높이"
+  param top = 1950 mm in 1850..2100 mm "처마 높이"
+  // 앞창이 살짝 누운 옆모습
+  sketch side_view on yz(-half) { side = polygon([[60 mm, foot], [60 mm, 1130 mm], [201 mm, top - 20 mm], [1650 mm, top - 20 mm], [1650 mm, foot]], corner: [0, 60 mm, 0, 0, 0]) }
+  house = extrude(side_view, 2 * half)
+  soft = fillet(edges(house.start, house.sides) + edges(house.end, house.sides), 58 mm)
+  sketch room_plan on yz(half - 42 mm) { room = polygon([[104 mm, 900 mm], [104 mm, 1130 mm], [240 mm, 1905 mm], [1606 mm, 1905 mm], [1606 mm, 900 mm]]) }
+  room = cut(room_plan, depth: 2 * half - 84 mm)
+  // 앞창 셋, 옆창 넷, 뒷문 창
+  sketch front_plan on xz(100 mm) { panes = repeat(rect(306 mm, 480 mm, center: [0, 1490 mm], corner: 42 mm), at: row(from: [-338 mm, 0], to: [338 mm, 0], count: 3)) }
+  front_windows = cut(front_plan, depth: 480 mm)
+  sketch flank_plan on yz { panes = polygon([[240 mm, 1250 mm], [790 mm, 1250 mm], [790 mm, 1730 mm], [322 mm, 1730 mm]], corner: 42 mm) + rect(600 mm, 480 mm, center: [1190 mm, 1490 mm], corner: 42 mm) }
+  side_windows = cut(flank_plan)
+  sketch back_plan on xz(-1500 mm) { pane = rect(380 mm, 480 mm, center: [-120 mm, 1490 mm], corner: 42 mm) }
+  back_window = cut(back_plan, depth: 300 mm)
+  // 뒷문 틈
+  sketch door_plan on xz(-1640 mm) { leaf = rect(620 mm, 1560 mm, center: [-120 mm, 1070 mm], corner: 50 mm)
+    seam = offset(leaf, 5 mm) - offset(leaf, -5 mm) }
+  door_gap = cut(door_plan, depth: 40 mm)
+  // 지붕: 앞으로 내민 차양
+  sketch roof_plan on xy(top - 4 mm) { roof = rect(2 * half + 170 mm, 1850 mm, center: [0, 835 mm], corner: 110 mm) }
+  roof = extrude(roof_plan, 62 mm)
+  roof_soft = chamfer(edges(roof.top, roof.sides), 22 mm)
+  color room "#c9b592"
+}

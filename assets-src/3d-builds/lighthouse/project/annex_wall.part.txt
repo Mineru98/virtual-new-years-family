@@ -1,0 +1,19 @@
+partdown 3
+part "별채 벽" {
+  material "Plaster" (density: 1800 kg/m3)
+  color "#ece6d8"
+  made by "masonry" then coat
+  // 박공벽이 있는 작은 관리실
+  sketch gable on yz(2.6 m) { p = polygon([[-1.5 m, 0.45 m], [1.5 m, 0.45 m], [1.5 m, 2.322 m], [0, 3.120 m], [-1.5 m, 2.322 m]]) }
+  house = extrude(gable, 4.36 m)
+  // 앞 창과 옆 창 자리
+  sketch front_window_outline on xz(1.5 m) { r = rect(0.92 m, 0.92 m, center: [5.05 m, 1.52 m]) }
+  front_window = cut(front_window_outline, depth: 0.2 m)
+  sketch side_window_outline on yz(6.96 m) { r = rect(0.72 m, 0.92 m, center: [0, 1.52 m]) }
+  side_window = cut(side_window_outline, depth: 0.2 m)
+  sketch vent_outline on yz(6.96 m) { c = circle(d: 0.26 m, center: [0, 2.56 m]) }
+  vent = cut(vent_outline, depth: 0.1 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,22 @@
+partdown 3
+part "한지 등 (미색)" {
+  material "Paper" (density: 700 kg/m3)
+  color "#ffe3ae"
+  made by glue then sew
+  param y = -1960 mm "줄 위치"
+  param d = 160 mm in 140..200 mm "등 지름"
+  // 등 2
+  sketch half_1 on xz(-y) { lobe = polygon([[-966 mm, 1795.3 mm], [-928 mm, 1795.3 mm], [-966 mm + 0.42 * d, 1765.3 mm], [-966 mm + d / 2, 1715.3 mm], [-966 mm + 0.42 * d, 1665.3 mm], [-928 mm, 1635.3 mm], [-966 mm, 1635.3 mm]]) }
+  lantern_1 = revolve(half_1, axis: y, at: -966 mm)
+  // 등 4
+  sketch half_3 on xz(-y) { lobe = polygon([[-320 mm, 1772.0 mm], [-282 mm, 1772.0 mm], [-320 mm + 0.42 * d, 1742.0 mm], [-320 mm + d / 2, 1692.0 mm], [-320 mm + 0.42 * d, 1642.0 mm], [-282 mm, 1612.0 mm], [-320 mm, 1612.0 mm]]) }
+  lantern_3 = revolve(half_3, axis: y, at: -320 mm)
+  // 등 6
+  sketch half_5 on xz(-y) { lobe = polygon([[326 mm, 1795.3 mm], [364 mm, 1795.3 mm], [326 mm + 0.42 * d, 1765.3 mm], [326 mm + d / 2, 1715.3 mm], [326 mm + 0.42 * d, 1665.3 mm], [364 mm, 1635.3 mm], [326 mm, 1635.3 mm]]) }
+  lantern_5 = revolve(half_5, axis: y, at: 326 mm)
+  sketch cap_plan on xz(-y - 40 mm) { caps = rect(80 mm, 14 mm, center: [-966 mm, 1803.3 mm]) + rect(80 mm, 14 mm, center: [-966 mm, 1627.3 mm]) + rect(80 mm, 14 mm, center: [-320 mm, 1780.0 mm]) + rect(80 mm, 14 mm, center: [-320 mm, 1604.0 mm]) + rect(80 mm, 14 mm, center: [326 mm, 1803.3 mm]) + rect(80 mm, 14 mm, center: [326 mm, 1627.3 mm]) }
+  caps = extrude(cap_plan, 80 mm)
+  sketch tie_plan on xz(-y - 2.5 mm) { ties = rect(5 mm, 40 mm, center: [-966 mm, 1817.3 mm]) + rect(5 mm, 40 mm, center: [-320 mm, 1794.0 mm]) + rect(5 mm, 40 mm, center: [326 mm, 1817.3 mm]) }
+  ties = extrude(tie_plan, 5 mm)
+  color caps + ties "#3a2a22"
+}

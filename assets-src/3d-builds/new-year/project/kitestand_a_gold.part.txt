@@ -1,0 +1,16 @@
+partdown 3
+part "홍꼭지연 노란 색지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#eeb33c"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 노란 치마 한 폭과 방구멍 둘레.
+  sketch plan on xz(1.0 mm) {
+    s0 = rect(208 mm, 170 mm, center: [0, -305 mm])
+    s1 = ngon(24, across: 226 mm) - ngon(24, across: 190 mm)
+    all = s0 + s1
+  }
+  sheet = extrude(plan, 2.0 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

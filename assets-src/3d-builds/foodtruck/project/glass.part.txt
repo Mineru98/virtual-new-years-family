@@ -1,0 +1,25 @@
+partdown 3
+part "유리창" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#b9d3d8"
+  bought
+  use low = part("lower.part")
+  let e = low.long / 2
+  let w = low.wide / 2
+  // 앞유리: 앞면 기울기를 따라 25 mm 안쪽
+  let slope = (1700 mm - 1380 mm) / (low.high - 1130 mm)
+  let front_at = formula(z, back, is: 1700 mm - (z - 1130 mm) * slope - back)
+  sketch shield_strip on xz(655 mm) {
+    strip = polygon([[front_at(1200 mm, 30 mm), 1200 mm], [front_at(1200 mm, 24 mm), 1200 mm], [front_at(1980 mm, 24 mm), 1980 mm], [front_at(1980 mm, 30 mm), 1980 mm]])
+  }
+  shield = extrude(shield_strip, 1310 mm, down: true)
+  sketch door_strip on xz {
+    light = polygon([[925 mm, 1180 mm], [1417 mm, 1180 mm], [1230 mm, 1910 mm], [925 mm, 1910 mm]], corner: 60 mm)
+  }
+  door_glass_r = extrude(door_strip, 6 mm, from: w - 26 mm)
+  door_glass_l = extrude(door_strip, 6 mm, from: -w + 20 mm)
+  sketch rear_strip on yz(-e + 26 mm) {
+    lights = rect(420 mm, 450 mm, center: [-280 mm, 1640 mm], corner: 60 mm) + rect(420 mm, 450 mm, center: [280 mm, 1640 mm], corner: 60 mm)
+  }
+  rear_glass = extrude(rear_strip, 6 mm)
+}

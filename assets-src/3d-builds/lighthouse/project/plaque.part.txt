@@ -1,0 +1,28 @@
+partdown 3
+part "황동 명판" {
+  material "360 brass"
+  color "#c39a4a"
+  made by cast then "polishing"
+  // rough: 한글 글꼴이 없어 글 대신 해돋이 돋을새김을 넣었다
+  sketch plate_plan on xz(3.075 m) { r = rect(0.46 m, 0.32 m, center: [0.98 m, 1.60 m], corner: 24 mm) }
+  plate = extrude(plate_plan, 45 mm)
+  plate_edge = chamfer(edges(plate.end), 8 mm)
+  sketch field_plan on plate.end { r = rect(0.40 m, 0.26 m, center: [0.98 m, 1.60 m], corner: 14 mm) }
+  field = cut(field_plan, depth: 8 mm)
+  sketch sun_plan on xz(3.10 m) {
+    sun = path([0.92 m, 1.575 m], line([1.04 m, 1.575 m]), arc([0.92 m, 1.575 m], through: [0.98 m, 1.635 m]))
+    rays = polygon([[0.972 m, 1.648 m], [0.988 m, 1.648 m], [0.984 m, 1.70 m], [0.976 m, 1.70 m]])
+    ray_l = move(turn(polygon([[-8 mm, 73 mm], [8 mm, 73 mm], [4 mm, 122 mm], [-4 mm, 122 mm]]), 38 deg), by: [0.98 m, 1.575 m])
+    ray_r = move(turn(polygon([[-8 mm, 73 mm], [8 mm, 73 mm], [4 mm, 122 mm], [-4 mm, 122 mm]]), -38 deg), by: [0.98 m, 1.575 m])
+    ray_ll = move(turn(polygon([[-8 mm, 73 mm], [8 mm, 73 mm], [4 mm, 122 mm], [-4 mm, 122 mm]]), 74 deg), by: [0.98 m, 1.575 m])
+    ray_rr = move(turn(polygon([[-8 mm, 73 mm], [8 mm, 73 mm], [4 mm, 122 mm], [-4 mm, 122 mm]]), -74 deg), by: [0.98 m, 1.575 m])
+    sea = rect(0.34 m, 14 mm, center: [0.98 m, 1.55 m])
+    wave = rect(0.24 m, 10 mm, center: [0.98 m, 1.522 m])
+  }
+  sunrise = extrude(sun_plan, 20 mm)
+  // 오래되어 어두워진 바탕
+  color field.floor "#5e4a25"
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

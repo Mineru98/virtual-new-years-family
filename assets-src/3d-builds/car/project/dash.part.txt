@@ -1,0 +1,11 @@
+partdown 3
+part "나무 계기판" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#8a4f2a"
+  made by form
+  sketch plank_plan on xz(318 mm) { board = rect(1290 mm, 132 mm, center: [0, 696 mm], corner: 40 mm) }
+  plank = extrude(plank_plan, 46 mm, down: true)
+  plank_edge = fillet(edges(plank.start), 7 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

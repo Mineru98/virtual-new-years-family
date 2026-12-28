@@ -1,0 +1,9 @@
+partdown 3
+assembly "산책로 가로등" {
+  use brass = part("lamp_brass.part")
+  use globe = part("lamp_globe.part")
+  use post = part("lamp_post.part")
+  joint fix_brass = fixed(world, brass.base, same_way: true)
+  joint fix_globe = fixed(world, globe.base, same_way: true)
+  joint fix_post = fixed(world, post.base, same_way: true)
+}

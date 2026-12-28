@@ -1,0 +1,15 @@
+partdown 3
+part "문 위 차양" {
+  material "Zinc" (density: 7140 kg/m3)
+  color "#5d6a6c"
+  made by bend
+  // 앞으로 굽어 내린 거멀접기 차양
+  sketch hood_side on yz(-0.88 m) { p = path([-2.92 m, 3.16 m], arc([-3.80 m, 2.80 m], through: [-3.42 m, 3.06 m]), line([-3.83 m, 2.74 m]), line([-3.80 m, 2.725 m]), line([-3.77 m, 2.77 m]), arc([-2.92 m, 3.11 m], through: [-3.40 m, 3.015 m])) }
+  hood = extrude(hood_side, 1.76 m)
+  sketch seam_side on yz(-0.89 m) { p = path([-2.92 m, 3.20 m], arc([-3.82 m, 2.83 m], through: [-3.43 m, 3.10 m]), line([-3.78 m, 2.76 m]), arc([-2.92 m, 3.11 m], through: [-3.40 m, 3.015 m])) }
+  seam = extrude(seam_side, 26 mm)
+  seams = repeat(seam, count: 5, by: [438 mm, 0, 0])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

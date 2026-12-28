@@ -1,0 +1,12 @@
+partdown 3
+part "기둥 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#e6d7ae"
+  made by coat
+  // 붉은 기둥과 녹색 머리 사이의 흰 띠와 누런 띠
+  sketch low_ring_outline on xy(3.0 m) { c = circle(r: 0.207 m) }
+  low_ring = extrude(low_ring_outline, 36 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

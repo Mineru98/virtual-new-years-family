@@ -1,0 +1,12 @@
+partdown 3
+part "등명기 받침" {
+  material "Cast iron" (density: 7200 kg/m3)
+  color "#4c5b55"
+  made by cast then coat
+  // 바닥에 볼트로 선 주철 기둥과 회전대 통
+  sketch column_side on xz { p = path([0, 14.29 m], line([0.40 m, 14.29 m]), line([0.40 m, 14.35 m]), line([0.24 m, 14.42 m]), spline([[0.17 m, 14.55 m], [0.15 m, 14.78 m], [0.20 m, 14.96 m]]), line([0.36 m, 15.02 m]), line([0.40 m, 15.04 m]), line([0.40 m, 15.17 m]), line([0, 15.17 m])) }
+  column = revolve(column_side, axis: y)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

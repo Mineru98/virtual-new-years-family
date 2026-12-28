@@ -1,0 +1,63 @@
+partdown 3
+part "한지 등불 종이" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#ffb866"
+  made by cut then glue
+  or made by papercraft, material "Tissue paper" (density: 600 kg/m3)
+
+  // 여덟 폭의 한지를 이어 붙여 이음매마다 골이 진다.
+  sketch ring_0 on xy(0 mm) { edge = path([171.0 mm, 0.0 mm], spline([[165.2 mm, 44.3 mm], [148.1 mm, 85.5 mm], [120.9 mm, 120.9 mm]]), spline([[85.5 mm, 148.1 mm], [44.3 mm, 165.2 mm], [0.0 mm, 171.0 mm]]), spline([[-44.3 mm, 165.2 mm], [-85.5 mm, 148.1 mm], [-120.9 mm, 120.9 mm]]), spline([[-148.1 mm, 85.5 mm], [-165.2 mm, 44.3 mm], [-171.0 mm, 0.0 mm]]), spline([[-165.2 mm, -44.3 mm], [-148.1 mm, -85.5 mm], [-120.9 mm, -120.9 mm]]), spline([[-85.5 mm, -148.1 mm], [-44.3 mm, -165.2 mm], [-0.0 mm, -171.0 mm]]), spline([[44.3 mm, -165.2 mm], [85.5 mm, -148.1 mm], [120.9 mm, -120.9 mm]]), spline([[148.1 mm, -85.5 mm], [165.2 mm, -44.3 mm], [171.0 mm, 0.0 mm]])) }
+  sketch ring_1 on xy(52 mm) { edge = path([190.7 mm, 0.0 mm], spline([[186.7 mm, 50.0 mm], [167.4 mm, 96.6 mm], [134.8 mm, 134.8 mm]]), spline([[96.6 mm, 167.4 mm], [50.0 mm, 186.7 mm], [0.0 mm, 190.7 mm]]), spline([[-50.0 mm, 186.7 mm], [-96.6 mm, 167.4 mm], [-134.8 mm, 134.8 mm]]), spline([[-167.4 mm, 96.6 mm], [-186.7 mm, 50.0 mm], [-190.7 mm, 0.0 mm]]), spline([[-186.7 mm, -50.0 mm], [-167.4 mm, -96.6 mm], [-134.8 mm, -134.8 mm]]), spline([[-96.6 mm, -167.4 mm], [-50.0 mm, -186.7 mm], [-0.0 mm, -190.7 mm]]), spline([[50.0 mm, -186.7 mm], [96.6 mm, -167.4 mm], [134.8 mm, -134.8 mm]]), spline([[167.4 mm, -96.6 mm], [186.7 mm, -50.0 mm], [190.7 mm, 0.0 mm]])) }
+  sketch ring_2 on xy(170 mm) { edge = path([224.6 mm, 0.0 mm], spline([[227.1 mm, 60.9 mm], [203.6 mm, 117.6 mm], [158.8 mm, 158.8 mm]]), spline([[117.6 mm, 203.6 mm], [60.9 mm, 227.1 mm], [0.0 mm, 224.6 mm]]), spline([[-60.9 mm, 227.1 mm], [-117.6 mm, 203.6 mm], [-158.8 mm, 158.8 mm]]), spline([[-203.6 mm, 117.6 mm], [-227.1 mm, 60.9 mm], [-224.6 mm, 0.0 mm]]), spline([[-227.1 mm, -60.9 mm], [-203.6 mm, -117.6 mm], [-158.8 mm, -158.8 mm]]), spline([[-117.6 mm, -203.6 mm], [-60.9 mm, -227.1 mm], [-0.0 mm, -224.6 mm]]), spline([[60.9 mm, -227.1 mm], [117.6 mm, -203.6 mm], [158.8 mm, -158.8 mm]]), spline([[203.6 mm, -117.6 mm], [227.1 mm, -60.9 mm], [224.6 mm, 0.0 mm]])) }
+  sketch ring_3 on xy(300 mm) { edge = path([248.5 mm, 0.0 mm], spline([[255.7 mm, 68.5 mm], [229.3 mm, 132.4 mm], [175.7 mm, 175.7 mm]]), spline([[132.4 mm, 229.3 mm], [68.5 mm, 255.7 mm], [0.0 mm, 248.5 mm]]), spline([[-68.5 mm, 255.7 mm], [-132.4 mm, 229.3 mm], [-175.7 mm, 175.7 mm]]), spline([[-229.3 mm, 132.4 mm], [-255.7 mm, 68.5 mm], [-248.5 mm, 0.0 mm]]), spline([[-255.7 mm, -68.5 mm], [-229.3 mm, -132.4 mm], [-175.7 mm, -175.7 mm]]), spline([[-132.4 mm, -229.3 mm], [-68.5 mm, -255.7 mm], [-0.0 mm, -248.5 mm]]), spline([[68.5 mm, -255.7 mm], [132.4 mm, -229.3 mm], [175.7 mm, -175.7 mm]]), spline([[229.3 mm, -132.4 mm], [255.7 mm, -68.5 mm], [248.5 mm, 0.0 mm]])) }
+  sketch ring_4 on xy(430 mm) { edge = path([258.5 mm, 0.0 mm], spline([[267.5 mm, 71.7 mm], [239.9 mm, 138.5 mm], [182.8 mm, 182.8 mm]]), spline([[138.5 mm, 239.9 mm], [71.7 mm, 267.5 mm], [0.0 mm, 258.5 mm]]), spline([[-71.7 mm, 267.5 mm], [-138.5 mm, 239.9 mm], [-182.8 mm, 182.8 mm]]), spline([[-239.9 mm, 138.5 mm], [-267.5 mm, 71.7 mm], [-258.5 mm, 0.0 mm]]), spline([[-267.5 mm, -71.7 mm], [-239.9 mm, -138.5 mm], [-182.8 mm, -182.8 mm]]), spline([[-138.5 mm, -239.9 mm], [-71.7 mm, -267.5 mm], [-0.0 mm, -258.5 mm]]), spline([[71.7 mm, -267.5 mm], [138.5 mm, -239.9 mm], [182.8 mm, -182.8 mm]]), spline([[239.9 mm, -138.5 mm], [267.5 mm, -71.7 mm], [258.5 mm, 0.0 mm]])) }
+  sketch ring_5 on xy(555 mm) { edge = path([244.0 mm, 0.0 mm], spline([[254.1 mm, 68.1 mm], [227.8 mm, 131.5 mm], [172.6 mm, 172.6 mm]]), spline([[131.5 mm, 227.8 mm], [68.1 mm, 254.1 mm], [0.0 mm, 244.0 mm]]), spline([[-68.1 mm, 254.1 mm], [-131.5 mm, 227.8 mm], [-172.6 mm, 172.6 mm]]), spline([[-227.8 mm, 131.5 mm], [-254.1 mm, 68.1 mm], [-244.0 mm, 0.0 mm]]), spline([[-254.1 mm, -68.1 mm], [-227.8 mm, -131.5 mm], [-172.6 mm, -172.6 mm]]), spline([[-131.5 mm, -227.8 mm], [-68.1 mm, -254.1 mm], [-0.0 mm, -244.0 mm]]), spline([[68.1 mm, -254.1 mm], [131.5 mm, -227.8 mm], [172.6 mm, -172.6 mm]]), spline([[227.8 mm, -131.5 mm], [254.1 mm, -68.1 mm], [244.0 mm, 0.0 mm]])) }
+  sketch ring_6 on xy(645 mm) { edge = path([204.6 mm, 0.0 mm], spline([[214.3 mm, 57.4 mm], [192.1 mm, 110.9 mm], [144.7 mm, 144.7 mm]]), spline([[110.9 mm, 192.1 mm], [57.4 mm, 214.3 mm], [0.0 mm, 204.6 mm]]), spline([[-57.4 mm, 214.3 mm], [-110.9 mm, 192.1 mm], [-144.7 mm, 144.7 mm]]), spline([[-192.1 mm, 110.9 mm], [-214.3 mm, 57.4 mm], [-204.6 mm, 0.0 mm]]), spline([[-214.3 mm, -57.4 mm], [-192.1 mm, -110.9 mm], [-144.7 mm, -144.7 mm]]), spline([[-110.9 mm, -192.1 mm], [-57.4 mm, -214.3 mm], [-0.0 mm, -204.6 mm]]), spline([[57.4 mm, -214.3 mm], [110.9 mm, -192.1 mm], [144.7 mm, -144.7 mm]]), spline([[192.1 mm, -110.9 mm], [214.3 mm, -57.4 mm], [204.6 mm, 0.0 mm]])) }
+  sketch ring_7 on xy(706 mm) { edge = path([148.8 mm, 0.0 mm], spline([[155.8 mm, 41.8 mm], [139.7 mm, 80.7 mm], [105.2 mm, 105.2 mm]]), spline([[80.7 mm, 139.7 mm], [41.8 mm, 155.8 mm], [0.0 mm, 148.8 mm]]), spline([[-41.8 mm, 155.8 mm], [-80.7 mm, 139.7 mm], [-105.2 mm, 105.2 mm]]), spline([[-139.7 mm, 80.7 mm], [-155.8 mm, 41.8 mm], [-148.8 mm, 0.0 mm]]), spline([[-155.8 mm, -41.8 mm], [-139.7 mm, -80.7 mm], [-105.2 mm, -105.2 mm]]), spline([[-80.7 mm, -139.7 mm], [-41.8 mm, -155.8 mm], [-0.0 mm, -148.8 mm]]), spline([[41.8 mm, -155.8 mm], [80.7 mm, -139.7 mm], [105.2 mm, -105.2 mm]]), spline([[139.7 mm, -80.7 mm], [155.8 mm, -41.8 mm], [148.8 mm, 0.0 mm]])) }
+  sketch ring_8 on xy(738 mm) { edge = path([87.4 mm, 0.0 mm], spline([[89.4 mm, 24.0 mm], [80.2 mm, 46.3 mm], [61.8 mm, 61.8 mm]]), spline([[46.3 mm, 80.2 mm], [24.0 mm, 89.4 mm], [0.0 mm, 87.4 mm]]), spline([[-24.0 mm, 89.4 mm], [-46.3 mm, 80.2 mm], [-61.8 mm, 61.8 mm]]), spline([[-80.2 mm, 46.3 mm], [-89.4 mm, 24.0 mm], [-87.4 mm, 0.0 mm]]), spline([[-89.4 mm, -24.0 mm], [-80.2 mm, -46.3 mm], [-61.8 mm, -61.8 mm]]), spline([[-46.3 mm, -80.2 mm], [-24.0 mm, -89.4 mm], [-0.0 mm, -87.4 mm]]), spline([[24.0 mm, -89.4 mm], [46.3 mm, -80.2 mm], [61.8 mm, -61.8 mm]]), spline([[80.2 mm, -46.3 mm], [89.4 mm, -24.0 mm], [87.4 mm, 0.0 mm]])) }
+  sketch ring_9 on xy(749 mm) { edge = path([30.0 mm, 0.0 mm], spline([[29.0 mm, 7.8 mm], [26.0 mm, 15.0 mm], [21.2 mm, 21.2 mm]]), spline([[15.0 mm, 26.0 mm], [7.8 mm, 29.0 mm], [0.0 mm, 30.0 mm]]), spline([[-7.8 mm, 29.0 mm], [-15.0 mm, 26.0 mm], [-21.2 mm, 21.2 mm]]), spline([[-26.0 mm, 15.0 mm], [-29.0 mm, 7.8 mm], [-30.0 mm, 0.0 mm]]), spline([[-29.0 mm, -7.8 mm], [-26.0 mm, -15.0 mm], [-21.2 mm, -21.2 mm]]), spline([[-15.0 mm, -26.0 mm], [-7.8 mm, -29.0 mm], [-0.0 mm, -30.0 mm]]), spline([[7.8 mm, -29.0 mm], [15.0 mm, -26.0 mm], [21.2 mm, -21.2 mm]]), spline([[26.0 mm, -15.0 mm], [29.0 mm, -7.8 mm], [30.0 mm, 0.0 mm]])) }
+  // 아래부터 붉은 띠, 밝은 종이, 위로 갈수록 짙은 종이를 이어 붙였다.
+  band = loft([ring_0, ring_1])
+  low = loft([ring_1, ring_2, ring_3])
+  mid = loft([ring_3, ring_4, ring_5])
+  top = loft([ring_5, ring_6, ring_7, ring_8, ring_9])
+
+  // 아래가 열린 속. 밑에서 올려다보면 불빛이 비친다.
+  sketch inner on xz { hollow = path([0, -5 mm], line([162 mm, -5 mm]), line([164 mm, 0]), spline([[222 mm, 170 mm], [246 mm, 300 mm], [252 mm, 430 mm], [232 mm, 560 mm], [150 mm, 690 mm], [0, 722 mm]])) }
+  hollow = cut(inner, axis: y)
+
+  color band.side(ring_0.edge.seg[0]) "#c8402a"
+  color band.side(ring_0.edge.seg[1]) "#c8402a"
+  color band.side(ring_0.edge.seg[2]) "#c8402a"
+  color band.side(ring_0.edge.seg[3]) "#c8402a"
+  color band.side(ring_0.edge.seg[4]) "#c8402a"
+  color band.side(ring_0.edge.seg[5]) "#c8402a"
+  color band.side(ring_0.edge.seg[6]) "#c8402a"
+  color band.side(ring_0.edge.seg[7]) "#c8402a"
+  color low.side(ring_1.edge.seg[0]) "#fba650"
+  color low.side(ring_1.edge.seg[1]) "#ffb866"
+  color low.side(ring_1.edge.seg[2]) "#fba650"
+  color low.side(ring_1.edge.seg[3]) "#ffb866"
+  color low.side(ring_1.edge.seg[4]) "#fba650"
+  color low.side(ring_1.edge.seg[5]) "#ffb866"
+  color low.side(ring_1.edge.seg[6]) "#fba650"
+  color low.side(ring_1.edge.seg[7]) "#ffb866"
+  color mid.side(ring_3.edge.seg[0]) "#f29238"
+  color mid.side(ring_3.edge.seg[1]) "#ffa64c"
+  color mid.side(ring_3.edge.seg[2]) "#f29238"
+  color mid.side(ring_3.edge.seg[3]) "#ffa64c"
+  color mid.side(ring_3.edge.seg[4]) "#f29238"
+  color mid.side(ring_3.edge.seg[5]) "#ffa64c"
+  color mid.side(ring_3.edge.seg[6]) "#f29238"
+  color mid.side(ring_3.edge.seg[7]) "#ffa64c"
+  color top.side(ring_5.edge.seg[0]) "#dd7a2c"
+  color top.side(ring_5.edge.seg[1]) "#f38f3c"
+  color top.side(ring_5.edge.seg[2]) "#dd7a2c"
+  color top.side(ring_5.edge.seg[3]) "#f38f3c"
+  color top.side(ring_5.edge.seg[4]) "#dd7a2c"
+  color top.side(ring_5.edge.seg[5]) "#f38f3c"
+  color top.side(ring_5.edge.seg[6]) "#dd7a2c"
+  color top.side(ring_5.edge.seg[7]) "#f38f3c"
+  color hollow "#ffd28f"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

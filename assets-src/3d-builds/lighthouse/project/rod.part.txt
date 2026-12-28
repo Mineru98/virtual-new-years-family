@@ -1,0 +1,12 @@
+partdown 3
+part "피뢰침" {
+  material "Copper" (density: 8960 kg/m3)
+  color "#8c6a4a"
+  made by turn
+  // 끝이 뾰족한 피뢰침
+  sketch rod_side on xz { p = polygon([[0, 18.66 m], [0.045 m, 18.68 m], [0.045 m, 18.72 m], [0.018 m, 18.74 m], [0.014 m, 18.90 m], [0, 19.0 m]]) }
+  rod = revolve(rod_side, axis: y)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

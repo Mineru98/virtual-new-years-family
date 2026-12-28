@@ -1,0 +1,14 @@
+partdown 3
+part "헤드램프 반사경과 전구" {
+  material "6061-T6"
+  color "#fff0cc"
+  made by form
+  frame lamp_left_seat = place(origin: [572 mm, -1642 mm, 597 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_left_half on lamp_left_seat { half = path([0, -38 mm], line([60 mm, -38 mm]), line([87 mm, -4 mm]), line([85 mm, 2 mm]), spline([[70 mm, -14 mm], [46 mm, -26 mm], [15 mm, -31 mm]]), line([13 mm, -12 mm]), spline([[8 mm, -4 mm], [0, -1 mm]])) }
+  lamp_left = revolve(lamp_left_half, axis: y)
+  frame lamp_right_seat = place(origin: [-572 mm, -1642 mm, 597 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_right_half on lamp_right_seat { half = path([0, -38 mm], line([60 mm, -38 mm]), line([87 mm, -4 mm]), line([85 mm, 2 mm]), spline([[70 mm, -14 mm], [46 mm, -26 mm], [15 mm, -31 mm]]), line([13 mm, -12 mm]), spline([[8 mm, -4 mm], [0, -1 mm]])) }
+  lamp_right = revolve(lamp_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

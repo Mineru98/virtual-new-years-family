@@ -1,0 +1,11 @@
+partdown 3
+part "기둥 누런 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#c48a35"
+  made by coat
+  sketch band_outline on xy(3.075 m) { c = circle(r: 0.2055 m) }
+  band = extrude(band_outline, 50 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

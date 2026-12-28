@@ -1,0 +1,15 @@
+partdown 3
+part "별채 지붕" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#7a3a2a"
+  made by mold then "firing"
+  // 기와를 받치는 두 경사면
+  sketch roof_side on yz(2.62 m) { p = polygon([[0, 3.190 m], [-1.84 m, 2.212 m], [-1.84 m, 2.142 m], [0, 3.100 m], [1.84 m, 2.142 m], [1.84 m, 2.212 m]]) }
+  bed = extrude(roof_side, 4.62 m)
+  // 용마루 기와
+  sketch ridge_plan on yz(2.62 m) { c = ngon(8, across: 0.24 m, center: [0, 3.190 m]) }
+  ridge_tile = extrude(ridge_plan, 4.66 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

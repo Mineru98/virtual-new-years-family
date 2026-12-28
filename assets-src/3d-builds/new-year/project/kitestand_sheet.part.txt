@@ -1,0 +1,15 @@
+partdown 3
+part "전시 연 한지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#f3ead5"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 네모난 한지와 방구멍.
+  sketch plan on xz(-1.0 mm) {
+    s0 = rect(620 mm, 780 mm) - ngon(24, across: 190 mm)
+    all = s0
+  }
+  sheet = extrude(plan, 2.0 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

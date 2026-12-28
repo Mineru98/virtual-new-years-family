@@ -1,0 +1,22 @@
+partdown 3
+part "가로등 놋쇠 장식" {
+  material "360 brass"
+  color "#b98d4a"
+  made by turn
+  or made by cast, material "Bronze" (density: 8800 kg/m3)
+
+  // 등갓을 받치는 잔과 위쪽 꼭지, 기둥 띠.
+  sketch cup_half on xz {
+    cup = path([0, 2540 mm], line([34 mm, 2540 mm]), line([30 mm, 2566 mm]), line([52 mm, 2592 mm]), line([88 mm, 2632 mm]), line([88 mm, 2646 mm]), line([0, 2640 mm]))
+  }
+  cup = revolve(cup_half, axis: y)
+  sketch cap_half on xz {
+    cap = path([0, 2926 mm], line([56 mm, 2926 mm]), line([44 mm, 2946 mm]), line([14 mm, 2962 mm]), line([12 mm, 3040 mm]), line([30 mm, 3052 mm]), line([26 mm, 3066 mm]), line([0, 3100 mm]))
+  }
+  cap = revolve(cap_half, axis: y)
+  sketch band_half on xz {
+    band = path([20 mm, 2448 mm], line([36 mm, 2448 mm]), line([52 mm, 2462 mm]), line([52 mm, 2478 mm]), line([34 mm, 2494 mm]), line([20 mm, 2494 mm]))
+  }
+  bands = revolve(band_half, axis: y)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

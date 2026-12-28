@@ -1,0 +1,10 @@
+partdown 3
+assembly "2027 해돋이 포토존" {
+  use digits = part("digits.part")
+  use sockets = part("sockets.part")
+  use bulbs = part("bulbs.part")
+  use halo = part("halo.part")
+  use bases = part("bases.part")
+  use bench = part("bench.part")
+  use deck = part("deck.part")
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "종뉴와 음통" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#74582f"
+  made by cast then "polishing"
+  // 용뉴를 간추린 굵은 고리
+  loop = tube(along: spline([[-0.135 m, 0, 2630 mm], [-0.145 m, 0, 2770 mm], [-0.075 m, 0, 2895 mm], [0.03 m, 0, 2912 mm], [0.115 m, 0, 2820 mm], [0.12 m, 0, 2630 mm]]), d: 72 mm)
+  // 소리를 고르는 음통
+  sketch pipe_on on place(origin: [235 mm, 0, 0], z: [0, 0, 1], x: [1, 0, 0]) { c = circle(d: 0.115 m) - circle(d: 78 mm) }
+  pipe = extrude(pipe_on, 0.27 m, from: 2630 mm)
+  sketch cuff on place(origin: [235 mm, 0, 0], z: [0, 0, 1], x: [1, 0, 0]) { c = circle(d: 0.142 m) - circle(d: 78 mm) }
+  cuff_low = extrude(cuff, 40 mm, from: 2630 mm)
+  cuff_high = extrude(cuff, 32 mm, from: 2860 mm)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

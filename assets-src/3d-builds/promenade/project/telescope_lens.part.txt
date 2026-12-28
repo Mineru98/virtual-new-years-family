@@ -1,0 +1,14 @@
+partdown 3
+part "망원경 렌즈" {
+  material "Optical glass" (density: 2510 kg/m3)
+  color "#16324a"
+  made by grind
+  or made by mold, material "PMMA"
+
+  param eye_z = 1050 mm in 950..1150 mm "눈 높이"
+  sketch front_plan on xz(-252 mm) { lenses = circle(d: 96 mm, center: [-66 mm, eye_z]) + circle(d: 96 mm, center: [66 mm, eye_z]) }
+  objectives = extrude(front_plan, 10 mm, down: true, draft: 24 deg)
+  sketch eye_plan on xz(196 mm) { lenses = circle(d: 40 mm, center: [-35 mm, eye_z]) + circle(d: 40 mm, center: [35 mm, eye_z]) }
+  oculars = extrude(eye_plan, 8 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

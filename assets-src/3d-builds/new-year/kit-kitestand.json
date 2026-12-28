@@ -1,0 +1,9 @@
+{"out": "kite-stand.glb", "pick": "kitestand.*", "offset": [-2200, 0, 0], "parts": {"kite-stand": {}}, "ao": {"distance": 0.5, "samples": 128},
+  "bodies": [
+    {"match": "kitestand.frame", "rough": 0.78, "pattern": "wood"},
+    {"match": "kitestand.sign", "rough": 0.7, "pattern": "wood"},
+    {"match": "kitestand.letters", "rough": 0.6, "pattern": "paint"},
+    {"match": "kitestand.ribs*", "rough": 0.6, "pattern": "wood"},
+    {"match": "kitestand.*", "rough": 0.92, "pattern": "fabric"}
+  ]
+}

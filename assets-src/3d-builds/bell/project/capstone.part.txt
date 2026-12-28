@@ -1,0 +1,12 @@
+partdown 3
+part "갑석" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#bdb8ac"
+  made by saw then grind
+  // 모서리가 닳아 둥근 갑석. 원점은 바깥 아래 모서리 한가운데, 앞은 -Y
+  sketch cap_side on yz(-732.5 mm) { p = polygon([[0, 0], [620 mm, 0], [620 mm, 156 mm], [30 mm, 156 mm], [6 mm, 142 mm], [0, 118 mm]]) }
+  cap = extrude(cap_side, 1465 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

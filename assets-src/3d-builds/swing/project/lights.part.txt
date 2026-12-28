@@ -1,0 +1,16 @@
+partdown 3
+part "감은 꼬마전구" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#ffd18a"
+  bought
+  use t = part("timber.part")
+  param count_n: count = 30 in 16..40 "전구 수"
+  let r = t.beam_d / 2 + 20 mm
+  let x0 = -1000 mm
+  let span = 2000 mm
+  // 줄을 따라 나선으로 도는 자리
+  let spots = plot(k, from: 0, to: 29, count: 30, at: [x0 + span * k / 29, r * sin(k * 97 deg), t.beam_z + r * cos(k * 97 deg)])
+  sketch half on xz(-spots[0][1]) { globe = polygon([[spots[0][0], spots[0][2] - 21 mm], [spots[0][0] + 17 mm, spots[0][2] - 9 mm], [spots[0][0] + 17 mm, spots[0][2] + 7 mm], [spots[0][0], spots[0][2] + 21 mm]]) }
+  globe = revolve(half, axis: y, at: spots[0][0])
+  globes = repeat(globe, at: spots)
+}

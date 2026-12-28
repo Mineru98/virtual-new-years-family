@@ -1,0 +1,7 @@
+{"out": "lamp.glb", "pick": "lamp.*", "offset": [-1600, 0, 0], "parts": {"lamp": {}}, "ao": {"distance": 0.6, "samples": 128},
+  "bodies": [
+    {"match": "lamp.post", "rough": 0.5, "metal": 0.25, "pattern": "paint", "tol": 0.011, "maxEdge": 0.8},
+    {"match": "lamp.brass", "rough": 0.32, "metal": 0.9, "pattern": "metal", "tol": 0.0085},
+    {"match": "lamp.globe", "rough": 0.4, "emissive": 0.9, "tol": 0.0038}
+  ]
+}

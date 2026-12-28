@@ -1,0 +1,11 @@
+partdown 3
+part "등 술" {
+  material "Silk" (density: 1300 kg/m3)
+  color "#33538a"
+  made by sew
+  sketch half on xz { p = polygon([[0, -0.215 m], [12 mm, -0.215 m], [26 mm, -0.255 m], [20 mm, -0.275 m], [34 mm, -0.42 m], [0, -0.42 m]]) }
+  tassel = revolve(half, axis: y)
+
+  // 매다는 자리. 원점은 등 한가운데
+  frame hang = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

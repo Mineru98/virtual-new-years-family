@@ -1,0 +1,9 @@
+{"out": "lucky-pouch.glb", "ratio": 0.024, "error": 0.02, "pick": "pouch.*", "offset": [-1200, 0, 0], "parts": {"lucky-pouch": {}}, "ao": {"distance": 0.08, "samples": 128},
+  "bodies": [
+    {"match": "pouch.silk", "rough": 0.36, "pattern": "fabric"},
+    {"match": "pouch.flower", "rough": 0.5, "pattern": "fabric"},
+    {"match": "pouch.gold_thread", "rough": 0.35, "metal": 0.55},
+    {"match": "pouch.tassel", "rough": 0.5, "metal": 0.1, "pattern": "fabric"},
+    {"match": "pouch.*", "rough": 0.42, "metal": 0.3, "pattern": "rope"}
+  ]
+}

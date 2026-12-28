@@ -1,0 +1,21 @@
+partdown 3
+part "지붕 간판" {
+  material "1018 steel"
+  color "#74261b"
+  made by laser then weld then coat
+  param front_y = -560 mm "간판 앞면 위치"
+  // 위가 부드럽게 솟은 판
+  sketch board_plan on xz(-front_y - 60 mm) {
+    board = path([-1100 mm, 2430 mm], line([326 mm, 2430 mm]), line([326 mm, 2990 mm]), arc([-1100 mm, 2990 mm], through: [-370.0 mm, 3075 mm]))
+  }
+  board = extrude(board_plan, 60 mm)
+  board_soft = chamfer(edges(board.end, board.sides), 10 mm)
+  // 크림색 테두리 선
+  sketch line_plan on xz(-front_y) {
+    outer = path([-1074 mm, 2456 mm], line([300 mm, 2456 mm]), line([300 mm, 2970 mm]), arc([-1074 mm, 2970 mm], through: [-370.0 mm, 3046 mm]))
+    inner = path([-1062 mm, 2468 mm], line([288 mm, 2468 mm]), line([288 mm, 2960 mm]), arc([-1062 mm, 2960 mm], through: [-370.0 mm, 3034 mm]))
+    line_ring = outer - inner
+  }
+  border = extrude(line_plan, 6 mm)
+  color border "#f3dcae"
+}

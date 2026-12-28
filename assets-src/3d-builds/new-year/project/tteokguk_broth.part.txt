@@ -1,0 +1,12 @@
+partdown 3
+part "사골 국물" {
+  material "Broth" (density: 1010 kg/m3)
+  color "#e6d3a4"
+  bought
+  or made by mold, material "Clear resin" (density: 1150 kg/m3)
+
+  // 대접에 담긴 뽀얀 국물.
+  sketch half on xz { broth = path([0, 50 mm], line([80 mm, 60 mm]), line([92.4 mm, 82 mm]), line([88 mm, 81 mm]), line([0, 81 mm])) }
+  broth = revolve(half, axis: y)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

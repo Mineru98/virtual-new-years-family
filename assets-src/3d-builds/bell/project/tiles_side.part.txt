@@ -1,0 +1,56 @@
+partdown 3
+part "양옆 수키와" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#565a5f"
+  made by mold then "firing"
+  // 옆 지붕면의 수키와
+  sketch row_l11_end on place(origin: [4198.6 mm, -3828 mm, 5028.2 mm], z: [-0.919344, 0, 0.393454], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l11 = sweep(row_l11_end, along: spline([[4198.6 mm, -3828 mm, 5028.2 mm], [3848 mm, -3828 mm, 5178.3 mm]]))
+  sketch row_l10_end on place(origin: [4148.4 mm, -3480 mm, 4935.5 mm], z: [-0.91717, 0, 0.398497], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l10 = sweep(row_l10_end, along: spline([[4148.4 mm, -3480 mm, 4935.5 mm], [3500 mm, -3480 mm, 5217.2 mm]]))
+  sketch row_l9_end on place(origin: [4105.7 mm, -3132 mm, 4859.7 mm], z: [-0.914189, 0, 0.405288], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l9 = sweep(row_l9_end, along: spline([[4105.7 mm, -3132 mm, 4859.7 mm], [3152 mm, -3132 mm, 5282.5 mm]]))
+  sketch row_l8_end on place(origin: [4069.9 mm, -2784 mm, 4799.3 mm], z: [-0.917916, 0, 0.396774], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l8 = sweep(row_l8_end, along: spline([[4069.9 mm, -2784 mm, 4799.3 mm], [3436.9 mm, -2784 mm, 5072.9 mm], [2804 mm, -2784 mm, 5374.9 mm]]))
+  sketch row_l7_end on place(origin: [4040.6 mm, -2436 mm, 4752.7 mm], z: [-0.915421, 0, 0.402499], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l7 = sweep(row_l7_end, along: spline([[4040.6 mm, -2436 mm, 4752.7 mm], [3248.3 mm, -2436 mm, 5101 mm], [2456 mm, -2436 mm, 5495.4 mm]]))
+  sketch row_l6_end on place(origin: [4017.3 mm, -2088 mm, 4718 mm], z: [-0.917547, 0, 0.397628], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l6 = sweep(row_l6_end, along: spline([[4017.3 mm, -2088 mm, 4718 mm], [3380.8 mm, -2088 mm, 4993.8 mm], [2744.4 mm, -2088 mm, 5306.9 mm], [2108 mm, -2088 mm, 5639.7 mm]]))
+  sketch row_l5_end on place(origin: [3999.4 mm, -1740 mm, 4693.6 mm], z: [-0.917065, 0, 0.398739], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l5 = sweep(row_l5_end, along: spline([[3999.4 mm, -1740 mm, 4693.6 mm], [3349.6 mm, -1740 mm, 4976.1 mm], [2699.8 mm, -1740 mm, 5300.5 mm], [2050 mm, -1740 mm, 5655.5 mm]]))
+  sketch row_l4_end on place(origin: [3986.5 mm, -1392 mm, 4677.6 mm], z: [-0.9169, 0, 0.399118], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l4 = sweep(row_l4_end, along: spline([[3986.5 mm, -1392 mm, 4677.6 mm], [3341 mm, -1392 mm, 4958.6 mm], [2695.5 mm, -1392 mm, 5283 mm], [2050 mm, -1392 mm, 5645.6 mm]]))
+  sketch row_l3_end on place(origin: [3977.8 mm, -1044 mm, 4668.2 mm], z: [-0.916764, 0, 0.399429], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l3 = sweep(row_l3_end, along: spline([[3977.8 mm, -1044 mm, 4668.2 mm], [3335.2 mm, -1044 mm, 4948.2 mm], [2692.6 mm, -1044 mm, 5272.6 mm], [2050 mm, -1044 mm, 5639.3 mm]]))
+  sketch row_l2_end on place(origin: [3972.7 mm, -696 mm, 4663.7 mm], z: [-0.916672, 0, 0.399641], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l2 = sweep(row_l2_end, along: spline([[3972.7 mm, -696 mm, 4663.7 mm], [3331.8 mm, -696 mm, 4943.1 mm], [2690.9 mm, -696 mm, 5267.3 mm], [2050 mm, -696 mm, 5636 mm]]))
+  sketch row_l1_end on place(origin: [3970.4 mm, -348 mm, 4662.1 mm], z: [-0.916625, 0, 0.399748], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_l1 = sweep(row_l1_end, along: spline([[3970.4 mm, -348 mm, 4662.1 mm], [3330.3 mm, -348 mm, 4941.3 mm], [2690.1 mm, -348 mm, 5265.5 mm], [2050 mm, -348 mm, 5634.7 mm]]))
+  sketch row_r0_end on place(origin: [3970 mm, 0, 4662 mm], z: [-0.916614, 0, 0.399772], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r0 = sweep(row_r0_end, along: spline([[3970 mm, 0, 4662 mm], [3330 mm, 0, 4941.1 mm], [2690 mm, 0, 5265.2 mm], [2050 mm, 0, 5634.4 mm]]))
+  sketch row_r1_end on place(origin: [3970.4 mm, 348 mm, 4662.1 mm], z: [-0.916625, 0, 0.399748], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r1 = sweep(row_r1_end, along: spline([[3970.4 mm, 348 mm, 4662.1 mm], [3330.3 mm, 348 mm, 4941.3 mm], [2690.1 mm, 348 mm, 5265.5 mm], [2050 mm, 348 mm, 5634.7 mm]]))
+  sketch row_r2_end on place(origin: [3972.7 mm, 696 mm, 4663.7 mm], z: [-0.916672, 0, 0.399641], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r2 = sweep(row_r2_end, along: spline([[3972.7 mm, 696 mm, 4663.7 mm], [3331.8 mm, 696 mm, 4943.1 mm], [2690.9 mm, 696 mm, 5267.3 mm], [2050 mm, 696 mm, 5636 mm]]))
+  sketch row_r3_end on place(origin: [3977.8 mm, 1044 mm, 4668.2 mm], z: [-0.916764, 0, 0.399429], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r3 = sweep(row_r3_end, along: spline([[3977.8 mm, 1044 mm, 4668.2 mm], [3335.2 mm, 1044 mm, 4948.2 mm], [2692.6 mm, 1044 mm, 5272.6 mm], [2050 mm, 1044 mm, 5639.3 mm]]))
+  sketch row_r4_end on place(origin: [3986.5 mm, 1392 mm, 4677.6 mm], z: [-0.9169, 0, 0.399118], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r4 = sweep(row_r4_end, along: spline([[3986.5 mm, 1392 mm, 4677.6 mm], [3341 mm, 1392 mm, 4958.6 mm], [2695.5 mm, 1392 mm, 5283 mm], [2050 mm, 1392 mm, 5645.6 mm]]))
+  sketch row_r5_end on place(origin: [3999.4 mm, 1740 mm, 4693.6 mm], z: [-0.917065, 0, 0.398739], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r5 = sweep(row_r5_end, along: spline([[3999.4 mm, 1740 mm, 4693.6 mm], [3349.6 mm, 1740 mm, 4976.1 mm], [2699.8 mm, 1740 mm, 5300.5 mm], [2050 mm, 1740 mm, 5655.5 mm]]))
+  sketch row_r6_end on place(origin: [4017.3 mm, 2088 mm, 4718 mm], z: [-0.917547, 0, 0.397628], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r6 = sweep(row_r6_end, along: spline([[4017.3 mm, 2088 mm, 4718 mm], [3380.8 mm, 2088 mm, 4993.8 mm], [2744.4 mm, 2088 mm, 5306.9 mm], [2108 mm, 2088 mm, 5639.7 mm]]))
+  sketch row_r7_end on place(origin: [4040.6 mm, 2436 mm, 4752.7 mm], z: [-0.915421, 0, 0.402499], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r7 = sweep(row_r7_end, along: spline([[4040.6 mm, 2436 mm, 4752.7 mm], [3248.3 mm, 2436 mm, 5101 mm], [2456 mm, 2436 mm, 5495.4 mm]]))
+  sketch row_r8_end on place(origin: [4069.9 mm, 2784 mm, 4799.3 mm], z: [-0.917916, 0, 0.396774], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r8 = sweep(row_r8_end, along: spline([[4069.9 mm, 2784 mm, 4799.3 mm], [3436.9 mm, 2784 mm, 5072.9 mm], [2804 mm, 2784 mm, 5374.9 mm]]))
+  sketch row_r9_end on place(origin: [4105.7 mm, 3132 mm, 4859.7 mm], z: [-0.914189, 0, 0.405288], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r9 = sweep(row_r9_end, along: spline([[4105.7 mm, 3132 mm, 4859.7 mm], [3152 mm, 3132 mm, 5282.5 mm]]))
+  sketch row_r10_end on place(origin: [4148.4 mm, 3480 mm, 4935.5 mm], z: [-0.91717, 0, 0.398497], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r10 = sweep(row_r10_end, along: spline([[4148.4 mm, 3480 mm, 4935.5 mm], [3500 mm, 3480 mm, 5217.2 mm]]))
+  sketch row_r11_end on place(origin: [4198.6 mm, 3828 mm, 5028.2 mm], z: [-0.919344, 0, 0.393454], x: [0, -1, 0]) { p = path([-76 mm, -30 mm], line([76 mm, -30 mm]), line([76 mm, 6 mm]), arc([-76 mm, 6 mm], through: [0, 82 mm])) }
+  row_r11 = sweep(row_r11_end, along: spline([[4198.6 mm, 3828 mm, 5028.2 mm], [3848 mm, 3828 mm, 5178.3 mm]]))
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

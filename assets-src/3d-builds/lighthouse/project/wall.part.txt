@@ -1,0 +1,19 @@
+partdown 3
+part "돌로 쌓은 기단" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#6f695e"
+  made by saw then grind
+  // 앞뒤와 양옆이 평평한 팔각형. 모서리 반지름을 키우면 원에 가까워진다
+  let oct = formula(af, c, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)]), corner: c))
+  let sharp = formula(af, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)])))
+  // 줄눈 깊이만큼 들어간, 위로 갈수록 좁아지는 팔각 몸
+  sketch wall_low on xy(0.1 m) { o = sharp(6.160 m) }
+  sketch wall_high on xy(3.32 m) { o = sharp(5.892 m) }
+  wall = loft([wall_low, wall_high])
+  // 문틀이 들어갈 자리
+  sketch door_plan on xz(3.3 m) { r = rect(1.36 m, 2.2 m, center: [0, 1.56 m]) }
+  door_opening = cut(door_plan, depth: 0.75 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

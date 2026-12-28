@@ -1,0 +1,22 @@
+partdown 3
+part "어상자 (주황)" {
+  material "HDPE" (density: 950 kg/m3)
+  color "#d8763a"
+  bought
+  // 어상자 a
+  frame at_a = place(origin: [-430 mm, 3130 mm, 184 mm], z: [0, 0, 1], x: [0.99756, 0.06976, 0])
+  sketch wall_a on at_a { wall = rect(560 mm, 370 mm, corner: 24 mm) - rect(520 mm, 330 mm) }
+  crate_a = extrude(wall_a, 170 mm)
+  sketch floor_a on at_a { base = rect(540 mm, 350 mm) }
+  base_a = extrude(floor_a, 60 mm)
+  sketch edge_a on at_a { lip = rect(592 mm, 402 mm, corner: 30 mm) - rect(540 mm, 350 mm) }
+  lip_a = extrude(edge_a, 26 mm, from: 148 mm)
+  // 어상자 b
+  frame at_b = place(origin: [-420 mm, 3120 mm, 534 mm], z: [0, 0, 1], x: [0.99863, -0.05234, 0])
+  sketch wall_b on at_b { wall = rect(560 mm, 370 mm, corner: 24 mm) - rect(520 mm, 330 mm) }
+  crate_b = extrude(wall_b, 170 mm)
+  sketch floor_b on at_b { base = rect(540 mm, 350 mm) }
+  base_b = extrude(floor_b, 60 mm)
+  sketch edge_b on at_b { lip = rect(592 mm, 402 mm, corner: 30 mm) - rect(540 mm, 350 mm) }
+  lip_b = extrude(edge_b, 26 mm, from: 148 mm)
+}

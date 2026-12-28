@@ -1,0 +1,14 @@
+partdown 3
+part "당목 손잡이 줄" {
+  material "Hemp" (density: 900 kg/m3)
+  color "#b79c6c"
+  made by "rope laying"
+  // 둘이 양쪽에서 잡고 당기는 손잡이 줄
+  left_pull = tube(along: [[2200 mm, -0.09 m, 1600 mm], [2200 mm, -0.17 m, 1520 mm], [2200 mm, -0.19 m, 1160 mm]], d: 28 mm, bend: 0)
+  right_pull = tube(along: [[2200 mm, 0.09 m, 1600 mm], [2200 mm, 0.17 m, 1520 mm], [2200 mm, 0.19 m, 1160 mm]], d: 28 mm, bend: 0)
+  sketch knot on xy(1100 mm) { c = repeat(circle(d: 60 mm), at: [[2200 mm, -0.19 m], [2200 mm, 0.19 m]]) }
+  knots = extrude(knot, 70 mm)
+
+  // 밧줄 위 끝의 한가운데. 여기를 축으로 흔들린다
+  frame swing = place(origin: [1950 mm, 0, 3360 mm], z: [0, 1, 0], x: [1, 0, 0])
+}

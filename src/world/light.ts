@@ -1,0 +1,182 @@
+import { Color, Matrix4, Vector2, Vector3, Vector4, type Texture } from 'three';
+import { SUN_AZIMUTH } from './layout';
+
+/** 가까운 불빛 몇 개만 셰이더에서 계산한다. */
+export const LAMPS = 4;
+
+/** 모든 재질이 함께 쓰는 빛과 대기의 값. 같은 객체를 uniform으로 공유하므로 한 번만 바꾸면 된다. 색에는 노출이 곱해져 있다. */
+export const light = {
+  uTime: { value: 0 },
+  /** 해를 향하는 방향과, 해의 고도(라디안) */
+  uSunDir: { value: new Vector3(1, 0, 0) },
+  uSunAngle: { value: 0 },
+  uSunAz: { value: new Vector2(Math.cos(SUN_AZIMUTH), Math.sin(SUN_AZIMUTH)) },
+  uSun: { value: new Color(0, 0, 0) },
+  /** 하늘빛: 위쪽, 해가 있는 쪽, 반대쪽, 땅에서 되비치는 빛 */
+  uAmbUp: { value: new Color() },
+  uAmbSun: { value: new Color() },
+  uAmbAway: { value: new Color() },
+  uBounce: { value: new Color() },
+  /** 하늘 파노라마 두 장과 섞는 비율 */
+  uPanoA: { value: null as Texture | null },
+  uPanoB: { value: null as Texture | null },
+  uPanoMix: { value: 1 },
+  uPanoLods: { value: 8 },
+  /** [물안개의 밀도, 물안개 높이의 역수, 옅은 연무의 밀도, 해 주변이 번지는 정도] */
+  uAir: { value: new Vector4(0.0005, 1 / 14, 0.00006, 1) },
+  /** 지형의 [지평선 각도, 숲, 습지] */
+  uExtra: { value: null as Texture | null },
+  uLampAt: { value: Array.from({ length: LAMPS }, () => new Vector4(0, -999, 0, 1)) },
+  uLampColor: { value: Array.from({ length: LAMPS }, () => new Color(0, 0, 0)) },
+  /** 자동차 전조등: 위치와 세기, 방향 */
+  uHeadAt: { value: new Vector4(0, -999, 0, 0) },
+  uHeadDir: { value: new Vector3(0, 0, 1) },
+  uShadowMap: { value: null as Texture | null },
+  uShadowMatrix: { value: new Matrix4() },
+  uShadowOn: { value: 0 },
+  /** 바람: 방향 x, z와 세기, 돌풍의 위상 */
+  uWind: { value: new Vector4(0.86, 0.5, 1, 0) },
+  /** 불꽃놀이가 터질 때 하늘에서 비치는 빛 */
+  uFlash: { value: new Color(0, 0, 0) },
+  /** 1이면 밤의 불빛(창문, 가로등)이 완전히 켜진다. */
+  uNight: { value: 1 },
+  uExposure: { value: 1 },
+  /** 새벽 서리. 해가 뜨면 녹는다. */
+  uFrost: { value: 1 },
+  /** 되풀이되는 잡음 [부드러움, 구름 모양, 고운 점, 능선] */
+  uNoise: { value: null as Texture | null },
+  /** [법선 x, 법선 z, 높이, 주변광 차폐] */
+  uLand: { value: null as Texture | null },
+};
+
+/** 파노라마는 해 쪽과 지평선 쪽에 화소를 더 많이 쓴다. 아래 두 상수는 atmosphere.ts의 역변환과 같아야 한다. */
+export const PANO_WARP = 0.42;
+export const PANO_FLOOR = 0.07;
+
+export const panoChunk = /* glsl */ `
+uniform sampler2D uPanoA, uPanoB;
+uniform float uPanoMix, uPanoLods;
+uniform vec2 uSunAz;
+vec2 panoUv(vec3 d) {
+  float el = asin(clamp(d.y, -1.0, 1.0));
+  vec2 h = d.xz / max(length(d.xz), 1e-5);
+  float c = dot(h, uSunAz), s = uSunAz.x * h.y - uSunAz.y * h.x;
+  // 해의 반대쪽에서도 값이 정확하도록 1 + c를 다르게 구한다.
+  float half_ = c > 0.0 ? 1.0 + c : s * s / (1.0 - c);
+  return vec2(0.5 + atan(s, half_ * ${PANO_WARP} + 1e-9) * 0.31830989, sqrt(max(el + ${PANO_FLOOR}, 0.0) / ${(Math.PI / 2 + PANO_FLOOR).toFixed(6)}));
+}
+vec4 panoAt(vec2 uv, float lod) {
+  return mix(textureLod(uPanoA, uv, lod), textureLod(uPanoB, uv, lod), uPanoMix);
+}
+vec3 skyAt(vec3 d, float lod) {
+  return panoAt(panoUv(d), lod).rgb;
+}`;
+
+/** 멀리 있는 것일수록 하늘빛에 잠긴다. 색은 그 방향 지평선의 하늘에서 가져온다. */
+export const airChunk = /* glsl */ `
+uniform vec4 uAir;
+uniform float uSunAngle;
+/** 해 쪽으로 볼 때 대기에 번지는 빛. 꼭짓점에서 계산해도 된다. */
+vec3 airColor(vec3 dir) {
+  vec3 d = normalize(vec3(dir.x, max(abs(dir.y) * 0.4, 0.035), dir.z));
+  return skyAt(d, 3.5);
+}
+float airAmount(vec3 from, vec3 to) {
+  float dist = length(to - from);
+  float a = max(from.y, 0.0) * uAir.y, b = max(to.y, 0.0) * uAir.y;
+  float slope = b - a;
+  float mist = abs(slope) < 1e-3 ? exp(-a) : (exp(-a) - exp(-b)) / slope;
+  return 1.0 - exp(-dist * (uAir.x * mist + uAir.z));
+}
+vec3 applyAir(vec3 color, vec3 air, float amount) {
+  return mix(color, air, amount);
+}`;
+
+/** 해와 하늘, 가까운 불빛으로 불투명한 면을 비춘다. */
+export const litChunk = /* glsl */ `
+uniform vec3 uSunDir, uSun, uAmbUp, uAmbSun, uAmbAway, uBounce, uFlash, uHeadDir;
+uniform vec4 uLampAt[${LAMPS}];
+uniform vec3 uLampColor[${LAMPS}];
+uniform vec4 uHeadAt;
+vec3 ambient(vec3 N) {
+  float side = dot(N.xz, uSunAz);
+  float up = N.y * 0.5 + 0.5;
+  vec3 sky = uAmbUp * up * up * 1.15 + uAmbSun * max(side * 0.7 + 0.14, 0.0) + uAmbAway * max(-side * 0.7 + 0.2, 0.0);
+  return sky + uBounce * (1.0 - up) + uFlash * (0.35 + 0.65 * max(N.y, 0.0));
+}
+vec3 lampLight(vec3 P, vec3 N, float wrap) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${LAMPS}; i++) {
+    vec3 to = uLampAt[i].xyz - P;
+    float d2 = dot(to, to), r = uLampAt[i].w;
+    float fade = max(1.0 - d2 / (r * r), 0.0);
+    if (fade <= 0.0) continue;
+    float lambert = max((dot(N, to) * inversesqrt(d2) + wrap) / (1.0 + wrap), 0.0);
+    sum += uLampColor[i] * (lambert * fade * fade / (d2 + 0.6));
+  }
+  if (uHeadAt.w > 0.0) {
+    vec3 to = P - uHeadAt.xyz;
+    float d = length(to);
+    vec3 dir = to / max(d, 0.01);
+    float cone = smoothstep(0.86, 0.985, dot(dir, uHeadDir)) * step(0.3, d);
+    float lambert = max(dot(N, -dir), 0.0) * 0.8 + 0.2 * wrap + 0.05;
+    sum += vec3(1.0, 0.86, 0.66) * (uHeadAt.w * cone * lambert * 26.0 / (d * d + 18.0) * exp(-d * 0.018));
+  }
+  return sum;
+}
+float specular(vec3 N, vec3 V, vec3 L, float rough) {
+  vec3 H = normalize(V + L);
+  float a = rough * rough, a2 = max(a * a, 1e-4);
+  float nh = max(dot(N, H), 0.0), nl = max(dot(N, L), 0.0), lh = max(dot(L, H), 0.05);
+  float d = nh * nh * (a2 - 1.0) + 1.0;
+  return nl * a2 / (d * d * lh * lh * (rough * 4.0 + 2.0));
+}`;
+
+/** 잎의 알파는 밉맵으로 갈수록 옅어지므로, 멀리서도 가는 잎이 사라지지 않게 키운 뒤 화소 하나의 폭으로 자른다. */
+export const leafChunk = /* glsl */ `
+#ifndef LEAF_GAIN
+#define LEAF_GAIN 0.24
+#endif
+uniform sampler2D uLeaf;
+float leafEdge(float alpha, vec2 uv) {
+  vec2 dx = dFdx(uv) * 1024.0, dy = dFdy(uv) * 1024.0;
+  float lod = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy))) - 1.0);
+  alpha *= 1.0 + lod * LEAF_GAIN;
+  return (alpha - 0.42) / max(fwidth(alpha), 0.001) + 0.5;
+}`;
+
+/** 해 그림자: 지형과 나무는 지평선 지도에서, 움직이는 물체는 그림자 지도에서 읽는다. */
+export const shadowChunk = /* glsl */ `
+uniform sampler2D uExtra;
+#ifdef USE_DYNAMIC_SHADOW
+uniform highp sampler2DShadow uShadowMap;
+uniform mat4 uShadowMatrix;
+uniform float uShadowOn;
+float dynamicShadow(vec3 P, vec3 N) {
+  if (uShadowOn <= 0.0) return 1.0;
+  vec3 s = (uShadowMatrix * vec4(P + N * 0.03, 1.0)).xyz;
+  if (any(lessThan(s, vec3(0.0))) || any(greaterThan(s, vec3(1.0)))) return 1.0;
+  vec2 e = min(s.xy, 1.0 - s.xy);
+  float edge = smoothstep(0.0, 0.08, min(e.x, e.y));
+  float t = 1.0 / float(textureSize(uShadowMap, 0).x), sum = 0.0;
+  s.z -= 0.0012;
+  sum += texture(uShadowMap, vec3(s.xy + vec2(-0.7, -0.9) * t, s.z));
+  sum += texture(uShadowMap, vec3(s.xy + vec2(0.9, -0.5) * t, s.z));
+  sum += texture(uShadowMap, vec3(s.xy + vec2(0.6, 0.9) * t, s.z));
+  sum += texture(uShadowMap, vec3(s.xy + vec2(-0.9, 0.6) * t, s.z));
+  return mix(1.0, sum * 0.25, edge * uShadowOn);
+}
+#else
+float dynamicShadow(vec3 P, vec3 N) { return 1.0; }
+#endif
+vec2 worldUv(vec2 xz) { return (xz + 512.5) / 1024.0; }
+/** lift는 땅에서 떨어진 높이이다. 높은 곳일수록 가리는 것이 적다. */
+float sunVisible(vec2 xz, float lift, float sunAngle) {
+  float h = texture2D(uExtra, worldUv(xz)).r;
+  float horizon = h * h * 0.42 - lift * 0.022;
+  return smoothstep(horizon - 0.012, horizon + 0.022, sunAngle);
+}`;
+
+export const outputChunk = /* glsl */ `
+#include <tonemapping_fragment>
+#include <colorspace_fragment>`;

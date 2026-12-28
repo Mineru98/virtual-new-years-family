@@ -1,0 +1,15 @@
+partdown 3
+part "들보" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 종을 매다는 굵은 들보. 양 끝은 밖으로 빠져 보머리가 된다
+  sketch section on yz(-2.62 m) { r = rect(0.34 m, 0.42 m, center: [0, 3.57 m], corner: 55 mm) }
+  beam = extrude(section, 5.24 m)
+  sketch head_outline on xz(-0.13 m) { p = path([2.55 m, 3.42 m], line([2.62 m, 3.42 m]), arc([2.86 m, 3.60 m], through: [2.80 m, 3.47 m]), line([2.80 m, 3.72 m]), line([2.55 m, 3.72 m])) }
+  head = extrude(head_outline, 0.26 m)
+  other_head = mirror(head, across: yz)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

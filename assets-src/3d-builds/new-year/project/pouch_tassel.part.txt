@@ -1,0 +1,30 @@
+partdown 3
+part "술" {
+  material "Silk thread" (density: 1300 kg/m3)
+  color "#e6b85a"
+  made by "braiding" then cut
+  or bought
+
+  // 끈 끝에 매단 두 개의 술.
+  sketch r_0 on xy(76 mm) { a = ngon(10, across: 8 mm, center: [84 mm, -59 mm]) }
+  sketch r_1 on xy(66 mm) { a = ngon(10, across: 17 mm, center: [84 mm, -59 mm]) }
+  sketch r_2 on xy(58 mm) { a = ngon(10, across: 12 mm, center: [84 mm, -59 mm]) }
+  sketch r_3 on xy(50 mm) { a = ngon(10, across: 16 mm, center: [84 mm, -59 mm]) }
+  sketch r_4 on xy(14 mm) { a = ngon(10, across: 25 mm, center: [84 mm, -59 mm]) }
+  r_part_0 = loft([r_0, r_1])
+  r_part_1 = loft([r_1, r_2])
+  r_part_2 = loft([r_2, r_3])
+  r_part_3 = loft([r_3, r_4])
+  sketch l_0 on xy(76 mm) { a = ngon(10, across: 8 mm, center: [-84 mm, -59 mm]) }
+  sketch l_1 on xy(66 mm) { a = ngon(10, across: 17 mm, center: [-84 mm, -59 mm]) }
+  sketch l_2 on xy(58 mm) { a = ngon(10, across: 12 mm, center: [-84 mm, -59 mm]) }
+  sketch l_3 on xy(50 mm) { a = ngon(10, across: 16 mm, center: [-84 mm, -59 mm]) }
+  sketch l_4 on xy(14 mm) { a = ngon(10, across: 25 mm, center: [-84 mm, -59 mm]) }
+  l_part_0 = loft([l_0, l_1])
+  l_part_1 = loft([l_1, l_2])
+  l_part_2 = loft([l_2, l_3])
+  l_part_3 = loft([l_3, l_4])
+  color r_part_3 "#c62f35"
+  color l_part_3 "#c62f35"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

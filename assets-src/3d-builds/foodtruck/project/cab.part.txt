@@ -1,0 +1,34 @@
+partdown 3
+part "운전석과 잔부속" {
+  material "Leather" (density: 900 kg/m3)
+  color "#6d3f2a"
+  bought
+  use low = part("lower.part")
+  let e = low.long / 2
+  // 좌석 둘: 앉는 판과 기울어진 등받이
+  sketch seat_side on xz(620 mm) {
+    seat = polygon([[930 mm, 1000 mm], [1290 mm, 1000 mm], [1300 mm, 1090 mm], [1060 mm, 1080 mm], [985 mm, 1590 mm], [900 mm, 1580 mm]], corner: 24 mm)
+  }
+  seat = extrude(seat_side, 430 mm, down: true)
+  seat_l = extrude(seat_side, 430 mm, down: true, from: 810 mm)
+  // 계기판
+  sketch dash_side on xz(780 mm) { dash = polygon([[1500 mm, 1000 mm], [1625 mm, 1120 mm], [1600 mm, 1190 mm], [1490 mm, 1170 mm], [1450 mm, 1000 mm]]) }
+  dash = extrude(dash_side, 1560 mm, down: true)
+  // 운전대
+  frame wheel_axis = place(origin: [1395 mm, 405 mm, 1265 mm], z: [-0.6, 0, 0.8], x: [0, 1, 0])
+  sketch wheel_plan on wheel_axis { hoop = circle(d: 370 mm) - circle(d: 334 mm) + rect(340 mm, 26 mm) }
+  hoop = extrude(wheel_plan, 20 mm, both: true)
+  column = tube(along: [[1395 mm, 405 mm, 1265 mm], [1520 mm, 405 mm, 1100 mm]], d: 40 mm)
+  // 와이퍼 둘
+  wiper_a = tube(along: [[1712 mm, 90 mm, 1160 mm], [1664 mm, 250 mm, 1290 mm], [1650 mm, 560 mm, 1330 mm]], d: 14 mm, bend: 20 mm)
+  wiper_b = tube(along: [[1712 mm, -560 mm, 1160 mm], [1664 mm, -400 mm, 1290 mm], [1650 mm, -90 mm, 1330 mm]], d: 14 mm, bend: 20 mm)
+  // 뒤 번호판 자리의 새해 판
+  sketch plate_plan on yz(-e + 2 mm) { plate = rect(360 mm, 130 mm, center: [0, 500 mm]) }
+  plate = extrude(plate_plan, 14 mm, down: true)
+  sketch year_plan on yz(-e - 12 mm) { year = stroke([[112 mm, 530 mm], [78 mm, 530 mm], [78 mm, 500 mm], [112 mm, 470 mm], [74 mm, 470 mm]], width: 13 mm) + stroke([[50 mm, 464 mm], [50 mm, 530 mm], [18 mm, 530 mm], [18 mm, 470 mm], [44 mm, 470 mm]], width: 13 mm) + stroke([[-4 mm, 530 mm], [-38 mm, 530 mm], [-38 mm, 500 mm], [-4 mm, 470 mm], [-42 mm, 470 mm]], width: 13 mm) + stroke([[-62 mm, 530 mm], [-98 mm, 530 mm], [-76 mm, 464 mm]], width: 13 mm) }
+  year = extrude(year_plan, 5 mm, down: true)
+  color dash "#3b3532"
+  color hoop + column + wiper_a + wiper_b "#26241f"
+  color plate "#f4efe2"
+  color year "#9c4431"
+}

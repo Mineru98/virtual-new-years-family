@@ -1,0 +1,13 @@
+partdown 3
+part "나비 매듭 고리" {
+  material "Silk cord" (density: 1300 kg/m3)
+  color "#e4b453"
+  made by "braiding"
+  or made by print(process: "SLS"), material "PA12"
+
+  // 목 위쪽을 한 번 더 감은 끈과 양쪽으로 벌어진 고리.
+  wrap = tube(along: spline([[54 mm, 0, 190 mm], [40 mm, 24 mm, 190 mm], [0, 33 mm, 190 mm], [-40 mm, 24 mm, 190 mm], [-54 mm, 0, 190 mm], [-40 mm, -24 mm, 190 mm], [0, -33 mm, 190 mm], [40 mm, -24 mm, 190 mm], [54 mm, 0, 190 mm]]), d: 8 mm)
+  loop_a = tube(along: spline([[2.0 mm, -43.2 mm, 180.0 mm], [11.7 mm, -45.5 mm, 171.3 mm], [35.0 mm, -48.7 mm, 170.0 mm], [58.3 mm, -51.1 mm, 176.9 mm], [68.0 mm, -52.0 mm, 188.0 mm], [58.3 mm, -51.1 mm, 196.7 mm], [35.0 mm, -48.7 mm, 198.0 mm], [11.7 mm, -45.5 mm, 191.1 mm], [2.0 mm, -43.2 mm, 180.0 mm]]), d: 7 mm)
+  loop_b = tube(along: spline([[-2.0 mm, -43.2 mm, 180.0 mm], [-11.7 mm, -45.5 mm, 171.3 mm], [-35.0 mm, -48.7 mm, 170.0 mm], [-58.3 mm, -51.1 mm, 176.9 mm], [-68.0 mm, -52.0 mm, 188.0 mm], [-58.3 mm, -51.1 mm, 196.7 mm], [-35.0 mm, -48.7 mm, 198.0 mm], [-11.7 mm, -45.5 mm, 191.1 mm], [-2.0 mm, -43.2 mm, 180.0 mm]]), d: 7 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

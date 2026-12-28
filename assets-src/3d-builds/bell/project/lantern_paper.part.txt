@@ -1,0 +1,12 @@
+partdown 3
+part "한지 등" {
+  material "Paper" (density: 800 kg/m3)
+  color "#ffca8a"
+  made by "papering"
+  // 불빛이 비치는 한지 통
+  sketch half on xz { p = path([0, -135 mm], line([137.7 mm, -135 mm]), spline([[159.1 mm, -58.3 mm], [163.5 mm, 18.3 mm], [151 mm, 95 mm]]), line([0, 95 mm])) }
+  body = revolve(half, axis: y)
+
+  // 매다는 자리. 원점은 등 한가운데
+  frame hang = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

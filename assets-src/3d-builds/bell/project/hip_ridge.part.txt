@@ -1,0 +1,12 @@
+partdown 3
+part "추녀마루" {
+  material "Clay" (density: 2000 kg/m3)
+  color "#5b5f64"
+  made by mold then "firing"
+  // 귀를 향해 들려 오르는 추녀마루
+  sketch hip_end on place(origin: [2180 mm, -2180 mm, 5599.8 mm], z: [0.682108, -0.682108, -0.263546], x: [0.707107, 0.707107, 0]) { p = polygon([[-111.6 mm, -86.4 mm], [111.6 mm, -86.4 mm], [111.6 mm, 57.6 mm], [82.8 mm, 68.4 mm], [82.8 mm, 230.4 mm], [108 mm, 241.2 mm], [108 mm, 270 mm], [50.4 mm, 334.8 mm], [-50.4 mm, 334.8 mm], [-108 mm, 270 mm], [-108 mm, 241.2 mm], [-82.8 mm, 230.4 mm], [-82.8 mm, 68.4 mm], [-111.6 mm, 57.6 mm]]) }
+  hip = sweep(hip_end, along: spline([[2180 mm, -2180 mm, 5599.8 mm], [2657.5 mm, -2657.5 mm, 5415.3 mm], [3135 mm, -3135 mm, 5281.2 mm], [3612.5 mm, -3612.5 mm, 5198.3 mm], [4090 mm, -4090 mm, 5164.6 mm]]))
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "우체통 받침돌" {
+  material "Granite" (density: 2700 kg/m3)
+  color "#8b8680"
+  made by saw then grind
+  or made by mold, material "Concrete" (density: 2400 kg/m3)
+
+  // 화강석 받침 두 단.
+  sketch low_plan on xy { low = rect(720 mm, 550 mm, corner: 26 mm) }
+  low = extrude(low_plan, 74 mm)
+  low_edge = chamfer(edges(low.top, low.sides), 10 mm)
+  sketch high_plan on xy(74 mm) { high = rect(652 mm, 482 mm, corner: 40 mm) }
+  high = extrude(high_plan, 48 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

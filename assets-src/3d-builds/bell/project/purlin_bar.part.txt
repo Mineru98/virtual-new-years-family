@@ -1,0 +1,12 @@
+partdown 3
+part "장여" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 도리 밑을 받치는 장여
+  sketch bar_view on yz(-3310 mm) { r = rect(0.11 m, 0.17 m, center: [-2950 mm, 4310 mm]) }
+  bar = extrude(bar_view, 6620 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,26 @@
+partdown 3
+part "망원경 받침 놋쇠" {
+  material "360 brass"
+  color "#b98d4a"
+  made by turn
+  or made by cast, material "Bronze" (density: 8800 kg/m3)
+
+  // 바닥 볼트와 기둥 띠.
+  sketch bolt_plan on xy(28 mm) { bolts = repeat(ngon(6, across: 24 mm), at: ring(center: [0, 0], d: 360 mm, count: 6, start: 30 deg)) }
+  bolts = extrude(bolt_plan, 14 mm)
+  sketch band_half on xz { band = polygon([[96 mm, 760 mm], [105 mm, 760 mm], [105 mm, 774 mm], [96 mm, 774 mm]]) }
+  band = revolve(band_half, axis: y)
+  // 기둥 앞의 바다 풍경 명판.
+  sketch plaque_plan on xz(62 mm) { plaque = rect(84 mm, 118 mm, center: [0, 560 mm], corner: 40 mm) }
+  plaque = extrude(plaque_plan, 9 mm)
+  sketch view_plan on xz(70 mm) {
+    sun = circle(d: 32 mm, center: [0, 572 mm]) - rect(60 mm, 30 mm, center: [0, 555 mm])
+    waves = rect(62 mm, 4 mm, center: [0, 564 mm]) + rect(50 mm, 4 mm, center: [0, 552 mm]) + rect(34 mm, 4 mm, center: [0, 540 mm])
+    ray = rect(3 mm, 14 mm, center: [0, 28 mm])
+    rays = move(turn(ray, 60 deg) + turn(ray, 30 deg) + ray + turn(ray, -30 deg) + turn(ray, -60 deg), by: [0, 572 mm])
+    all = sun + waves + rays
+  }
+  view = extrude(view_plan, 4 mm)
+  color view "#e6c07c"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

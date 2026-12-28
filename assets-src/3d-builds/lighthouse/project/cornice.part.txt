@@ -1,0 +1,23 @@
+partdown 3
+part "기단 처마돌" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#e9e4d8"
+  made by cast
+  // 앞뒤와 양옆이 평평한 팔각형. 모서리 반지름을 키우면 원에 가까워진다
+  let oct = formula(af, c, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)]), corner: c))
+  let sharp = formula(af, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)])))
+  // 물끊기 턱이 있는 처마돌
+  sketch c0 on xy(3.24 m) { o = sharp(6.02 m) }
+  bed = extrude(c0, 90 mm)
+  sketch c1 on xy(3.33 m) { o = sharp(6.26 m) }
+  drip = extrude(c1, 150 mm)
+  drip_low = chamfer(edges(drip.bottom, drip.sides), 60 mm)
+  drip_high = chamfer(edges(drip.top, drip.sides), 25 mm)
+  // 탑신 쪽으로 기운 빗물 경사
+  sketch s0 on xy(3.47 m) { o = sharp(6.10 m) }
+  sketch s1 on xy(3.74 m) { o = sharp(4.96 m) }
+  slope = loft([s0, s1])
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

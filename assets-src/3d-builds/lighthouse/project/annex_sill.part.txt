@@ -1,0 +1,15 @@
+partdown 3
+part "별채 창턱" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#b7b0a2"
+  made by saw then grind
+  sketch front_sill_outline on xz(1.38 m) { r = rect(1.10 m, 80 mm, center: [5.05 m, 1.03 m]) }
+  front_sill = extrude(front_sill_outline, 0.24 m)
+  front_edge = chamfer(edges(front_sill.top, front_sill.end), 14 mm)
+  sketch side_sill_outline on yz(6.84 m) { r = rect(0.90 m, 80 mm, center: [0, 1.03 m]) }
+  side_sill = extrude(side_sill_outline, 0.24 m)
+  side_edge = chamfer(edges(side_sill.top, side_sill.end), 14 mm)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

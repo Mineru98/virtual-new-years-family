@@ -1,0 +1,21 @@
+partdown 3
+part "배기관과 차축" {
+  material "1018 steel"
+  color "#4a4845"
+  made by form
+  exhaust = tube(along: [[-250 mm, -560 mm, 158 mm], [-250 mm, 700 mm, 158 mm], [-420 mm, 800 mm, 150 mm], [-420 mm, 1500 mm, 150 mm], [-420 mm, 1742 mm, 190 mm]], d: 40 mm, bend: 60 mm)
+  silencer = sew([
+    [[[-181.2 mm, 100 mm, 150 mm], [-190.42 mm, 100 mm, 166 mm], [-215.6 mm, 100 mm, 177.71 mm], [-250 mm, 100 mm, 182 mm], [-284.4 mm, 100 mm, 177.71 mm], [-309.58 mm, 100 mm, 166 mm], [-318.8 mm, 100 mm, 150 mm], [-309.58 mm, 100 mm, 134 mm], [-284.4 mm, 100 mm, 122.29 mm], [-250 mm, 100 mm, 118 mm], [-215.6 mm, 100 mm, 122.29 mm], [-190.42 mm, 100 mm, 134 mm], [-181.2 mm, 100 mm, 150 mm]],
+     [[-164 mm, 192 mm, 150 mm], [-175.52 mm, 192 mm, 170 mm], [-207 mm, 192 mm, 184.64 mm], [-250 mm, 192 mm, 190 mm], [-293 mm, 192 mm, 184.64 mm], [-324.48 mm, 192 mm, 170 mm], [-336 mm, 192 mm, 150 mm], [-324.48 mm, 192 mm, 130 mm], [-293 mm, 192 mm, 115.36 mm], [-250 mm, 192 mm, 110 mm], [-207 mm, 192 mm, 115.36 mm], [-175.52 mm, 192 mm, 130 mm], [-164 mm, 192 mm, 150 mm]],
+     [[-164 mm, 284 mm, 150 mm], [-175.52 mm, 284 mm, 170 mm], [-207 mm, 284 mm, 184.64 mm], [-250 mm, 284 mm, 190 mm], [-293 mm, 284 mm, 184.64 mm], [-324.48 mm, 284 mm, 170 mm], [-336 mm, 284 mm, 150 mm], [-324.48 mm, 284 mm, 130 mm], [-293 mm, 284 mm, 115.36 mm], [-250 mm, 284 mm, 110 mm], [-207 mm, 284 mm, 115.36 mm], [-175.52 mm, 284 mm, 130 mm], [-164 mm, 284 mm, 150 mm]],
+     [[-164 mm, 376 mm, 150 mm], [-175.52 mm, 376 mm, 170 mm], [-207 mm, 376 mm, 184.64 mm], [-250 mm, 376 mm, 190 mm], [-293 mm, 376 mm, 184.64 mm], [-324.48 mm, 376 mm, 170 mm], [-336 mm, 376 mm, 150 mm], [-324.48 mm, 376 mm, 130 mm], [-293 mm, 376 mm, 115.36 mm], [-250 mm, 376 mm, 110 mm], [-207 mm, 376 mm, 115.36 mm], [-175.52 mm, 376 mm, 130 mm], [-164 mm, 376 mm, 150 mm]],
+     [[-164 mm, 468 mm, 150 mm], [-175.52 mm, 468 mm, 170 mm], [-207 mm, 468 mm, 184.64 mm], [-250 mm, 468 mm, 190 mm], [-293 mm, 468 mm, 184.64 mm], [-324.48 mm, 468 mm, 170 mm], [-336 mm, 468 mm, 150 mm], [-324.48 mm, 468 mm, 130 mm], [-293 mm, 468 mm, 115.36 mm], [-250 mm, 468 mm, 110 mm], [-207 mm, 468 mm, 115.36 mm], [-175.52 mm, 468 mm, 130 mm], [-164 mm, 468 mm, 150 mm]],
+     [[-181.2 mm, 560 mm, 150 mm], [-190.42 mm, 560 mm, 166 mm], [-215.6 mm, 560 mm, 177.71 mm], [-250 mm, 560 mm, 182 mm], [-284.4 mm, 560 mm, 177.71 mm], [-309.58 mm, 560 mm, 166 mm], [-318.8 mm, 560 mm, 150 mm], [-309.58 mm, 560 mm, 134 mm], [-284.4 mm, 560 mm, 122.29 mm], [-250 mm, 560 mm, 118 mm], [-215.6 mm, 560 mm, 122.29 mm], [-190.42 mm, 560 mm, 134 mm], [-181.2 mm, 560 mm, 150 mm]]]
+  ])
+  rear_shaft_left = tube(along: [[560 mm, 1125 mm, 300 mm], [690 mm, 1125 mm, 300 mm]], d: 56 mm, bend: 0)
+  front_shaft_left = tube(along: [[440 mm, -1125 mm, 300 mm], [690 mm, -1125 mm, 300 mm]], d: 50 mm, bend: 0)
+  rear_shaft_right = tube(along: [[-560 mm, 1125 mm, 300 mm], [-690 mm, 1125 mm, 300 mm]], d: 56 mm, bend: 0)
+  front_shaft_right = tube(along: [[-440 mm, -1125 mm, 300 mm], [-690 mm, -1125 mm, 300 mm]], d: 50 mm, bend: 0)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

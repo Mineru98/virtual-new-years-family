@@ -1,0 +1,15 @@
+partdown 3
+assembly "해돋이 산책로 소품" {
+  use bench = assembly("bench.asm")
+  use telescope = assembly("telescope.asm")
+  use letterbox = assembly("letterbox.asm")
+  use lamp = assembly("lamp.asm")
+  frame spot_bench = place(origin: [-1700 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_bench = fixed(spot_bench, bench.world, same_way: true)
+  frame spot_telescope = place(origin: [-300 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_telescope = fixed(spot_telescope, telescope.world, same_way: true)
+  frame spot_letterbox = place(origin: [700 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_letterbox = fixed(spot_letterbox, letterbox.world, same_way: true)
+  frame spot_lamp = place(origin: [1600 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [1, 0, 0])
+  joint stand_lamp = fixed(spot_lamp, lamp.world, same_way: true)
+}

@@ -1,0 +1,19 @@
+partdown 3
+part "망원경 고무와 손잡이" {
+  material "Rubber" (density: 1150 kg/m3)
+  color "#22262a"
+  made by mold
+  or made by turn, material "ABS"
+
+  param eye_z = 1050 mm in 950..1150 mm "눈 높이"
+
+  // 눈에 닿는 고무 컵.
+  sketch cup_plan on xz(194 mm) { cups = circle(d: 50 mm, center: [-35 mm, eye_z]) + circle(d: 50 mm, center: [35 mm, eye_z]) }
+  cups = extrude(cup_plan, 24 mm, draft: -14 deg)
+  sketch hole_plan on xz(218 mm) { holes = circle(d: 40 mm, center: [-35 mm, eye_z]) + circle(d: 40 mm, center: [35 mm, eye_z]) }
+  hollows = cut(hole_plan, depth: 16 mm)
+  // 방향을 돌리는 양쪽 손잡이.
+  grip_right = tube(along: [[60 mm, -96 mm, 922 mm], [130 mm, -110 mm, 922 mm], [205 mm, -176 mm, 938 mm]], d: 24 mm, bend: 26 mm)
+  grip_left = mirror(grip_right, across: yz)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

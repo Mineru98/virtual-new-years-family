@@ -1,0 +1,14 @@
+partdown 3
+part "추녀와 사래" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 귀를 떠받치며 휘어 오르는 추녀. 그 위에 사래가 겹친다
+  sketch chunyeo_outline on yz(-95 mm) { p = path([-2899.1 mm, 4690 mm], line([-2899.1 mm, 4510 mm]), spline([[-4171.9 mm, 4560 mm], [-5119.5 mm, 4707.4 mm]]), arc([-5289.2 mm, 4894.6 mm], through: [-5232.6 mm, 4768.5 mm]), line([-5232.6 mm, 4948.5 mm]), spline([[-4171.9 mm, 4810 mm], [-2899.1 mm, 4870 mm]])) }
+  chunyeo = extrude(chunyeo_outline, 0.19 m)
+  sketch sarae_outline on yz(-80 mm) { p = path([-4384.1 mm, 5169.3 mm], line([-4384.1 mm, 4999.3 mm]), spline([[-5091.2 mm, 4899.9 mm], [-5798.3 mm, 4874.4 mm]]), arc([-5939.7 mm, 5053.6 mm], through: [-5904.3 mm, 4943.6 mm]), line([-5911.4 mm, 5073.6 mm]), spline([[-5091.2 mm, 5099.9 mm], [-4384.1 mm, 5169.3 mm]])) }
+  sarae = extrude(sarae_outline, 0.16 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

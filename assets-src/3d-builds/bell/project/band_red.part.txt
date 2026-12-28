@@ -1,0 +1,12 @@
+partdown 3
+part "머리초 붉은 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#b0452e"
+  made by coat
+  // 창방 양 끝 머리초. 나무 겉에 칠한 띠
+  sketch bands_outline on xz(2257 mm) { r = repeat(rect(90 mm, 0.326 m), at: [[1980 mm, 3.30 m], [-1980 mm, 3.30 m], [1400 mm, 3.30 m], [-1400 mm, 3.30 m]]) }
+  bands = extrude(bands_outline, 0.186 m)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

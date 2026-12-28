@@ -1,0 +1,17 @@
+partdown 3
+part "공포 첨차" {
+  material "Pine" (density: 500 kg/m3)
+  color "#3d7a68"
+  made by saw then "joinery" then coat
+  // 첫 단: 벽을 따라 놓인 첨차
+  sketch arm_1_outline on xz(-50 mm) { p = polygon([[-370 mm, 240 mm], [-370 mm, 160 mm], [-325 mm, 112 mm], [-240 mm, 90 mm], [240 mm, 90 mm], [325 mm, 112 mm], [370 mm, 160 mm], [370 mm, 240 mm]]) }
+  arm_1 = extrude(arm_1_outline, 0.1 m)
+  // 둘째 단: 더 길게 나온 첨차
+  sketch arm_2_outline on xz(-50 mm) { p = polygon([[-530 mm, 440 mm], [-530 mm, 360 mm], [-485 mm, 312 mm], [-400 mm, 290 mm], [400 mm, 290 mm], [485 mm, 312 mm], [530 mm, 360 mm], [530 mm, 440 mm]]) }
+  arm_2 = extrude(arm_2_outline, 0.1 m)
+  sketch arm_out_outline on xz(0.26 m) { p = polygon([[-370 mm, 440 mm], [-370 mm, 360 mm], [-325 mm, 312 mm], [-240 mm, 290 mm], [240 mm, 290 mm], [325 mm, 312 mm], [370 mm, 360 mm], [370 mm, 440 mm]]) }
+  arm_out = extrude(arm_out_outline, 90 mm)
+
+  // 평방 윗면에 앉는 자리
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

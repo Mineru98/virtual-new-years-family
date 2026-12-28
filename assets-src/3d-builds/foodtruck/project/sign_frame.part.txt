@@ -1,0 +1,13 @@
+partdown 3
+part "간판 받침대" {
+  material "1018 steel"
+  color "#4b4038"
+  made by saw then weld then coat
+  use sign = part("sign.part")
+  let front_y = sign.front_y
+  // 받침대와 뒤 버팀대
+  sketch post_plan on xz(-front_y - 45 mm) { posts = repeat(rect(40 mm, 130 mm), at: [[-920 mm, 2390 mm], [-370.0 mm, 2390 mm], [180 mm, 2390 mm]]) }
+  posts = extrude(post_plan, 30 mm)
+  brace_a = tube(along: [[-920 mm, front_y + 50 mm, 2820 mm], [-920 mm, front_y + 420 mm, 2345 mm]], d: 24 mm)
+  braces = repeat(brace_a, count: 2, by: [1100 mm, 0, 0])
+}

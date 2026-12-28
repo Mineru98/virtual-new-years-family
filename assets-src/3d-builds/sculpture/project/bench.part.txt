@@ -1,0 +1,34 @@
+partdown 3
+part "걸터앉는 나무 단" {
+  material "Weathered larch" (density: 560 kg/m3)
+  color "#b08a5e"
+  made by saw then "sanding" then coat
+  param wide = 1760 mm in 1400..2000 mm "앉는 너비"
+  param seat_h = 420 mm in 380..460 mm "앉는 높이"
+  param deep = 420 mm in 380..460 mm "앉는 깊이"
+  param deck_top = 160 mm in 100..200 mm "데크 윗면 높이"
+  param slat_t = 42 mm in 30..50 mm "널 두께"
+  let front_y = -330 mm
+  let cx = -560 mm
+  let z_top = deck_top + seat_h
+  let pitch = (deep + 8 mm) / 5
+  // 앉는 널 다섯 장, 앞널은 오금이 닿아 크게 둥글린다
+  sketch slat_side on yz(cx - wide / 2) {
+    slats = repeat(rect(pitch - 8 mm, slat_t, center: [front_y + (pitch - 8 mm) / 2, z_top - slat_t / 2], corner: 7 mm), at: row(from: [pitch, 0], to: [4 * pitch, 0], count: 4)) + rect(pitch - 8 mm, slat_t, center: [front_y + (pitch - 8 mm) / 2, z_top - slat_t / 2], corner: [7 mm, 7 mm, 7 mm, 22 mm])
+    face_boards = repeat(rect(32 mm, 98 mm, center: [front_y + 44 mm, deck_top + 86 mm], corner: 6 mm), at: row(from: [0, 0], to: [0, 2 * 106 mm], count: 3))
+    back_boards = rect(32 mm, 330 mm, center: [front_y + deep - 30 mm, deck_top + 200 mm])
+    all = slats + face_boards + back_boards
+  }
+  slats = extrude(slat_side, wide)
+  // 양 끝과 가운데의 받침틀
+  sketch frame_side on yz(cx - wide / 2 + 45 mm) {
+    side = rect(deep - 112 mm, seat_h - slat_t - 6 mm, center: [front_y + deep / 2 + 7 mm, deck_top + (seat_h - slat_t) / 2 + 2 mm])
+  }
+  frame_l = extrude(frame_side, 40 mm)
+  sketch frame_side_r on yz(cx + wide / 2 - 85 mm) {
+    side = rect(deep - 112 mm, seat_h - slat_t - 6 mm, center: [front_y + deep / 2 + 7 mm, deck_top + (seat_h - slat_t) / 2 + 2 mm])
+  }
+  frame_r = extrude(frame_side_r, 40 mm)
+  color frame_l "#7d6042"
+  color frame_r "#7d6042"
+}

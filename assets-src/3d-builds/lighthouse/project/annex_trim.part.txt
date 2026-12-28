@@ -1,0 +1,25 @@
+partdown 3
+part "별채 나무 부재" {
+  material "Pine" (density: 500 kg/m3)
+  color "#5f7f86"
+  made by saw then coat
+  // 박공널
+  let board = formula(s, is: polygon([[0, 3.120 m], [s * 1.870 m, 2.132 m], [s * 1.870 m, 1.982 m], [0, 2.970 m]]))
+  sketch barge_outline on yz(7.16 m) { a = board(1)
+    b = board(-1) }
+  barge = extrude(barge_outline, 50 mm)
+  // 창틀과 덧문
+  sketch front_frame_outline on xz(1.40 m) { o = rect(0.92 m, 0.92 m, center: [5.05 m, 1.52 m]) - rect(0.38 m, 0.38 m, center: [4.84 m, 1.73 m]) - rect(0.38 m, 0.38 m, center: [5.26 m, 1.73 m]) - rect(0.38 m, 0.38 m, center: [4.84 m, 1.31 m]) - rect(0.38 m, 0.38 m, center: [5.26 m, 1.31 m]) }
+  front_frame = extrude(front_frame_outline, 50 mm)
+  sketch side_frame_outline on yz(6.86 m) { o = rect(0.72 m, 0.92 m, center: [0, 1.52 m]) - rect(0.28 m, 0.38 m, center: [-0.165 m, 1.73 m]) - rect(0.28 m, 0.38 m, center: [0.165 m, 1.73 m]) - rect(0.28 m, 0.38 m, center: [-0.165 m, 1.31 m]) - rect(0.28 m, 0.38 m, center: [0.165 m, 1.31 m]) }
+  side_frame = extrude(side_frame_outline, 50 mm)
+  let shutter = formula(x, is: rect(0.44 m, 0.98 m, center: [x, 1.52 m]))
+  sketch front_shutters_outline on xz(1.495 m) { a = shutter(4.35 m)
+    b = shutter(5.75 m) }
+  front_shutters = extrude(front_shutters_outline, 45 mm)
+  sketch panels_outline on xz(1.54 m) { p = repeat(rect(0.31 m, 0.36 m), at: [[4.35 m, 1.75 m], [4.35 m, 1.29 m], [5.75 m, 1.75 m], [5.75 m, 1.29 m]]) }
+  panels = extrude(panels_outline, 18 mm, draft: 45 deg)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

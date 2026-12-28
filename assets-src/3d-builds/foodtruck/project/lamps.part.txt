@@ -1,0 +1,24 @@
+partdown 3
+part "주방 등" {
+  material "1018 steel"
+  color "#9c3a28"
+  bought
+  param x1 = -1040 mm "첫 등 위치"
+  param step = 720 mm "등 간격"
+  param y = -430 mm "등 앞뒤 위치"
+  // 법랑 갓
+  sketch shade_half on xz(-y) {
+    shade = polygon([[x1, 1800 mm], [x1 + 26 mm, 1800 mm], [x1 + 40 mm, 1770 mm], [x1 + 118 mm, 1706 mm], [x1 + 118 mm, 1698 mm], [x1 + 100 mm, 1700 mm], [x1, 1760 mm]])
+  }
+  shade = revolve(shade_half, axis: y, at: x1)
+  sketch cord_plan on xy(1790 mm) { cord = move(ngon(6, across: 9 mm), by: [x1, y]) }
+  cord = extrude(cord_plan, 505 mm)
+  // 따뜻한 전구
+  sketch bulb_half on xz(-y) { bulb = polygon([[x1, 1764 mm], [x1 + 30 mm, 1748 mm], [x1 + 44 mm, 1712 mm], [x1 + 28 mm, 1684 mm], [x1, 1674 mm]]) }
+  bulb = revolve(bulb_half, axis: y, at: x1)
+  shades = repeat(shade, count: 3, by: [step, 0, 0])
+  cords = repeat(cord, count: 3, by: [step, 0, 0])
+  bulbs = repeat(bulb, count: 3, by: [step, 0, 0])
+  color bulb + bulbs "#ffd08a"
+  color cord + cords "#2c2826"
+}

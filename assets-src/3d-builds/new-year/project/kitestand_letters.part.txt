@@ -1,0 +1,44 @@
+partdown 3
+part "연날리기 글자" {
+  material "Birch" (density: 640 kg/m3)
+  color "#5a2a1c"
+  made by laser then coat
+  or made by cnc_router, material "Pine" (density: 520 kg/m3)
+
+  // 글자를 획으로 그려 붙인다.
+  frame face = place(origin: [0, 93.7 mm, 1130.3 mm], z: [0, -cos(12 deg), sin(12 deg)], x: [1, 0, 0])
+  sketch yeon_plan on face {
+    s0 = stroke([[-128.5 mm, 30.2 mm], [-106.4 mm, 30.2 mm]], width: 13.0 mm)
+    s1 = stroke([[-128.5 mm, 11.5 mm], [-106.4 mm, 11.5 mm]], width: 13.0 mm)
+    s2 = stroke([[-99.6 mm, 47.2 mm], [-99.6 mm, -10.6 mm]], width: 13.0 mm)
+    s3 = stroke([[-145.5 mm, -17.4 mm], [-145.5 mm, -42.9 mm], [-91.1 mm, -42.9 mm]], width: 13.0 mm)
+    o0 = ngon(14, across: 37.1 mm, center: [-140.4 mm, 20.0 mm]) - ngon(14, across: 11.1 mm, center: [-140.4 mm, 20.0 mm])
+    all = s0 + s1 + s2 + s3 + o0
+  }
+  yeon = extrude(yeon_plan, 6.0 mm)
+  sketch nal_plan on face {
+    s0 = stroke([[-40.3 mm, 43.8 mm], [-40.3 mm, 9.8 mm], [-4.6 mm, 9.8 mm]], width: 13.0 mm)
+    s1 = stroke([[12.4 mm, 47.2 mm], [12.4 mm, 3.0 mm]], width: 13.0 mm)
+    s2 = stroke([[12.4 mm, 25.1 mm], [29.4 mm, 25.1 mm]], width: 13.0 mm)
+    s3 = stroke([[-36.9 mm, -5.5 mm], [14.1 mm, -5.5 mm], [14.1 mm, -24.2 mm], [-35.2 mm, -24.2 mm], [-35.2 mm, -44.6 mm], [19.2 mm, -44.6 mm]], width: 13.0 mm)
+    all = s0 + s1 + s2 + s3
+  }
+  nal = extrude(nal_plan, 6.0 mm)
+  sketch ri_plan on face {
+    s0 = stroke([[70.0 mm, 38.7 mm], [110.8 mm, 38.7 mm], [110.8 mm, 8.1 mm], [71.7 mm, 8.1 mm], [71.7 mm, -25.9 mm], [114.2 mm, -25.9 mm]], width: 13.0 mm)
+    s1 = stroke([[132.9 mm, 47.2 mm], [132.9 mm, -48.0 mm]], width: 13.0 mm)
+    all = s0 + s1
+  }
+  ri = extrude(ri_plan, 6.0 mm)
+  sketch gi_plan on face {
+    s0 = stroke([[182.0 mm, 35.3 mm], [224.5 mm, 35.3 mm], [217.7 mm, 3.0 mm], [187.1 mm, -27.6 mm]], width: 13.0 mm)
+    s1 = stroke([[244.9 mm, 47.2 mm], [244.9 mm, -48.0 mm]], width: 13.0 mm)
+    all = s0 + s1
+  }
+  gi = extrude(gi_plan, 6.0 mm)
+  // 글자 옆의 작은 방패연.
+  sketch icon_plan on face { icon = rect(74 mm, 94 mm, center: [-262 mm, 2 mm]) - ngon(12, across: 26 mm, center: [-262 mm, 4 mm]) }
+  icon = extrude(icon_plan, 6 mm)
+  color icon "#c5342a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

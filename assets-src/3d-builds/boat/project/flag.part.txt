@@ -1,0 +1,20 @@
+partdown 3
+part "고물 깃대와 새해 띠" {
+  material "Polyester" (density: 1380 kg/m3)
+  color "#c23b2c"
+  made by sew
+  // 깃대와 받침
+  pole = tube(along: [[0, 3480 mm, 548 mm], [0, 3480 mm, 1980 mm]], d: 26 mm)
+  sketch knob_half on xz(-3480 mm) { knob = polygon([[0, 1978 mm], [22 mm, 1984 mm], [28 mm, 2004 mm], [18 mm, 2026 mm], [0, 2032 mm]]) }
+  knob = revolve(knob_half, axis: y)
+  // 바람에 물결치는 무늬 없는 띠 세 폭
+  sketch red_band_plan on xy(1880 mm) { cloth = stroke([7.0 mm, 3492.0 mm], spline([[26.8 mm, 3672.0 mm], [-21.5 mm, 3852.0 mm], [-44.3 mm, 4032.0 mm], [41.3 mm, 4212.0 mm], [57.3 mm, 4392.0 mm]]), width: 7 mm) }
+  red_band = extrude(red_band_plan, 62 mm)
+  sketch gold_band_plan on xy(1770 mm) { cloth = stroke([19.8 mm, 3492.0 mm], spline([[0.1 mm, 3640.0 mm], [-46.1 mm, 3788.0 mm], [8.1 mm, 3936.0 mm], [71.1 mm, 4084.0 mm], [-23.3 mm, 4232.0 mm]]), width: 7 mm) }
+  gold_band = extrude(gold_band_plan, 62 mm)
+  sketch cream_band_plan on xy(1660 mm) { cloth = stroke([8.7 mm, 3492.0 mm], spline([[-24.9 mm, 3604.0 mm], [-15.4 mm, 3716.0 mm], [47.6 mm, 3828.0 mm], [16.1 mm, 3940.0 mm], [-71.4 mm, 4052.0 mm]]), width: 7 mm) }
+  cream_band = extrude(cream_band_plan, 62 mm)
+  color pole "#b9854e"
+  color knob + gold_band "#e3ab3c"
+  color cream_band "#f2e6c8"
+}

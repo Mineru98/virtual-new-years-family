@@ -1,0 +1,65 @@
+partdown 3
+part "아래 차체 (벽돌색)" {
+  material "1018 steel"
+  color "#9c4431"
+  made by form then weld then coat
+  param long = 3780 mm in 3600..4200 mm "차 길이"
+  param wide = 1800 mm in 1600..2000 mm "차 너비"
+  param high = 2350 mm in 2200..2500 mm "차 높이"
+  param belt = 908 mm in 850..1050 mm "허리선 높이"
+  param sill = 300 mm in 240..360 mm "문턱 높이"
+  param soft = 185 mm in 100..220 mm "모서리 둥글기"
+  param wheel_r = 330 mm in 300..360 mm "바퀴 반지름"
+  param front_x = 1180 mm "앞바퀴 위치"
+  param rear_x = -1130 mm "뒷바퀴 위치"
+  let e = long / 2
+  let w = wide / 2
+
+  // 옆모습을 폭만큼 뽑고 모서리를 식빵처럼 둥글린다
+  sketch side_view on xz {
+    outline = polygon([[-e, 100 mm], [e, 100 mm], [e, 1010 mm], [1700 mm, 1130 mm], [1380 mm, high], [-e, high]], corner: [0, 0, 220 mm, 60 mm, 260 mm, 260 mm])
+  }
+  loaf = extrude(side_view, wide, both: true)
+  round_off = fillet(edges(loaf.start, loaf.sides) + edges(loaf.end, loaf.sides), soft)
+  below = cut(below: xy(sill))
+  above = cut(above: xy(belt - 17 mm))
+
+  // 물결 골판: 허리를 두르는 가로 골
+  sketch rib_plan on xy(360 mm) {
+    ribs = rect(long + 32 mm, wide + 32 mm, corner: soft + 16 mm) & rect(2800 mm, 3000 mm, center: [-e + 1350 mm, 0]) - rect(200 mm, 1230 mm, center: [-e, 0])
+  }
+  rib = extrude(rib_plan, 46 mm)
+  rib_soft = chamfer(edges(rib.top, rib.sides) + edges(rib.bottom, rib.sides), 13 mm)
+  ribs = repeat(rib + rib_soft, count: 6, by: [0, 0, 88 mm])
+
+  // 바퀴집
+  sketch arch_plan on xz(w + 100 mm) {
+    arches = circle(r: wheel_r + 62 mm, center: [front_x, wheel_r]) + circle(r: wheel_r + 62 mm, center: [rear_x, wheel_r])
+  }
+  arches_right = cut(arch_plan, depth: 370 mm)
+  sketch arch_plan_l on xz(-w + 270 mm) {
+    arches = circle(r: wheel_r + 62 mm, center: [front_x, wheel_r]) + circle(r: wheel_r + 62 mm, center: [rear_x, wheel_r])
+  }
+  arches_left = cut(arch_plan_l, depth: 370 mm)
+
+  // 앞 그릴 오목면
+  sketch grille_plan on yz(e) { mouth = rect(760 mm, 300 mm, center: [0, 690 mm], corner: 90 mm) }
+  grille_mouth = cut(grille_plan, depth: 60 mm)
+
+  // 운전석 문과 뒷문 틈
+  let gap_rect = formula(a, b, cx, cz, r, is: rect(a + 8 mm, b + 8 mm, center: [cx, cz], corner: r + 4 mm) - rect(a - 8 mm, b - 8 mm, center: [cx, cz], corner: r - 4 mm))
+  sketch door_plan on xz(w) {
+    leaf = polygon([[860 mm, 772 mm], [1470 mm, 772 mm], [1470 mm, 1150 mm], [1238 mm, 2050 mm], [860 mm, 2050 mm]], corner: 60 mm)
+    cab_door = offset(leaf, 5 mm) - offset(leaf, -5 mm)
+  }
+  door_right = cut(door_plan, depth: 9 mm)
+  sketch door_plan_l on xz(-w + 9 mm) {
+    leaf = polygon([[860 mm, 772 mm], [1470 mm, 772 mm], [1470 mm, 1150 mm], [1238 mm, 2050 mm], [860 mm, 2050 mm]], corner: 60 mm)
+    cab_door = offset(leaf, 5 mm) - offset(leaf, -5 mm)
+  }
+  door_left = cut(door_plan_l, depth: 9 mm)
+  sketch rear_plan on yz(-e + 5 mm) { doors = gap_rect(1120 mm, 1690 mm, 0, 1240 mm, 60 mm) + rect(8 mm, 1690 mm, center: [0, 1240 mm]) }
+  rear_doors = cut(rear_plan, depth: 20 mm)
+  color above "#a08a6c"
+  color grille_mouth "#2a2523"
+}

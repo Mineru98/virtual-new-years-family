@@ -1,0 +1,15 @@
+partdown 3
+part "종 걸쇠" {
+  material "Wrought iron" (density: 7700 kg/m3)
+  color "#33302d"
+  made by forge
+  // 들보를 감싼 쇠띠와 고리
+  sketch strap_outline on xz(-200 mm) { r = rect(0.09 m, 0.03 m, center: [0, 3.35 m]) }
+  strap = extrude(strap_outline, 400 mm)
+  // 종 고리를 꿰는 길쭉한 쇠고리
+  sketch link_plan on yz(-20 mm) { l = slot(from: [0, 2.925 m], to: [0, 3.27 m], width: 0.19 m) - slot(from: [0, 2.925 m], to: [0, 3.27 m], width: 0.11 m) }
+  link = extrude(link_plan, 40 mm)
+
+  // 들보에 매달린 자리
+  frame hang = place(origin: [0, 0, 3300 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

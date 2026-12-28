@@ -1,0 +1,13 @@
+partdown 3
+part "당목" {
+  material "Zelkova" (density: 700 kg/m3)
+  color "#8a6239"
+  made by turn then "oiling"
+  param d = 0.22 m in 0.18..0.28 m "당목 지름"
+  // 종을 치는 통나무. 닿는 끝은 둥글게 닳았다
+  sketch half on place(origin: [0, 0, 1600 mm], z: [0, -1, 0], x: [1, 0, 0]) { p = path([900 mm, 0], spline([[915 mm, 62 mm], [970 mm, d / 2 - 4 mm]]), line([2450 mm, d / 2]), line([2970 mm, d / 2 - 8 mm]), line([3000 mm, d / 2 - 34 mm]), line([3000 mm, 0])) }
+  log = revolve(half, axis: x)
+
+  // 밧줄 위 끝의 한가운데. 여기를 축으로 흔들린다
+  frame swing = place(origin: [1950 mm, 0, 3360 mm], z: [0, 1, 0], x: [1, 0, 0])
+}

@@ -1,0 +1,15 @@
+partdown 3
+part "바구니 속 보자기" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#e4d3ae"
+  made by cut then sew
+  or bought
+  // 바구니 안에 깐 무명 보자기. 가운데가 살짝 부풀어 있다.
+  sketch low on xy(236 mm) { a = ngon(12, across: 402 mm, center: [-150 mm, 0]) }
+  sketch high on xy(262 mm) { a = ngon(12, across: 300 mm, center: [-158 mm, -6 mm]) }
+  puff = loft([low, high])
+  sketch crown on xy(276 mm) { a = ngon(12, across: 130 mm, center: [-164 mm, 12 mm]) }
+  crest = loft([high, crown])
+  color crest "#efe0bf"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

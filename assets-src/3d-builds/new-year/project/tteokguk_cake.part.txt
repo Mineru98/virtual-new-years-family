@@ -1,0 +1,12 @@
+partdown 3
+part "어슷 썬 떡" {
+  material "Rice cake" (density: 1150 kg/m3)
+  color "#fbf8ee"
+  made by cut
+  or made by mold, material "Silicone" (density: 1150 kg/m3)
+
+  // 길쭉한 타원으로 썬 가래떡.
+  sketch plan on xy(-3 mm) { slice = polygon(plot(t, from: 0 deg, to: 334.3 deg, count: 14, at: [25 mm * cos(t), 15 mm * sin(t)])) }
+  slice = extrude(plan, 6 mm, draft: 14 deg)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

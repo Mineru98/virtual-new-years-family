@@ -1,0 +1,35 @@
+partdown 3
+part "바닥돌과 계단" {
+  material "Granite" (density: 2650 kg/m3)
+  color "#a7a297"
+  made by saw then grind
+  param af = 7.6 m in 7..9 m "바닥 팔각형 폭"
+  param rise = 180 mm in 150..200 mm "계단 한 단 높이"
+  param run = 320 mm in 280..350 mm "계단 한 단 깊이"
+  // 앞뒤와 양옆이 평평한 팔각형. 모서리 반지름을 키우면 원에 가까워진다
+  let oct = formula(af, c, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)]), corner: c))
+  let sharp = formula(af, is: polygon(plot(t, from: 0, to: 7, count: 8, at: [af / 2 / cos(22.5 deg) * cos(22.5 deg + 45 deg * t), af / 2 / cos(22.5 deg) * sin(22.5 deg + 45 deg * t)])))
+  // 등대를 두른 화강석 바닥
+  sketch apron_plan on xy { o = sharp(af) }
+  apron = extrude(apron_plan, rise)
+  apron_edge = chamfer(edges(apron.top, apron.sides), 25 mm)
+  // 문 앞 디딤판과 두 단
+  sketch landing_plan on xy { r = rect(1.9 m, 1.5 m, center: [0, -3.35 m]) }
+  landing = extrude(landing_plan, 3 * rise)
+  landing_edge = chamfer(edges(landing.top, landing.front), 18 mm)
+  sketch step_plan on xy { r = rect(1.9 m, 1.5 m + run, center: [0, -3.35 m - run / 2]) }
+  step = extrude(step_plan, 2 * rise)
+  step_edge = chamfer(edges(step.top, step.front), 18 mm)
+  sketch low_plan on xy { r = rect(1.9 m, 1.5 m + 2 * run, center: [0, -3.35 m - run]) }
+  low = extrude(low_plan, rise)
+  low_edge = chamfer(edges(low.top, low.front), 18 mm)
+  // 계단 양옆 소맷돌
+  sketch cheek_side on yz(0.93 m) { p = polygon([[-2.9 m, 0], [-4.78 m, 0], [-4.78 m, 0.26 m], [-4.62 m, 0.34 m], [-4.02 m, 0.70 m], [-2.9 m, 0.70 m]]) }
+  cheek = extrude(cheek_side, 240 mm)
+  cheek_edge = chamfer(edges(cheek.side(edge[2]) + cheek.side(edge[3]) + cheek.side(edge[4]), cheek.start + cheek.end), 22 mm)
+  other_cheek = mirror(cheek, across: yz)
+  other_cheek_edge = mirror(cheek_edge, across: yz)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

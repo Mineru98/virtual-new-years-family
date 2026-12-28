@@ -1,0 +1,46 @@
+partdown 3
+part "망원경 놋쇠 장식" {
+  material "360 brass"
+  color "#c09650"
+  made by turn then machine
+  or made by cast, material "Bronze" (density: 8800 kg/m3)
+
+  param eye_z = 1050 mm in 950..1150 mm "눈 높이"
+
+  // 대물렌즈 둘레의 테.
+  sketch rim_plan on xz(-258 mm) {
+    left = circle(d: 124 mm, center: [-66 mm, eye_z]) - circle(d: 94 mm, center: [-66 mm, eye_z])
+    right = circle(d: 124 mm, center: [66 mm, eye_z]) - circle(d: 94 mm, center: [66 mm, eye_z])
+    all = left + right
+  }
+  rims = extrude(rim_plan, 32 mm, down: true)
+  // 접안 통의 띠와 양옆 손잡이 나사.
+  sketch eye_rim_plan on xz(176 mm) { rings = circle(d: 58 mm, center: [-35 mm, eye_z]) + circle(d: 58 mm, center: [35 mm, eye_z]) }
+  eye_rims = extrude(eye_rim_plan, 10 mm)
+  sketch knob_plan on yz(176 mm) { knob = circle(d: 54 mm, center: [0, eye_z]) }
+  knob_right = extrude(knob_plan, 16 mm, draft: 14 deg)
+  knob_left = mirror(knob_right, across: yz)
+  // 회전 고리.
+  sketch ring_half on xz { ring = polygon([[60 mm, 819 mm], [96 mm, 819 mm], [96 mm, 830 mm], [60 mm, 830 mm]]) }
+  bearing = revolve(ring_half, axis: y)
+  // 동전 넣는 판: 떠오르는 해와 동전 구멍.
+  sketch plate_plan on xz(130 mm) {
+    plate = rect(104 mm, 80 mm, center: [0, 940 mm], corner: 12 mm) - slot(from: [18 mm, 948 mm], to: [18 mm, 968 mm], width: 5 mm)
+  }
+  plate = extrude(plate_plan, 5 mm)
+  sketch sun_plan on xz(134 mm) {
+    sun = circle(d: 26 mm, center: [-22 mm, 950 mm]) - rect(60 mm, 30 mm, center: [-22 mm, 933 mm])
+    sea = rect(44 mm, 3 mm, center: [-22 mm, 944 mm]) + rect(30 mm, 3 mm, center: [-22 mm, 938 mm])
+    cup = rect(62 mm, 9 mm, center: [0, 914 mm])
+    all = sun + sea + cup
+  }
+  relief = extrude(sun_plan, 5 mm)
+  // 몸통 위의 방위판.
+  sketch dial_plan on xy(eye_z + 78 mm) { dial = circle(d: 96 mm, center: [0, 34 mm]) }
+  dial = extrude(dial_plan, 12 mm, draft: 10 deg)
+  sketch needle_plan on xy(eye_z + 89 mm) { needle = polygon([[0, 72 mm], [7 mm, 34 mm], [0, 24 mm], [-7 mm, 34 mm]]) }
+  needle = extrude(needle_plan, 3 mm)
+  color relief "#f0d296"
+  color needle "#7a2a1e"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "풍경" {
+  material "Bronze" (density: 8800 kg/m3)
+  color "#8a6b3a"
+  made by cast
+  // 추녀 끝에 매단 작은 풍경과 물고기 추
+  sketch body_outline on xz { p = path([0, 0], line([12 mm, 0]), spline([[42 mm, -28 mm], [50 mm, -95 mm], [62 mm, -140 mm]]), line([52 mm, -140 mm]), line([0, -60 mm])) }
+  body = revolve(body_outline, axis: y)
+  sketch hook_outline on xz(-4 mm) { r = rect(8 mm, 0.12 m, center: [0, 50 mm]) }
+  hook = extrude(hook_outline, 8 mm)
+  sketch chain_outline on xz(-3 mm) { r = rect(6 mm, 0.17 m, center: [0, -0.13 m]) }
+  chain = extrude(chain_outline, 6 mm)
+  sketch fish_outline on xz(-3 mm) { p = polygon([[0, -0.20 m], [38 mm, -0.235 m], [80 mm, -0.205 m], [80 mm, -0.275 m], [38 mm, -0.245 m], [0, -0.28 m], [-48 mm, -0.24 m]]) }
+  fish = extrude(fish_outline, 6 mm)
+
+  frame top = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

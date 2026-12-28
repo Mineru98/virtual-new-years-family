@@ -1,0 +1,16 @@
+partdown 3
+part "등불 대나무 테" {
+  material "Bamboo" (density: 700 kg/m3)
+  color "#b58a4e"
+  made by cut then bend
+  or made by bend, material "Rattan" (density: 600 kg/m3)
+  // 얇은 대나무 테와 불잔을 거는 십자 살.
+  sketch hoop_plan on xy(-6 mm) { hoop = ngon(16, across: 356 mm) - ngon(16, across: 330 mm) }
+  hoop = extrude(hoop_plan, 12 mm)
+  sketch cross_plan on xy(-2 mm) { cross = rect(340 mm, 5 mm) + rect(5 mm, 340 mm) }
+  cross = extrude(cross_plan, 4 mm)
+  sketch cup_plan on xy(0) { cup = ngon(10, across: 64 mm) }
+  cup = extrude(cup_plan, 26 mm, draft: -8 deg)
+  color cup "#a8853f"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

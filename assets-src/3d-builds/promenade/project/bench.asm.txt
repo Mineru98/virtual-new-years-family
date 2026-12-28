@@ -1,0 +1,9 @@
+partdown 3
+assembly "해돋이 벤치" {
+  use bolts = part("bench_bolts.part")
+  use iron = part("bench_iron.part")
+  use slats = part("bench_slats.part")
+  joint fix_bolts = fixed(world, bolts.base, same_way: true)
+  joint fix_iron = fixed(world, iron.base, same_way: true)
+  joint fix_slats = fixed(world, slats.base, same_way: true)
+}

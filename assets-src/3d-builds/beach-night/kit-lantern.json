@@ -1,0 +1,7 @@
+{"out": "sky-lantern.glb", "ratio": 0.025, "error": 0.03, "pick": "lantern.*", "offset": [-900, 0, 0], "parts": {"sky-lantern": {}}, "ao": {"distance": 0.15, "samples": 64},
+  "bodies": [
+    {"match": "lantern.paper", "rough": 0.9, "emissive": 0.6, "pattern": "fabric", "faces": {"band": {"emissive": 0.4}, "low": {"emissive": 0.68}, "top": {"emissive": 0.55}, "hollow": {"emissive": 0.7}}},
+    {"match": "lantern.frame", "rough": 0.7, "pattern": "wood"},
+    {"match": "lantern.flame", "rough": 1, "emissive": 1}
+  ]
+}

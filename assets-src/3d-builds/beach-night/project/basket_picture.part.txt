@@ -1,0 +1,29 @@
+partdown 3
+part "안내판 그림" {
+  material "Birch" (density: 640 kg/m3)
+  color "#f3e3bd"
+  made by laser then coat
+  or made by cnc_router, material "Pine" (density: 520 kg/m3)
+  // 왼쪽은 터지는 불꽃막대, 오른쪽은 떠오르는 등불.
+  sketch spark_plan on xz(17 mm) {
+    ray = polygon([[-4 mm, 22 mm], [4 mm, 22 mm], [2 mm, 64 mm], [-2 mm, 64 mm]])
+    dot = polygon([[-3.4 mm, 20 mm], [3.4 mm, 20 mm], [2 mm, 42 mm], [-2 mm, 42 mm]])
+    star = spin(ray, count: 8) + turn(spin(dot, count: 8), 22.5 deg) + ngon(8, across: 24 mm)
+    stick = stroke([[0, 0], [34 mm, -136 mm]], width: 8 mm)
+    all = move(star + stick, by: [152 mm, 872 mm])
+  }
+  spark = extrude(spark_plan, 8 mm)
+  sketch lamp_plan on xz(17 mm) {
+    paper = polygon([[320 mm, 742 mm], [374 mm, 742 mm], [384 mm, 790 mm], [396 mm, 838 mm], [397 mm, 856 mm], [390 mm, 881 mm], [372 mm, 899 mm], [347 mm, 906 mm], [322 mm, 899 mm], [304 mm, 881 mm], [297 mm, 856 mm], [298 mm, 838 mm], [310 mm, 790 mm]])
+  }
+  lamp = extrude(lamp_plan, 8 mm)
+  sketch flame_plan on xz(24 mm) {
+    flame = polygon([[347 mm, 826 mm], [362 mm, 784 mm], [347 mm, 762 mm], [332 mm, 784 mm]])
+    band = polygon([[320 mm, 736 mm], [374 mm, 736 mm], [376 mm, 748 mm], [318 mm, 748 mm]])
+    all = flame + band
+  }
+  flame = extrude(flame_plan, 5 mm)
+  color lamp "#e9b765"
+  color flame "#b8322a"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

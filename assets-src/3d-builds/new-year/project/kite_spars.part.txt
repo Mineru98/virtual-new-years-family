@@ -1,0 +1,22 @@
+partdown 3
+part "방패연 대나무 살" {
+  material "Bamboo" (density: 700 kg/m3)
+  color "#c79a5b"
+  made by cut then bend
+  or made by saw, material "Carbon fiber" (density: 1600 kg/m3)
+
+  // 머릿살, 허릿살, 가운뎃살, 그리고 엇갈린 두 귓살.
+  sketch spar_plan on xz(30 mm) {
+    head = rect(620 mm, 9 mm, center: [0, 380 mm])
+    waist = rect(616 mm, 6 mm)
+    spine = rect(7 mm, 780 mm)
+    ear_a = stroke([[-306 mm, 386 mm], [306 mm, -386 mm]], width: 7 mm)
+    ear_b = stroke([[306 mm, 386 mm], [-306 mm, -386 mm]], width: 7 mm)
+    all = head + waist + spine + ear_a + ear_b
+  }
+  spars = extrude(spar_plan, 120 mm, down: true)
+  // 바람을 받게 좌우로 휜 면에 맞춘다.
+  sketch bow on xy { arc = polygon([[-313.6 mm, 56.6 mm], [-252.8 mm, 36.5 mm], [-190.8 mm, 20.7 mm], [-127.7 mm, 9.3 mm], [-64.0 mm, 2.5 mm], [0.0 mm, 0.2 mm], [64.0 mm, 2.5 mm], [127.7 mm, 9.3 mm], [190.8 mm, 20.7 mm], [252.8 mm, 36.5 mm], [313.6 mm, 56.6 mm], [311.4 mm, 62.5 mm], [251.1 mm, 42.5 mm], [189.4 mm, 26.8 mm], [126.8 mm, 15.5 mm], [63.6 mm, 8.8 mm], [0.0 mm, 6.5 mm], [-63.6 mm, 8.8 mm], [-126.8 mm, 15.5 mm], [-189.4 mm, 26.8 mm], [-251.1 mm, 42.5 mm], [-311.4 mm, 62.5 mm]]) }
+  bend = cut(bow, outside: true)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

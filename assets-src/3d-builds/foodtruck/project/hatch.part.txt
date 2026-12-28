@@ -1,0 +1,29 @@
+partdown 3
+part "들어 올린 판매창 덮개" {
+  material "1018 steel"
+  color "#eddcb6"
+  made by form then weld then coat
+  use low = part("lower.part")
+  use up = part("upper.part")
+  param lift = 10 deg in 0..20 deg "덮개 각도"
+  param reach = 960 mm in 800..1000 mm "덮개 길이"
+  let y0 = -low.wide / 2 - 8 mm
+  let z0 = up.open_top + 22 mm
+  let mid = (up.open_from + up.open_to) / 2
+  let half = (up.open_to - up.open_from) / 2 + 30 mm
+  // 경첩에서 비스듬히 올라간 판
+  sketch panel_side on yz(mid - half) {
+    panel = stroke([[y0, z0], [y0 - reach * cos(lift), z0 + reach * sin(lift)]], width: 34 mm)
+  }
+  panel = extrude(panel_side, 2 * half)
+  panel_soft = chamfer(edges(panel.sides, panel.start) + edges(panel.sides, panel.end), 6 mm)
+  // 안쪽 보강 살
+  sketch stiff_side on yz(mid - half + 60 mm) {
+    stiff = polygon([[y0 - 60 mm, z0 - 8 mm], [y0 - (reach - 60 mm) * cos(lift), z0 - 8 mm + (reach - 60 mm) * sin(lift)], [y0 - (reach - 60 mm) * cos(lift), z0 - 38 mm + (reach - 60 mm) * sin(lift)], [y0 - 60 mm, z0 - 38 mm]])
+  }
+  stiff = extrude(stiff_side, 30 mm)
+  stiffs = repeat(stiff, count: 4, by: [(2 * half - 150 mm) / 3, 0, 0])
+  // 피아노 경첩
+  hinge = tube(along: [[mid - half, y0 + 6 mm, z0 + 14 mm], [mid + half, y0 + 6 mm, z0 + 14 mm]], d: 22 mm)
+  color hinge "#c9ccd0"
+}

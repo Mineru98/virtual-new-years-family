@@ -1,0 +1,35 @@
+partdown 3
+part "육수 솥과 국자" {
+  material "304 stainless"
+  color "#c3c7cb"
+  bought
+  param pot_y = -170 mm "솥 앞뒤 위치"
+  param rim_z = 1290 mm "큰 솥 윗선"
+  // 화구
+  sketch range_plan on xy(908 mm) { range = rect(1330 mm, 460 mm, center: [-420 mm, pot_y]) }
+  range = extrude(range_plan, 92 mm)
+  // 큰 솥 둘
+  sketch pot_half on xz(-pot_y) {
+    pot = polygon([[-820 mm, 1000 mm], [-640 mm, 1000 mm], [-625 mm, 1016 mm], [-625 mm, rim_z - 8 mm], [-612 mm, rim_z - 4 mm], [-612 mm, rim_z + 4 mm], [-640 mm, rim_z + 4 mm], [-640 mm, rim_z - 60 mm], [-820 mm, rim_z - 60 mm]])
+  }
+  pot = revolve(pot_half, axis: y, at: -820 mm)
+  sketch grip_plan on xy(rim_z - 78 mm) { grips = rect(500 mm, 90 mm, center: [-820 mm, pot_y], corner: 20 mm) - rect(450 mm, 56 mm, center: [-820 mm, pot_y]) }
+  pot_grips = extrude(grip_plan, 14 mm)
+  pots = repeat(pot + pot_grips, count: 2, by: [500 mm, 0, 0])
+  // 뚜껑 덮은 작은 솥
+  sketch small_half on xz(-pot_y) {
+    small = polygon([[110 mm, 1000 mm], [240 mm, 1000 mm], [240 mm, 1186 mm], [252 mm, 1190 mm], [252 mm, 1202 mm], [200 mm, 1226 mm], [130 mm, 1236 mm], [130 mm, 1262 mm], [110 mm, 1266 mm]])
+  }
+  small_pot = revolve(small_half, axis: y, at: 110 mm)
+  // 솥에 꽂은 국자
+  ladle_in = tube(along: [[-760 mm, pot_y - 40 mm, 1180 mm], [-650 mm, pot_y - 90 mm, 1440 mm], [-622 mm, pot_y - 100 mm, 1430 mm]], d: 13 mm, bend: 12 mm)
+  // 천장 걸이와 걸린 국자 셋
+  rail = tube(along: [[-1010 mm, 60 mm, 1830 mm], [170 mm, 60 mm, 1830 mm]], d: 16 mm)
+  sketch drop_plan on xy(1824 mm) { drops = repeat(rect(12 mm, 12 mm), at: [[-1000 mm, 60 mm], [160 mm, 60 mm]]) }
+  drops = extrude(drop_plan, 380 mm)
+  hang_stem = tube(along: [[-840 mm, 46 mm, 1850 mm], [-840 mm, 46 mm, 1540 mm]], d: 11 mm)
+  sketch cup_half on xz(-20 mm) { cup = polygon([[-840 mm, 1486 mm], [-808 mm, 1494 mm], [-790 mm, 1536 mm], [-800 mm, 1538 mm], [-840 mm, 1510 mm]]) }
+  cup = revolve(cup_half, axis: y, at: -840 mm)
+  hangers = repeat(hang_stem + cup, count: 3, by: [330 mm, 0, 0])
+  color range "#4a4a4c"
+}

@@ -1,0 +1,14 @@
+partdown 3
+part "연날리기 안내판" {
+  material "Pine" (density: 520 kg/m3)
+  color "#c79a64"
+  made by saw then grind then coat
+  or made by carve, material "Cedar" (density: 380 kg/m3)
+
+  // 틀 위에 건 안내판.
+  frame face = place(origin: [0, 117.1 mm, 1125.3 mm], z: [0, -cos(12 deg), sin(12 deg)], x: [1, 0, 0])
+  sketch board_plan on face { board = polygon([[-330 mm, -78 mm], [330 mm, -84 mm], [346 mm, 74 mm], [0, 108 mm], [-342 mm, 78 mm]], corner: 14 mm) }
+  board = extrude(board_plan, 26 mm)
+  edge = chamfer(edges(board.end), 4 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

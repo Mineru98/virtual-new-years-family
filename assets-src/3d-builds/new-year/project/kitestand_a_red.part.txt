@@ -1,0 +1,16 @@
+partdown 3
+part "홍꼭지연 색지" {
+  material "Hanji paper" (density: 700 kg/m3)
+  color "#c5342a"
+  made by cut then glue
+  or made by papercraft, material "Tyvek" (density: 380 kg/m3)
+
+  // 머리의 붉은 반달과 치마 한 폭.
+  sketch plan on xz(1.0 mm) {
+    s0 = path([-150 mm, 390 mm], arc([150 mm, 390 mm], through: [0, 262 mm]), line([-150 mm, 390 mm]))
+    s1 = rect(206 mm, 170 mm, center: [-207 mm, -305 mm])
+    all = s0 + s1
+  }
+  sheet = extrude(plan, 2.0 mm)
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,420 @@
+{
+ "parts": {
+  "body": {},
+  "trim": {
+   "parent": "body"
+  },
+  "headlamps": {
+   "parent": "body"
+  },
+  "taillamps": {
+   "parent": "body"
+  },
+  "dials": {
+   "parent": "body"
+  },
+  "steering": {
+   "pivot": [
+    0.4,
+    0.6856,
+    0.0287
+   ],
+   "parent": "body"
+  },
+  "wheel-fl": {
+   "pivot": [
+    0.722,
+    0.3,
+    1.125
+   ],
+   "parent": "body"
+  },
+  "wheel-fr": {
+   "pivot": [
+    -0.722,
+    0.3,
+    1.125
+   ],
+   "parent": "body"
+  },
+  "wheel-rl": {
+   "pivot": [
+    0.722,
+    0.3,
+    -1.125
+   ],
+   "parent": "body"
+  },
+  "wheel-rr": {
+   "pivot": [
+    -0.722,
+    0.3,
+    -1.125
+   ],
+   "parent": "body"
+  }
+ },
+ "bodies": [
+  {
+   "match": "needles",
+   "skip": true
+  },
+  {
+   "match": "dial_rings",
+   "skip": true
+  },
+  {
+   "match": "levers",
+   "skip": true
+  },
+  {
+   "match": "knobs",
+   "skip": true
+  },
+  {
+   "match": "plate_letters",
+   "skip": true
+  },
+  {
+   "match": "emblem",
+   "skip": true
+  },
+  {
+   "match": "emblem_sun",
+   "skip": true
+  },
+  {
+   "match": "piping",
+   "skip": true
+  },
+  {
+   "match": "basket_straps",
+   "skip": true
+  },
+  {
+   "match": "blanket_stripes",
+   "skip": true
+  },
+  {
+   "match": "plate_frames",
+   "skip": true
+  },
+  {
+   "match": "underbody",
+   "skip": true
+  },
+  {
+   "match": "lips",
+   "skip": true
+  },
+  {
+   "match": "lamp_glass",
+   "skip": true
+  },
+  {
+   "match": "tunnel",
+   "skip": true
+  },
+  {
+   "match": "steering_horn",
+   "skip": true
+  },
+  {
+   "match": "steering_spokes",
+   "skip": true
+  },
+  {
+   "match": "seat_backs",
+   "skip": true
+  },
+  {
+   "match": "signals",
+   "skip": true
+  },
+  {
+   "match": "rear_signals",
+   "skip": true
+  },
+  {
+   "match": "tail_rings",
+   "skip": true
+  },
+  {
+   "match": "trim",
+   "skip": true
+  },
+  {
+   "match": "blanket",
+   "skip": true
+  },
+  {
+   "match": "basket",
+   "skip": true
+  },
+  {
+   "match": "wheel_*.wheel_rim",
+   "skip": true
+  },
+  {
+   "match": "shell",
+   "part": "body",
+   "rough": 0.22,
+   "pattern": "paint",
+   "tol": 0.008,
+   "faces": {
+    "*_gap*": {
+     "color": "#efe3cc"
+    },
+    "arch_*": {
+     "rough": 0.95,
+     "pattern": "none",
+     "tol": 0.012,
+     "maxEdge": 0
+    },
+    "mouth": {
+     "rough": 0.95,
+     "pattern": "none",
+     "tol": 0.012,
+     "maxEdge": 0
+    },
+    "lamp_seats": {
+     "rough": 0.95,
+     "pattern": "none",
+     "tol": 0.012,
+     "maxEdge": 0
+    },
+    "cockpit": {
+     "rough": 0.6,
+     "pattern": "none",
+     "maxEdge": 0,
+     "tol": 0.012
+    },
+    "shelf": {
+     "rough": 0.6,
+     "pattern": "none",
+     "maxEdge": 0,
+     "tol": 0.012
+    },
+    "footwell": {
+     "rough": 0.9,
+     "pattern": "none",
+     "maxEdge": 0,
+     "tol": 0.012
+    }
+   }
+  },
+  {
+   "match": "sill",
+   "part": "body",
+   "rough": 0.28,
+   "pattern": "paint",
+   "tol": 0.012
+  },
+  {
+   "match": "glass",
+   "part": "body",
+   "material": "glass",
+   "rough": 0.05,
+   "tol": 0.02
+  },
+  {
+   "match": "headlamps",
+   "part": "headlamps",
+   "rough": 0.16,
+   "metal": 0.9,
+   "emissive": 1,
+   "tol": 0.01
+  },
+  {
+   "match": "taillamps",
+   "part": "taillamps",
+   "rough": 0.15,
+   "emissive": 1,
+   "tol": 0.008
+  },
+  {
+   "match": "dials",
+   "part": "dials",
+   "rough": 0.4,
+   "emissive": 1,
+   "tol": 0.012
+  },
+  {
+   "match": "steering_rim",
+   "part": "steering",
+   "rough": 0.3,
+   "pattern": "wood",
+   "tol": 0.014
+  },
+  {
+   "match": "dash",
+   "part": "body",
+   "rough": 0.3,
+   "pattern": "wood",
+   "tol": 0.012
+  },
+  {
+   "match": "plates",
+   "part": "trim",
+   "rough": 0.45,
+   "tol": 0.012
+  },
+  {
+   "match": "leather",
+   "part": "body",
+   "rough": 0.55,
+   "tol": 0.025
+  },
+  {
+   "match": "hood_cover",
+   "part": "body",
+   "rough": 0.6,
+   "tol": 0.02
+  },
+  {
+   "match": "seats",
+   "part": "body",
+   "rough": 0.52,
+   "tol": 0.03
+  },
+  {
+   "match": "blanket*",
+   "part": "body",
+   "rough": 0.98,
+   "pattern": "fabric",
+   "tol": 0.012
+  },
+  {
+   "match": "wheel_fl.tyre",
+   "part": "wheel-fl",
+   "rough": 0.88,
+   "pattern": "rubber",
+   "tol": 0.03
+  },
+  {
+   "match": "wheel_fl.drum",
+   "part": "wheel-fl",
+   "rough": 0.35,
+   "metal": 0,
+   "tol": 0.012,
+   "color": "#fff3da"
+  },
+  {
+   "match": "wheel_fl.hubcap",
+   "part": "wheel-fl",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.02
+  },
+  {
+   "match": "wheel_fr.tyre",
+   "part": "wheel-fr",
+   "rough": 0.88,
+   "pattern": "rubber",
+   "tol": 0.03
+  },
+  {
+   "match": "wheel_fr.drum",
+   "part": "wheel-fr",
+   "rough": 0.35,
+   "metal": 0,
+   "tol": 0.012,
+   "color": "#fff3da"
+  },
+  {
+   "match": "wheel_fr.hubcap",
+   "part": "wheel-fr",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.02
+  },
+  {
+   "match": "wheel_rl.tyre",
+   "part": "wheel-rl",
+   "rough": 0.88,
+   "pattern": "rubber",
+   "tol": 0.03
+  },
+  {
+   "match": "wheel_rl.drum",
+   "part": "wheel-rl",
+   "rough": 0.35,
+   "metal": 0,
+   "tol": 0.012,
+   "color": "#fff3da"
+  },
+  {
+   "match": "wheel_rl.hubcap",
+   "part": "wheel-rl",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.02
+  },
+  {
+   "match": "wheel_rr.tyre",
+   "part": "wheel-rr",
+   "rough": 0.88,
+   "pattern": "rubber",
+   "tol": 0.03
+  },
+  {
+   "match": "wheel_rr.drum",
+   "part": "wheel-rr",
+   "rough": 0.35,
+   "metal": 0,
+   "tol": 0.012,
+   "color": "#fff3da"
+  },
+  {
+   "match": "wheel_rr.hubcap",
+   "part": "wheel-rr",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.02
+  },
+  {
+   "match": "face",
+   "part": "trim",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.012
+  },
+  {
+   "match": "screen_frame",
+   "part": "trim",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.014
+  },
+  {
+   "match": "bumper_*",
+   "part": "trim",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.012
+  },
+  {
+   "match": "emblem*",
+   "part": "trim",
+   "rough": 0.25,
+   "tol": 0.012
+  },
+  {
+   "match": "*",
+   "part": "trim",
+   "rough": 0.12,
+   "metal": 1,
+   "tol": 0.012
+  }
+ ],
+ "ratio": 0.62,
+ "error": 0.012,
+ "ao": {
+  "distance": 0.8,
+  "samples": 96,
+  "strength": 0.5,
+  "separate": true,
+  "floor": null
+ },
+ "out": "car-low.glb"
+}

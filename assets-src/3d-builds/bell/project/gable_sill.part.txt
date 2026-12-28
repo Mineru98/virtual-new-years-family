@@ -1,0 +1,12 @@
+partdown 3
+part "합각 띠" {
+  material "Pine" (density: 500 kg/m3)
+  color "#7f3225"
+  made by saw then "joinery" then coat
+  // 합각 밑을 가로지르는 띠
+  sketch sill_outline on yz(2060 mm) { r = rect(3.6 m, 0.12 m, center: [0, 5.62 m]) }
+  sill = extrude(sill_outline, 55 mm)
+
+  // 종각 한가운데 바닥을 원점으로 삼는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

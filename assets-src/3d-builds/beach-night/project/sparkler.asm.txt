@@ -1,0 +1,5 @@
+partdown 3
+assembly "불꽃막대" {
+  use stick = part("sparkler_stick.part")
+  joint fix_stick = fixed(world, stick.base, same_way: true)
+}

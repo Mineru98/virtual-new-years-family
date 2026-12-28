@@ -1,0 +1,31 @@
+partdown 3
+part "불꽃막대" {
+  material "1018 steel"
+  color "#8d8a86"
+  bought
+  // 가는 철사 심.
+  sketch wire_plan on xy(20 mm) { wire = ngon(6, across: 2.6 mm) }
+  wire = extrude(wire_plan, 90 mm)
+  // 손으로 바른 듯 조금 울퉁불퉁한 약재.
+  sketch c1 on xy(98 mm) { a = ngon(7, across: 3 mm) }
+  sketch c2 on xy(108 mm) { a = ngon(7, across: 6 mm) }
+  coat_low = loft([c1, c2])
+  sketch c3 on xy(190 mm) { a = ngon(7, across: 5.4 mm) }
+  coat_mid = loft([c2, c3])
+  sketch c4 on xy(264 mm) { a = ngon(7, across: 6 mm) }
+  coat_high = loft([c3, c4])
+  sketch c5 on xy(275 mm) { a = ngon(7, across: 3 mm) }
+  tip = loft([c4, c5])
+  // 붉은 한지를 감은 손잡이와 금색 띠.
+  sketch grip_plan on xy(-45 mm) { grip = ngon(8, across: 7 mm) }
+  grip = extrude(grip_plan, 72 mm)
+  sketch band_plan on xy(20 mm) { band = ngon(8, across: 8.4 mm) }
+  band = extrude(band_plan, 5 mm)
+  color coat_low "#6f6a68"
+  color coat_mid "#77716d"
+  color coat_high "#6f6a68"
+  color tip "#ffdca0"
+  color grip "#b02a26"
+  color band "#d8a548"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,19 @@
+partdown 3
+part "삼줄" {
+  material "Hemp rope" (density: 900 kg/m3)
+  color "#b59a6b"
+  made by "splicing"
+  param d = 24 mm in 18..30 mm "줄 굵기"
+  // 보에서 고리까지 한 줄, 고리에서 의자까지 두 갈래
+  main_rope = tube(along: [[902 mm, 0, 1944 mm], [902 mm, 0, 1216.0 mm]], d: d)
+  rope_f = tube(along: [[902 mm, -8.0 mm, 1147.0 mm], [902 mm, -118.0 mm, 693.7 mm]], d: d)
+  splice_f = tube(along: [[902 mm, -8.0 mm, 1147.0 mm], [902 mm, -24.5 mm, 1078.9 mm]], d: d + 13 mm)
+  tail_f = tube(along: [[902 mm, -118.0 mm, 693.7 mm], [902 mm, -103.8 mm, 752.0 mm]], d: d + 13 mm)
+  rope_b = tube(along: [[902 mm, 8.2 mm, 1147.0 mm], [902 mm, 116.5 mm, 709.3 mm]], d: d)
+  splice_b = tube(along: [[902 mm, 8.2 mm, 1147.0 mm], [902 mm, 25.0 mm, 1079.0 mm]], d: d + 13 mm)
+  tail_b = tube(along: [[902 mm, 116.5 mm, 709.3 mm], [902 mm, 102.1 mm, 767.6 mm]], d: d + 13 mm)
+  splice_top = tube(along: [[902 mm, 0, 1944 mm], [902 mm, 0, 1866 mm]], d: d + 13 mm)
+  splice_low = tube(along: [[902 mm, 0, 1212.0 mm], [902 mm, 0, 1290.0 mm]], d: d + 13 mm)
+  left_side = mirror(main_rope + rope_f + rope_b + splice_f + splice_b + tail_f + tail_b + splice_top + splice_low, across: yz)
+  color splice_f + splice_b + splice_top + splice_low + tail_f + tail_b "#8c7146"
+}

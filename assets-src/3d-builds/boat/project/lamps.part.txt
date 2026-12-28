@@ -1,0 +1,13 @@
+partdown 3
+part "집어등 전구" {
+  material "Glass" (density: 2500 kg/m3)
+  color "#fff0cc"
+  bought
+  // 어른 주먹보다 큰 유리 전구를 두 줄로 건다
+  let spots = [[430 mm, -1500 mm, 2333.3 mm], [430 mm, -1050 mm, 2312.0 mm], [430 mm, -600 mm, 2296.7 mm], [430 mm, -150 mm, 2287.3 mm], [430 mm, 300 mm, 2284.0 mm], [430 mm, 750 mm, 2286.7 mm], [430 mm, 1200 mm, 2295.3 mm], [430 mm, 1650 mm, 2310.0 mm], [430 mm, 2100 mm, 2330.6 mm], [-430 mm, -1500 mm, 2333.3 mm], [-430 mm, -1050 mm, 2312.0 mm], [-430 mm, -600 mm, 2296.7 mm], [-430 mm, -150 mm, 2287.3 mm], [-430 mm, 300 mm, 2284.0 mm], [-430 mm, 750 mm, 2286.7 mm], [-430 mm, 1200 mm, 2295.3 mm], [-430 mm, 1650 mm, 2310.0 mm], [-430 mm, 2100 mm, 2330.6 mm]]
+  sketch bulb_half on xz(1500 mm) {
+    bulb = polygon([[430 mm, 2287.3 mm], [458 mm, 2287.3 mm], [472 mm, 2249.3 mm], [500 mm, 2205.3 mm], [506 mm, 2165.3 mm], [494 mm, 2121.3 mm], [462 mm, 2091.3 mm], [430 mm, 2083.3 mm]])
+  }
+  bulb = revolve(bulb_half, axis: y, at: 430 mm)
+  bulbs = repeat(bulb, at: spots)
+}

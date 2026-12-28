@@ -1,0 +1,26 @@
+partdown 3
+part "등롱" {
+  material "1018 steel"
+  color "#ebe9e2"
+  made by weld then coat
+  param across = 2.62 m in 2.4..3 m "등롱 폭"
+  // 등롱을 받치는 낮은 벽과 턱
+  sketch wall_plan on xy(14.27 m) { o = ngon(12, across: across) - ngon(12, across: across - 0.3 m) }
+  low_wall = extrude(wall_plan, 0.86 m)
+  sketch floor_plan on xy(14.25 m) { o = ngon(12, across: across - 0.2 m) }
+  floor = extrude(floor_plan, 60 mm)
+  sketch foot_plan on xy(14.27 m) { o = ngon(12, across: across + 0.12 m) - ngon(12, across: across - 0.3 m) }
+  foot = extrude(foot_plan, 0.13 m)
+  sketch sill_plan on xy(15.09 m) { o = ngon(12, across: across + 0.16 m) - ngon(12, across: across - 0.3 m) }
+  sill = extrude(sill_plan, 70 mm)
+  // 가로살 두 줄과 머리 테
+  sketch mid_plan on xy(15.72 m) { o = ngon(12, across: across - 0.05 m) - ngon(12, across: across - 0.13 m) }
+  mid_bar = extrude(mid_plan, 34 mm)
+  sketch mid_plan_2 on xy(16.32 m) { o = ngon(12, across: across - 0.05 m) - ngon(12, across: across - 0.13 m) }
+  mid_bar_2 = extrude(mid_plan_2, 34 mm)
+  sketch head_plan on xy(16.90 m) { o = ngon(12, across: across + 0.05 m) - ngon(12, across: across - 0.2 m) }
+  head = extrude(head_plan, 0.16 m)
+
+  // 등대 축을 원점으로 삼아 그대로 놓는다
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

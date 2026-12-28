@@ -1,0 +1,36 @@
+partdown 3
+part "재와 숯불" {
+  material "Charcoal" (density: 400 kg/m3)
+  color "#5b524c"
+  bought
+
+  // 화로 바닥에 쌓인 재.
+  sketch ash_half on xz { ash = path([0, 100 mm], line([200 mm, 110 mm]), line([350 mm, 212 mm]), line([210 mm, 226 mm]), line([90 mm, 240 mm]), line([0, 242 mm])) }
+  ash = revolve(ash_half, axis: y)
+
+  // 빨갛게 달아오른 숯.
+  sketch hot_plan on xy(222 mm) {
+    p0 = polygon([[-69 mm, -26 mm], [-18 mm, -61 mm], [45 mm, -40 mm], [58 mm, 21 mm], [5 mm, 58 mm], [-58 mm, 32 mm]])
+    p1 = polygon([[127 mm, 26 mm], [182 mm, 11 mm], [209 mm, 58 mm], [158 mm, 92 mm], [119 mm, 71 mm]])
+    p2 = polygon([[-211 mm, -53 mm], [-153 mm, -77 mm], [-121 mm, -32 mm], [-158 mm, 8 mm], [-206 mm, -5 mm]])
+    p3 = polygon([[-79 mm, 145 mm], [-18 mm, 129 mm], [8 mm, 174 mm], [-37 mm, 211 mm], [-84 mm, 193 mm]])
+    p4 = polygon([[40 mm, -198 mm], [98 mm, -209 mm], [121 mm, -158 mm], [77 mm, -127 mm], [32 mm, -148 mm]])
+    p5 = polygon([[-251 mm, 92 mm], [-198 mm, 82 mm], [-180 mm, 127 mm], [-222 mm, 150 mm]])
+    p6 = polygon([[198 mm, -119 mm], [253 mm, -127 mm], [269 mm, -77 mm], [219 mm, -61 mm]])
+    hot = p0 + p1 + p2 + p3 + p4 + p5 + p6
+  }
+  hot = extrude(hot_plan, 46 mm, draft: 24 deg)
+  sketch warm_plan on xy(212 mm) {
+    p0 = polygon([[79 mm, 116 mm], [129 mm, 121 mm], [137 mm, 172 mm], [92 mm, 187 mm], [63 mm, 156 mm]])
+    p1 = polygon([[-172 mm, 48 mm], [-124 mm, 40 mm], [-108 mm, 82 mm], [-145 mm, 111 mm], [-177 mm, 87 mm]])
+    p2 = polygon([[-79 mm, -145 mm], [-24 mm, -161 mm], [0, -88 mm], [-45 mm, -90 mm], [-87 mm, -106 mm]])
+    p3 = polygon([[132 mm, -53 mm], [182 mm, -61 mm], [193 mm, -13 mm], [148 mm, 3 mm]])
+    p4 = polygon([[-172 mm, -185 mm], [-121 mm, -193 mm], [-111 mm, -148 mm], [-156 mm, -129 mm]])
+    p5 = polygon([[158 mm, 172 mm], [206 mm, 156 mm], [224 mm, 198 mm], [180 mm, 222 mm]])
+    warm = p0 + p1 + p2 + p3 + p4 + p5
+  }
+  warm = extrude(warm_plan, 40 mm, draft: 26 deg)
+  color hot "#ff5a14"
+  color warm "#c2330c"
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
