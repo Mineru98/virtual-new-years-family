@@ -1,6 +1,6 @@
 /**
  * 건물의 내부를 찍는다. 브라우저 없이 WebGL2로 그린다.
- * 사용법: node scripts/headless/rooms.mjs [종류,종류…|번호…|all] [--view in|back|front|left|right|out|roof] [--tier 0|1|2] [--clock 0.9] [--size 960x540] [--portrait] [--font 글꼴 폴더] [--out /tmp/rooms] [--sheet /tmp/rooms.jpg]
+ * 사용법: node scripts/headless/rooms.mjs [종류,종류…|번호…|all] [--view in|back|front|left|right|out] [--tier 0|1|2] [--clock 0.9] [--size 960x540] [--portrait] [--font 글꼴 폴더] [--out /tmp/rooms] [--sheet /tmp/rooms.jpg]
  */
 import { mkdir } from 'node:fs/promises';
 import { readdirSync } from 'node:fs';
@@ -49,7 +49,6 @@ for (const name of wanted) {
     left: [[w / 2 - 0.5, 1.9, -d * 0.45], [-w / 2, 0.9, -d * 0.55]],
     right: [[-w / 2 + 0.5, 1.9, -d * 0.45], [w / 2, 0.9, -d * 0.55]],
     out: [[door.x + 1.5, 1.6, 6], [0, 1.3, -1]],
-    roof: site.roof ? [[(site.roof.area[0] + site.roof.area[2]) / 2 - 2.2, site.roof.y - site.y + 2.1, site.roof.area[1] + 1.6], [1, site.roof.y - site.y + 0.9, 6]] : null,
   };
   for (const view of views) {
     if (!shots[view]) continue;
@@ -62,11 +61,11 @@ for (const name of wanted) {
     world.clock.snap(clock);
     camera.position.copy(place(eye));
     camera.lookAt(place(at));
-    const focus = view === 'out' ? place([eye[0], 0, 4]) : view === 'roof' ? place([eye[0], site.roof.y - site.y, eye[2]]) : place([door.x, 0, -1.2]);
+    const focus = view === 'out' ? place([eye[0], 0, 4]) : place([door.x, 0, -1.2]);
     if (args.includes('--party')) world.switchRoom(site.id, { screen: true, party: true, spin: true });
     engine.renderer.info.autoReset = false;
     let ms = 0;
-    for (let i = 0; i < (view === 'out' || view === 'roof' ? 17 : 2); i++) {
+    for (let i = 0; i < (view === 'out' ? 17 : 2); i++) {
       time += 1 / 15;
       engine.renderer.info.reset();
       const started = performance.now();

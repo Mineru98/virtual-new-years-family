@@ -120,6 +120,11 @@ async function client({ relay, hash, storage }) {
       const found = things.find((one) => one.kind === thing);
       return put(found.x, Math.min(-0.5, found.z + 0.7));
     },
+    /** kind가 있는 건물의 승강기. 칸 앞과, 칸에서 나와 두 걸음 간 자리, 멈추는 층들을 알려 준다. */
+    lift(kind) {
+      const { cabin, stops } = window.game.world.rooms.sites.find((one) => one.kind === kind).lift;
+      return { cabin: cabin.id, front: flat(outward(cabin, 0, 1)), heading: cabin.angle, stops: stops.map(({ site, label }) => ({ id: site.id, y: round(site.y), kind: site.kind, label })) };
+    },
     /** 놀거리의 값을 읽는다. */
     peek: (path) => JSON.parse(JSON.stringify(path.split('.').reduce((object, name) => object[name], app.debug.session.play) ?? null)),
     /** 놀거리에 딸린 함수를 직접 부른다. 버튼이 없는 화면을 시험할 때 쓴다. */
@@ -162,10 +167,13 @@ async function client({ relay, hash, storage }) {
         at: flat(walker.motion.position),
         place: walker.place,
         clip: walker.held,
-        family: Object.fromEntries(crew.family.map(({ id, player }) => [id, { at: flat(player.position), place: player.place, item: player.item, lead: player.lead, speed: round(player.speed) }])),
-        rides: play.rides.list.map(({ body }) => ({ at: flat(body.position), heading: round(body.heading), speed: round(body.speed), y: round(body.position.y) })),
+        family: Object.fromEntries(crew.family.map(({ id, player }) => [id, { at: flat(player.position), place: player.place, item: player.item, lead: player.lead, speed: round(player.speed), floor: player.floor, y: round(player.position.y) }])),
+        rides: play.rides.list.map(({ body }) => ({ at: flat(body.position), heading: round(body.heading), speed: round(body.speed), y: round(body.position.y), gear: body.gear })),
         bikes: play.bikes.list.map(({ body, down }) => ({ at: flat(body.position), speed: round(body.speed), down })),
         here: play.visits.here?.id ?? null,
+        floor: session.stage.world.terrain.floor,
+        y: round(walker.motion.position.y),
+        lifts: Object.fromEntries(session.stage.world.rooms.sites.filter(({ kind, lift }) => kind === 'cabin' && (lift.at > 0 || lift.open < 1)).map(({ id, y, lift }) => [id, { at: lift.at, open: round(lift.open), y: round(y) }])),
         autopilot: play.rides.autopilot,
         lead: play.hands.lead,
         shared: sync.shared,

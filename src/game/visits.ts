@@ -83,6 +83,7 @@ export class Visits implements Activity {
   private time = 0;
   private rooms: NonNullable<Shared['rooms']> = {};
   private readonly up: Quit = { label: '일어나기', act: () => this.stage.stand() };
+  private readonly alight: Quit = { label: '승강기에서 내리기', act: () => this.walkOut() };
   private readonly putDown: Quit = { label: '내려놓기', act: () => this.finish(false) };
 
   constructor(
@@ -226,8 +227,10 @@ export class Visits implements Activity {
   }
 
   quit(): Quit | null {
-    if (this.having && !this.seated) return this.putDown;
-    return this.seated ? this.up : null;
+    if (this.seated) return this.up;
+    const lift = this.here?.kind === 'cabin' ? this.here.lift : undefined;
+    if (lift && lift.open > 0.55 && !this.runOf(lift).moving) return this.alight;
+    return this.having ? this.putDown : null;
   }
 
   toward(member: Member): readonly Action[] {
@@ -301,6 +304,17 @@ export class Visits implements Activity {
     const others = lift.stops.map(({ label }, stop) => ({ label, stop })).filter(({ stop }) => stop !== lift.at);
     if (others.length === 1) this.send(lift, others[0].stop);
     else this.stage.open((close) => choiceSheet('몇 층으로 갈까요?', others.reverse().map(({ label, stop }) => ({ name: label, note: '', icon: 'arrow' as const, onPick: () => this.send(lift, stop) })), close));
+  }
+
+  /** 문 앞에서 두 걸음 나가 선다. 여럿이 함께 내려도 겹치지 않게 조금씩 비켜 선다. */
+  private walkOut(): void {
+    const { stage, here } = this;
+    const lift = here?.lift;
+    if (!lift) return;
+    const { site } = lift.stops[lift.at];
+    const out = stage.family.filter(({ player }) => player.floor === floorOf(site)).length % 5;
+    const p = outward(lift.cabin, [0, -0.9, 0.9, -1.7, 1.7][out], 1.5 + (out > 0 ? 0.3 : 0));
+    stage.walkTo(this.point.set(p.x, site.y, p.z).clone(), site.angle, null);
   }
 
   private send(lift: Lift, stop: number): void {
