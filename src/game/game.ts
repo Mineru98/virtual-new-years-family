@@ -21,6 +21,8 @@ import type { LobbyView } from '../ui/lobby';
 import type { Look } from '../ui/looks';
 import { photoResult, PhotoView } from '../ui/photo';
 import { ModelView, TourView } from '../ui/stage-bars';
+import { vehicles } from '../player/vehicles';
+import type { CornerState } from '../ui/corner-map';
 import type { WorldApi } from '../world/api';
 import { HOUR } from '../world/timeline';
 import type { Action, Member, Stage } from './activity';
@@ -271,6 +273,7 @@ export class Game {
     const spawn = this.travel.standAt('spawn');
     this.walker.motion.place(spawn.x, spawn.z, spawn.heading);
     this.lobbyScene.close();
+    this.hud.map.prepare(this.world);
     this.rig.face(this.world.headings.spawn, -0.05);
     this.rig.shot = null;
     this.input.canMove = true;
@@ -666,6 +669,7 @@ export class Game {
     prompter.update(dt);
     tags.update(dt, crew.family, walker.place);
     this.guide();
+    this.hud.map.update(dt, () => this.cornerState(play));
     this.holdHorn(play);
   }
 
@@ -757,6 +761,20 @@ export class Game {
     const dx = marker.at.x - position.x;
     const dz = marker.at.z - position.z;
     this.hud.setGuide(marker.name, Math.hypot(dx, dz), -wrapAngle(Math.atan2(dx, dz) - rig.yaw));
+  }
+
+  private cornerState({ rides, visits }: Playground): CornerState {
+    const { walker: { motion: { position, heading } }, crew, marker, rig, me } = this;
+    return {
+      me: { x: position.x, z: position.z, heading, tint: me.tint },
+      yaw: rig.yaw,
+      riding: rides.current ? 'car' : 'walk',
+      family: crew.family.map(({ player, peer }) => ({ x: player.position.x, z: player.position.z, name: peer.profile.name, tint: peer.profile.tint })),
+      cars: rides.list.map(({ body, spec }) => ({ x: body.position.x, z: body.position.z, long: spec === vehicles[0] })),
+      bikes: [],
+      goal: marker.active ? marker.at : null,
+      plan: visits.plan,
+    };
   }
 
   private holdHorn({ rides }: Playground): void {

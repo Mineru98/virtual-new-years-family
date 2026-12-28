@@ -64,6 +64,9 @@ export interface WorldApi {
   readonly spots: Record<SpotName, Vector3>;
   readonly headings: Record<SpotName, number>;
   readonly pouches: readonly Vector3[];
+  /** 지도에 그리는 건물 자리 [x, z, 폭의 절반, 깊이의 절반, 방향, …]와 골목 */
+  readonly plots: readonly (readonly number[])[];
+  readonly lanes: readonly { w: number; points: readonly (readonly [number, number])[] }[];
   /** 들어갈 수 있는 건물의 방 */
   readonly rooms: RoomMap;
   /** 방의 등과 화면을 켜고 끈다. */

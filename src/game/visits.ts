@@ -2,7 +2,9 @@ import { Vector3, type Group } from 'three';
 import { stations } from '../core/songs';
 import type { GameEvent, Shared } from '../net/messages';
 import type { Avatar } from '../player/avatar';
+import type { FloorPlan } from '../ui/corner-map';
 import { choiceSheet } from '../ui/sheets';
+import type { Collider } from '../world/api';
 import type { ThingKind, ThingPlan } from '../world/indoors/maker';
 import { furnish, furnishRoof } from '../world/indoors/plan';
 import { contains, inward, outward, SEATS_PER_ROOM, type RoomSite } from '../world/indoors/site';
@@ -43,6 +45,8 @@ interface Inside {
   site: RoomSite;
   seats: Place[];
   things: Thing[];
+  /** 가구가 놓인 자리 */
+  solids: Collider[];
 }
 
 const LINES: Partial<Record<RoomSite['kind'], readonly string[]>> = {
@@ -106,7 +110,7 @@ export class Visits implements Activity {
     const known = this.known.get(site.id);
     if (known) return known;
     const { world, seats } = this.stage;
-    const inside: Inside = { site, seats: [], things: [] };
+    const inside: Inside = { site, seats: [], things: [], solids: [] };
     this.known.set(site.id, inside);
     const place = (x: number, y: number, z: number, floor: number) => {
       const p = outward(site, x, z);
@@ -116,6 +120,7 @@ export class Visits implements Activity {
     for (const [plan, floor, roof] of parts) {
       if (!plan) continue;
       for (const solid of plan.solids) world.terrain.add(solid);
+      if (!roof) inside.solids.push(...plan.solids);
       for (const thing of plan.things) inside.things.push({ ...thing, world: place(thing.x, thing.y, thing.z, floor), roof });
       for (const { x, y, z, heading, table, floor: low } of plan.seats) {
         if (inside.seats.length >= SEATS_PER_ROOM) break;
@@ -132,6 +137,13 @@ export class Visits implements Activity {
   }
 
   /** 지금 있는 방이나 옥상 */
+  /** 작은 지도에 그리는 지금 방의 평면도 */
+  get plan(): FloorPlan | null {
+    if (!this.here) return null;
+    const { site, solids, seats, things } = this.open(this.here);
+    return { site, solids, seats: seats.map(({ at }) => at), things: things.filter(({ roof }) => !roof).map(({ world }) => world) };
+  }
+
   private get around(): Inside | null {
     const { motion, world } = this.stage;
     const { x, z } = motion.position;

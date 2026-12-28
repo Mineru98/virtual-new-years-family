@@ -101,8 +101,7 @@ export async function createEnv({ width = 1280, height = 720, dpr = 1, touch = f
   const createElement = window.document.createElement.bind(window.document);
   const canvas2d = (w = 300, h = 150) => {
     const canvas = createCanvas(w, h);
-    canvas.addEventListener = () => {};
-    canvas.removeEventListener = () => {};
+    for (const name of ['addEventListener', 'removeEventListener', 'setAttribute', 'append']) canvas[name] = () => {};
     canvas.style = {};
     const getContext = canvas.getContext.bind(canvas);
     canvas.getContext = (type, options) => {

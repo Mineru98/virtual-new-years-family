@@ -73,7 +73,7 @@ export class Windows {
       pouches: world.pouches.filter((_, i) => play.pouches.isFound(i)),
     });
     open((close) =>
-      mapSheet(world.terrain, read, {
+      mapSheet(world, read, {
         onGuide: ({ spot, name }) => {
           const at = world.spots[spot];
           marker.set(name, at.x, at.z);

@@ -1,6 +1,7 @@
 import type { Action } from '../game/activity';
 import type { GestureKind } from '../net/messages';
 import type { StickView } from '../player/input';
+import { CornerMap } from './corner-map';
 import { h, hasKeyboard, icon, prefersReducedMotion, type IconName } from './dom';
 import { FamilyRow } from './family-row';
 import { badge } from './people';
@@ -90,6 +91,8 @@ export class HudView {
   private readonly pouches = h('small', {}, '0 / 12');
   private readonly cluster = h('div', { class: 'cluster', hidden: true });
   private readonly emotes: HTMLElement;
+  /** 오른쪽 아래의 작은 지도 */
+  readonly map: CornerMap;
   private readonly emoteList: HTMLElement;
   private readonly emoteToggle: HTMLButtonElement;
   private readonly place = h('p', { class: 'place', attrs: { 'aria-live': 'polite', 'data-visible': 'false' } });
@@ -124,6 +127,7 @@ export class HudView {
 
   constructor(actions: HudActions, settings: HudSettings) {
     this.crew = new FamilyRow(actions);
+    this.map = new CornerMap(actions.onMap);
     this.prompt = h('button', { type: 'button', class: 'prompt', hidden: true, onclick: () => this.act() }, hasKeyboard() && h('kbd', { attrs: { 'aria-hidden': 'true' } }, 'E'), this.promptText);
     this.side = h('button', { type: 'button', class: 'side', hidden: true, onclick: () => this.sideAct() });
     this.stick = h('div', { class: 'stick', hidden: true, attrs: { 'aria-hidden': 'true' } }, this.knob);
@@ -145,6 +149,7 @@ export class HudView {
       this.prompt,
       this.greeting,
       this.side,
+      this.map.element,
       this.cluster,
       this.emotes,
     );
@@ -341,8 +346,11 @@ export class HudView {
 
   movePrompt(x: number, y: number): void {
     const edge = this.promptHalf + PROMPT_MARGIN;
-    const inside = Math.max(edge, Math.min(window.innerWidth - edge, x));
     const level = Math.max(130, Math.min(window.innerHeight - 120, y));
+    // 오른쪽 아래에서는 작은 지도와 인사 버튼을 가리지 않는 데까지만 간다.
+    const { offsetWidth: map } = this.map.element;
+    const right = level > window.innerHeight - map - 110 ? map + 24 : 0;
+    const inside = Math.max(edge, Math.min(window.innerWidth - right - edge, x));
     this.prompt.style.transform = `translate(${Math.round(inside)}px, ${Math.round(level)}px) translate(-50%, -50%)`;
   }
 

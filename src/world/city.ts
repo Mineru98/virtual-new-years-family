@@ -19,6 +19,8 @@ import { mapFolder, WORLD_HALF } from './layout';
 import { dataTexture, release } from './textures';
 
 export interface City {
+  readonly plots: CityData['footprints'];
+  readonly lanes: CityData['lanes'];
   group: Group;
   /** 월드의 불빛 목록(LampBoard)에 더한다. */
   lamps: Lamp[];
@@ -153,6 +155,8 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   const { lamps } = street;
   const reach = REACH[quality.tier];
   return {
+    plots: footprints,
+    lanes: data.lanes,
     group,
     lamps,
     colliders,

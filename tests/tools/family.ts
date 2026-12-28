@@ -184,5 +184,12 @@ export function createFamily(count: number) {
     run(0.1);
   }
   run(1.5);
-  return { hub, people, run };
+  /** 놀고 있는 방에 한 명이 뒤늦게 들어온다. */
+  const join = (): Side => {
+    const side = createSide(hub, people.length);
+    people.push(side);
+    run(2);
+    return side;
+  };
+  return { hub, people, run, join };
 }

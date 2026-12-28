@@ -69,6 +69,8 @@ export class World implements WorldApi {
   readonly hearts: Hearts;
   readonly prints: Prints;
   readonly rooms: RoomMap;
+  readonly plots: WorldApi['plots'];
+  readonly lanes: WorldApi['lanes'];
   guests: readonly Vector3[] = [];
 
   private readonly parts = new Map<string, Object3D>();
@@ -141,6 +143,8 @@ export class World implements WorldApi {
     for (const place of [this.bridge, city]) if (place) this.group.add(place.group);
     if (currentMap() === 'village') this.group.add(createParking(terrain));
     this.placeHeroes();
+    this.plots = city?.plots ?? [];
+    this.lanes = city?.lanes ?? [];
     this.rooms = new RoomMap([...(city?.rooms ?? []), ...village.rooms]);
     addFloors(terrain, this.rooms.sites);
     this.group.traverse((node) => {

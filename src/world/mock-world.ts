@@ -195,6 +195,8 @@ function mockRooms(): RoomSite[] {
 
 export class MockWorld implements WorldApi {
   readonly rooms = new RoomMap(mockRooms());
+  readonly plots = [];
+  readonly lanes = [];
   readonly switched = new Map<number, RoomSwitches>();
   guests: readonly Vector3[] = [];
   onDoor: WorldApi['onDoor'] = null;

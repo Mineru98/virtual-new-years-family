@@ -1,24 +1,14 @@
-import type { Terrain } from '../world/api';
-import { roadLoop, spots } from '../world/layout';
-import { currentMap } from '../world/map-choice';
+import type { WorldApi } from '../world/api';
+import { spots } from '../world/layout';
 import { h } from './dom';
-import { mapPages, type MapPlace } from './map-pages';
+import { across, down, HEIGHT, landPicture, page, WIDTH, worldX, worldZ } from './land-picture';
+import type { MapPlace } from './map-pages';
 import { colorOf } from './people';
 import { sheet } from './sheets';
 
-/** 땅과 바다를 나누어 보는 간격(m)과 화면에서 지도의 너비(px) */
-const CELL = 5;
+/** 화면에서 지도의 너비(px) */
 const SHOWN = 380;
 const REFRESH_MS = 400;
-
-const page = mapPages[currentMap()];
-const [WIDTH, HEIGHT] = page.seaUp ? [page.bottom - page.top, page.right - page.left] : [page.right - page.left, page.bottom - page.top];
-
-/** 월드의 자리를 지도의 왼쪽 위에서 잰 거리(m)로 바꾼다. */
-const across = (x: number, z: number): number => (page.seaUp ? z - page.top : x - page.left);
-const down = (x: number, z: number): number => (page.seaUp ? page.right - x : z - page.top);
-const worldX = (u: number, v: number): number => (page.seaUp ? page.right - v : page.left + u);
-const worldZ = (u: number, v: number): number => (page.seaUp ? page.top + u : page.top + v);
 
 export interface MapPerson {
   x: number;
@@ -42,49 +32,16 @@ export interface MapActions {
   onClose: () => void;
 }
 
-/** 땅의 높이를 읽어 해안선을 그린 밑그림. 한 번만 만든다. */
-let base: HTMLCanvasElement | null = null;
-
-function drawBase(terrain: Terrain): HTMLCanvasElement {
-  const columns = Math.floor(WIDTH / CELL);
-  const rows = Math.floor(HEIGHT / CELL);
-  const canvas = document.createElement('canvas');
-  canvas.width = columns;
-  canvas.height = rows;
-  const context = canvas.getContext('2d');
-  if (!context) return canvas;
-  const image = context.createImageData(columns, rows);
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const x = worldX((column + 0.5) * CELL, (row + 0.5) * CELL);
-      const z = worldZ((column + 0.5) * CELL, (row + 0.5) * CELL);
-      const height = terrain.heightAt(x, z);
-      // 지도의 왼쪽 위에서 빛이 드는 것처럼 비탈에 옅은 그늘을 준다.
-      const lower = page.seaUp ? terrain.heightAt(x - CELL, z + CELL) : terrain.heightAt(x + CELL, z + CELL);
-      const shade = height > 0 ? Math.max(-1, Math.min(1, (lower - height) * 0.35)) : 0;
-      const coast = Math.max(0, Math.min(1, (height + 0.4) / 0.8));
-      const depth = Math.max(0, Math.min(1, -height / 9));
-      const sea = [168 - depth * 38, 180 - depth * 36, 204 - depth * 26];
-      const land = [240 + shade * 14, 226 + shade * 16, 196 + shade * 18];
-      const at = (row * columns + column) * 4;
-      for (let i = 0; i < 3; i++) image.data[at + i] = sea[i] + (land[i] - sea[i]) * coast;
-      image.data[at + 3] = 255;
-    }
-  }
-  context.putImageData(image, 0, 0);
-  return canvas;
-}
-
 /** 한지에 그린 지도. 갈 곳을 고르면 그 자리에 빛기둥이 서고, 바로 옮겨 갈 수도 있다. */
-export function mapSheet(terrain: Terrain, read: () => MapState, { onGuide, onJump, onClose }: MapActions): HTMLElement {
+export function mapSheet(world: WorldApi, read: () => MapState, { onGuide, onJump, onClose }: MapActions): HTMLElement {
   const { places, labels } = page;
-  base ??= drawBase(terrain);
+  const land = landPicture(world);
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const canvas = h('canvas', { width: SHOWN * ratio, height: Math.round((SHOWN * HEIGHT) / WIDTH) * ratio, attrs: { role: 'img', 'aria-label': page.title } });
   const scale = canvas.width / WIDTH;
   const px = (x: number, z: number) => across(x, z) * scale;
   const py = (x: number, z: number) => down(x, z) * scale;
-  const what = h('p', { class: 'note', attrs: { 'aria-live': 'polite' } }, '가고 싶은 곳을 골라 보세요.');
+  const what = h('p', { class: 'note', attrs: { 'aria-live': 'polite' } }, '가고 싶은 곳을 골라 보세요. 색칠한 건물에는 들어갈 수 있어요.');
   let chosen: MapPlace | null = null;
   let timer = 0;
   const close = () => {
@@ -113,12 +70,11 @@ export function mapSheet(terrain: Terrain, read: () => MapState, { onGuide, onJu
 
   const draw = () => {
     const context = canvas.getContext('2d');
-    if (!context || !base) return;
+    if (!context) return;
     const { me, family, cars, pouches } = read();
     const unit = canvas.width / SHOWN;
     context.imageSmoothingEnabled = true;
-    context.drawImage(base, 0, 0, canvas.width, canvas.height);
-    drawRoad(context, unit);
+    context.drawImage(land, 0, 0, canvas.width, canvas.height);
 
     context.textAlign = 'center';
     context.textBaseline = 'middle';
@@ -169,29 +125,6 @@ export function mapSheet(terrain: Terrain, read: () => MapState, { onGuide, onJu
     context.lineWidth = 1.8 * unit;
     context.stroke();
     context.restore();
-  };
-
-  const drawRoad = (context: CanvasRenderingContext2D, unit: number) => {
-    context.lineJoin = 'round';
-    for (const [width, color] of [[5.5, '#b79d74'], [3.4, '#fffaf0']] as const) {
-      context.strokeStyle = color;
-      context.lineWidth = width * unit;
-      context.beginPath();
-      // 꺾인 곳을 둥글게 잇는다.
-      const count = roadLoop.length;
-      const middle = (i: number): [number, number] => {
-        const [ax, az] = roadLoop[i % count];
-        const [bx, bz] = roadLoop[(i + 1) % count];
-        return [px((ax + bx) / 2, (az + bz) / 2), py((ax + bx) / 2, (az + bz) / 2)];
-      };
-      context.moveTo(...middle(0));
-      for (let i = 1; i <= count; i++) {
-        const [x, z] = roadLoop[i % count];
-        context.quadraticCurveTo(px(x, z), py(x, z), ...middle(i));
-      }
-      context.closePath();
-      context.stroke();
-    }
   };
 
   canvas.onclick = (event) => {
