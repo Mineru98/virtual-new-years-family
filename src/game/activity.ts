@@ -94,6 +94,18 @@ export interface Stage {
   ask(text: string, yes: string, no: string, answer: (accepted: boolean) => void): void;
 }
 
+/** 탈것의 계기판과 기어 */
+export interface Dial {
+  /** 지금 단(0부터)과 단의 수 */
+  readonly gear: number;
+  readonly gears: number;
+  /** 시속(km) */
+  readonly speed: number;
+  /** 내가 몰고 있으면 true. 함께 탄 사람은 보기만 한다. */
+  readonly driving: boolean;
+  shift(step: 1 | -1): void;
+}
+
 export interface Activity {
   prompts?(player: Vector3): Prompt[];
   /** 하고 있는 일을 그만두는 행동. 하고 있지 않으면 null이다. */

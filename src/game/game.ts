@@ -607,12 +607,13 @@ export class Game {
   private shortcut(code: string): void {
     const { session } = this;
     if (this.mode !== 'play' || !session) return;
-    const { windows, play: { rides } } = session;
+    const { windows, play: { rides, bikes } } = session;
     if (code === 'KeyE' || code === 'Enter') this.hud.pressPrompt();
     else if (code === 'KeyQ') this.hud.pressSide();
     else if (code === 'KeyM') windows.map();
     else if (code === 'KeyF') windows.family();
     else if (code === 'Escape') this.hud.closeMenus();
+    else if (code === 'KeyX' || code === 'KeyZ') (rides.dial ?? bikes.dial)?.shift(code === 'KeyX' ? 1 : -1);
     else if (rides.driving && code === 'KeyL') rides.toggleLights();
     else if (rides.current && code === 'KeyR') rides.tune();
     else if (rides.current && code === 'KeyV') rides.changeView();

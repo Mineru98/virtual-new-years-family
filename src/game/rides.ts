@@ -5,12 +5,13 @@ import { Autopilot, laneAt, nearestOnRoad, type RoadPlace } from '../player/auto
 import type { Avatar } from '../player/avatar';
 import type { CarInput } from '../player/car-physics';
 import { wrapAngle } from '../player/motion';
-import { CAR_FLAG } from '../player/remote-car';
+import { CAR_FLAG, GEAR_AT } from '../player/remote-car';
 import { hasKeyboard } from '../ui/dom';
 import type { ParticleOptions } from '../world/api';
 import { map } from '../world/layout';
 import { HOUR, showSeconds } from '../world/timeline';
-import { flatDistance, type Action, type Activity, type Member, type Prompt, type Quit, type Stage } from './activity';
+import { flatDistance, type Action, type Activity, type Dial, type Member, type Prompt, type Quit, type Stage } from './activity';
+import { Lever } from './lever';
 import type { Gestures } from './gestures';
 import { Ride } from './ride';
 import { isDriver, vehicleOf } from './seats';
@@ -75,12 +76,16 @@ export class Rides implements Activity {
   private cabin = false;
   private roadAt = -1;
   private throttle = 0;
+  private readonly lever: Lever;
+  /** 내가 탄 차의 계기판 */
+  dial: Dial | null = null;
 
   constructor(
     private readonly stage: Stage,
     gestures: Gestures,
     options: RidesOptions,
   ) {
+    this.lever = new Lever(stage);
     const { world, seats, sync } = stage;
     const { vehicles } = sync.shared;
     this.list = [new Ride(0, world, vehicles[0]), new Ride(1, world, vehicles[1])];
@@ -573,7 +578,7 @@ export class Rides implements Activity {
       }
       pilot.gap = 6;
     }
-    pilot.pace = this.pace(ride);
+    pilot.pace = this.pace(ride) * STROLL[ride.body.gear];
   }
 
   /** 드론쇼가 펼쳐지거나 해가 떠오를 때 바다가 보이는 길에서는 천천히 달린다. */
@@ -607,6 +612,7 @@ export class Rides implements Activity {
 
   move(dt: number): void {
     this.sinceLeave += dt;
+    this.dial = this.lever.read(this.current?.body ?? null, this.driving);
     for (const ride of this.list) this.moveOne(ride, dt);
     const { current } = this;
     if (this.wantsOut && current?.body.stopped) this.getOut();
@@ -640,6 +646,7 @@ export class Rides implements Activity {
     const { body } = ride;
     const input = this.readInput(ride, dt);
     this.throttle = Math.max(0, input.throttle);
+    input.limit = this.lever.limit(dt);
     ride.drive(dt, input);
     ride.remote.clear();
     this.send(ride, dt);
@@ -683,7 +690,7 @@ export class Rides implements Activity {
     ride.sinceSend += dt;
     if (ride.sinceSend < SEND) return;
     const { position, heading, speed, slide, yawRate, steer, braking } = ride.body;
-    const flags = (braking > 0.1 ? CAR_FLAG.brake : 0) | (this.lightsOn(ride) ? CAR_FLAG.lights : 0);
+    const flags = (braking > 0.1 ? CAR_FLAG.brake : 0) | (this.lightsOn(ride) ? CAR_FLAG.lights : 0) | (ride.body.gear << GEAR_AT);
     const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), flags, ride.index];
     const key = car.slice(1).join();
     if (key === ride.sent && ride.sinceSend < HEARTBEAT) return;
@@ -715,7 +722,9 @@ export class Rides implements Activity {
     const inside = ride === this.current;
     const running = (inside && this.driving) || this.driverOf(ride) !== null;
     const throttle = Math.min(1, inside && this.driving ? this.throttle : Math.abs(body.speed) / 20);
-    sound.setEngine(running && near > 0.02, body.speed, throttle, near, index);
+    sound.setEngine(running && near > 0.02, body.speed, throttle, near, index, body);
+    if (ride.heard !== body.gear && running) sound.shift(body.gear > ride.heard, near);
+    ride.heard = body.gear;
     const offRoad = body.surface !== 'road' && body.surface !== 'wood';
     sound.setTyres(running ? body.speed : 0, offRoad, Math.abs(body.slide), near, index);
     sound.setRadio(sync.shared.radio[index], near, inside, index);
@@ -734,6 +743,9 @@ export class Rides implements Activity {
     this.stage.world.particles.emit(dust);
   }
 }
+
+/** 자동으로 달릴 때 단마다의 빠르기 */
+const STROLL = [0.55, 0.7, 0.85, 1, 1.25, 1.45] as const;
 
 /** 조이스틱의 가운데에서 zone만큼은 움직이지 않은 것으로 본다. */
 const dead = (value: number, zone: number): number => (Math.abs(value) < zone ? 0 : (value - Math.sign(value) * zone) / (1 - zone));

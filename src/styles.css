@@ -882,6 +882,90 @@ body {
   direction: ltr;
 }
 
+/* 기어 단추와 빠르기. 작은 지도 바로 위에 있고, 그동안 놀이 버튼은 한 줄 위로 올라간다. */
+.dial {
+  position: absolute;
+  right: calc(var(--safe-right) - 2px);
+  bottom: calc(var(--safe-bottom) + var(--map) + 12px);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 31px;
+  background: var(--glass);
+}
+
+.dial button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  touch-action: none;
+}
+
+.dial .up {
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.dial button:active {
+  scale: 0.92;
+}
+
+.dial button[aria-disabled='true'] {
+  opacity: 0.4;
+}
+
+.dial p {
+  display: grid;
+  justify-items: center;
+  width: 74px;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.dial b {
+  font-size: calc(20 * var(--u));
+}
+
+.dial small {
+  font-size: calc(13 * var(--u));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.dial .pips {
+  display: flex;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.dial s {
+  width: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 245 230 / 0.3);
+}
+
+.dial s[data-on] {
+  background: var(--sun);
+}
+
+/* 함께 탄 사람은 단과 빠르기만 본다. */
+.dial[data-aboard] {
+  padding: 7px 10px;
+}
+
+.dial[data-aboard] button {
+  display: none;
+}
+
+.hud[data-dial] .cluster {
+  bottom: calc(var(--safe-bottom) + var(--map) + 88px);
+}
+
 .emotes {
   position: absolute;
   right: var(--safe-right);
@@ -2050,6 +2134,16 @@ textarea.handwriting {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: calc(380 * var(--u));
+  }
+
+  /* 낮은 화면에서는 작은 지도의 왼쪽에 놓는다. */
+  .dial {
+    right: calc(var(--safe-right) + var(--map) + 10px);
+    bottom: var(--safe-bottom);
+  }
+
+  .hud[data-dial] .cluster {
+    bottom: calc(var(--safe-bottom) + var(--map) + 14px);
   }
 
   .cluster {

@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import type { Surface, Terrain } from '../world/api';
 import { carTuning, surfaceFeel } from './car-config';
 import { wrapAngle } from './motion';
-import type { BodySpec } from './vehicles';
+import { HOME, PULL, type BodySpec } from './vehicles';
 
 /** 움직임을 계산하는 데 필요한 치수와 성격 */
 export type Frame = Omit<BodySpec, 'firstPlace'>;
@@ -12,10 +12,20 @@ export interface CarInput {
   throttle: number;
   steer: number;
   handbrake: boolean;
+  /** 높은 단으로도 넘지 않을 빠르기(m/s). 굽은 길 앞이나 골목에서 작아진다. */
+  limit?: number;
 }
 
 const GRAVITY = 9.8;
 const MAX_STEP = 1 / 60;
+/** 한 번에 이만큼(m)보다 멀리 옮기지 않아서, 빨리 달려도 얇은 난간을 뚫고 나가지 않는다. */
+const MAX_MOVE = 0.25;
+/** 보통 단에서 페달이 한 번 도는 동안 바퀴가 도는 수 */
+const PEDAL = 2.3;
+/** 단을 올린 힘이 사라지는 시간(초) */
+const SURGE = 0.9;
+/** 길 위에서 높은 단의 빠르기가 줄어드는 가장 센 정도(m/s²). 함께 탄 사람이 앞으로 쏠리지 않는다. */
+const EASE_DOWN = 7;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 const approach = (value: number, goal: number, step: number): number => (Math.abs(goal - value) <= step ? goal : value + Math.sign(goal - value) * step);
@@ -77,6 +87,12 @@ export class CarBody {
   /** 바퀴가 굴러간 거리(m) */
   travel = 0;
   braking = 0;
+  /** 지금 넣은 단(0부터) */
+  gear = HOME;
+  /** 단을 올린 뒤에 더 밀어 주는 정도. 1에서 시작해 사라진다. */
+  surge = 0;
+  /** 페달이 돌아간 각도(라디안). 높은 단에서는 천천히 돈다. */
+  pedal = 0;
   surface: Surface = 'road';
   /** 이번 프레임에 부딪힌 세기(m/s) */
   impact = 0;
@@ -114,23 +130,43 @@ export class CarBody {
     return Math.abs(this.speed) < 0.4 && Math.abs(this.slide) < 0.4;
   }
 
+  /** 단을 바꾼다. 더 바꿀 단이 없으면 false이다. 지금 단의 빠르기를 채우고 올릴수록 힘이 많이 실린다. */
+  shift(step: 1 | -1): boolean {
+    const { gears } = this.spec;
+    const next = this.gear + step;
+    if (next < 0 || next >= gears.length) return false;
+    this.surge = step > 0 ? clamp(Math.abs(this.speed) / (gears[this.gear] * 0.75), 0.25, 1) : 0;
+    this.gear = next;
+    return true;
+  }
+
+  /** 다른 사람이 바꾼 단을 따라간다. */
+  follow(gear: number): void {
+    if (gear === this.gear || gear >= this.spec.gears.length) return;
+    this.surge = gear > this.gear ? 1 : 0;
+    this.gear = gear;
+  }
+
   drive(dt: number, input: CarInput): void {
     this.impact = 0;
-    const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
+    const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6), Math.ceil((Math.abs(this.speed) * dt) / MAX_MOVE));
     for (let i = 0; i < steps; i++) this.step(dt / steps, input);
     this.settle(dt);
   }
 
-  private step(dt: number, { throttle, steer, handbrake }: CarInput): void {
+  private step(dt: number, { throttle, steer, handbrake, limit = Infinity }: CarInput): void {
     const { terrain, position } = this;
-    const { topSpeed, acceleration, wheelBase, heft, nimble = 0 } = this.spec;
+    const { topSpeed, acceleration, wheelBase, heft, nimble = 0, gears, kick } = this.spec;
     const { reverseSpeed, brake, coast, steerIn, steerOut, grip } = carTuning;
     const onRoad = terrain.roadAt(position.x, position.z);
     this.surface = terrain.surfaceAt(position.x, position.z);
     const feel = surfaceFeel[this.surface] ?? surfaceFeel.grass;
     const ease = Math.max(onRoad, this.surface === 'water' ? 0 : nimble);
     const speedScale = feel.speed + (1 - feel.speed) * ease;
-    const top = topSpeed * speedScale;
+    // 높은 단의 빠르기는 길 위에서 핸들을 곧게 잡았을 때만 낸다. 꺾을수록 보통 단의 빠르기로 돌아온다.
+    const straight = 1 - clamp((Math.abs(this.steer) - 0.25) / 0.5, 0, 1);
+    const extra = Math.max(0, Math.min(gears[this.gear], limit) - topSpeed) * ease * straight;
+    const top = Math.min(topSpeed, gears[this.gear], this.gear > HOME ? limit : Infinity) * speedScale + extra;
     const drag = feel.drag * (1 - ease);
     const hold = feel.grip + (1 - feel.grip) * onRoad;
 
@@ -147,7 +183,8 @@ export class CarBody {
         push = brake * throttle;
         this.braking = throttle;
       } else {
-        push = acceleration * throttle * Math.max(0, 1 - (Math.max(0, this.speed) / top) ** 2);
+        push = acceleration * PULL[this.gear] * throttle * Math.max(0, 1 - (Math.max(0, this.speed) / top) ** 2);
+        if (this.speed < top) push += kick * this.surge * throttle;
       }
     } else if (throttle < -0.02) {
       if (this.speed > 0.3) {
@@ -163,7 +200,8 @@ export class CarBody {
     const slope = GRAVITY * 0.55 * (this.normal.x * sin + this.normal.z * cos);
     const idle = Math.abs(throttle) <= 0.02;
     let speed = this.speed + push * dt;
-    const overspeed = Math.max(0, Math.abs(speed) - top) * 1.6;
+    this.surge = this.surge < 0.02 ? 0 : this.surge * Math.exp(-dt / SURGE);
+    const overspeed = Math.min(onRoad > 0.5 ? EASE_DOWN : 24, Math.max(0, Math.abs(speed) - top) * 1.6);
     let resist = drag + overspeed + (idle ? coast + Math.abs(speed) * 0.09 : 0.06);
     if (handbrake) resist += carTuning.handbrake * hold;
     // 발을 떼고 거의 멈춘 차는 비탈에서도 그대로 서 있는다.
@@ -174,8 +212,8 @@ export class CarBody {
 
     // 도는 방향. 앞바퀴 각도로 정해지지만 타이어가 버틸 수 있는 만큼만 돈다.
     const wanted = (-this.speed * Math.tan(this.wheelAngle)) / wheelBase;
-    const limit = (grip * hold * (handbrake ? 1.5 : 1)) / Math.max(2.5, Math.abs(this.speed));
-    const turn = clamp(wanted, -limit, limit);
+    const most = (grip * hold * (handbrake ? 1.5 : 1)) / Math.max(2.5, Math.abs(this.speed));
+    const turn = clamp(wanted, -most, most);
     this.yawRate += (turn - this.yawRate) * (1 - Math.exp(-(handbrake ? 5 : 9) * dt));
     this.heading = wrapAngle(this.heading + this.yawRate * dt);
     // 차가 도는 만큼 원래 가던 방향이 옆으로 밀리는 속도가 된다.
@@ -191,8 +229,15 @@ export class CarBody {
     position.z += (nextCos * this.speed - nextSin * this.slide) * dt;
     this.collide(dt);
 
-    this.travel += this.speed * dt;
+    this.spin(dt);
     this.sway(dt, (this.speed - before) / dt, this.speed * this.yawRate);
+  }
+
+  /** 굴러간 거리와, 단에 맞춰 돌아간 페달 */
+  private spin(dt: number): void {
+    const { topSpeed, gears, wheelRadius } = this.spec;
+    this.travel += this.speed * dt;
+    this.pedal += ((this.speed * dt) / wheelRadius / PEDAL) * (topSpeed / gears[this.gear]) ** 0.6;
   }
 
   /** 그 속도에서 앞바퀴를 꺾을 수 있는 가장 큰 각도 */
@@ -291,7 +336,8 @@ export class CarBody {
     this.braking = braking;
     this.surface = this.terrain.surfaceAt(x, z);
     this.wheelAngle = steer * this.widest(speed);
-    this.travel += speed * dt;
+    this.spin(dt);
+    this.surge = this.surge < 0.02 ? 0 : this.surge * Math.exp(-dt / SURGE);
     this.sway(Math.min(dt, 1 / 30), forward, speed * yawRate);
     this.settle(dt);
   }

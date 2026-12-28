@@ -37,9 +37,12 @@ export class Rolling {
   private following = -1;
   private readonly braking: CarInput = { throttle: 0, steer: 0, handbrake: false };
   readonly smooth = new Vector2();
+  /** 소리로 알려 준 단 */
+  heard: number;
 
   constructor(world: WorldApi, spec: Frame, at: Vec3) {
     this.body = new CarBody(world.terrain, spec);
+    this.heard = this.body.gear;
     this.parked = at;
     this.body.place(...at);
   }

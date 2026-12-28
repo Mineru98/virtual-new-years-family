@@ -8,7 +8,6 @@ import type { BikeSpec } from './vehicles';
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1);
 /** 페달 한 바퀴에 바퀴가 도는 횟수 */
-const GEAR = 2.3;
 /** 서 있을 때 발을 디딘 왼쪽으로 기우는 각도와, 달리면서 가장 많이 기우는 각도 */
 const STAND = -0.09;
 const MOST = 0.6;
@@ -72,7 +71,7 @@ export class BikeView {
     steering.quaternion.setFromAxisAngle(this.axis, this.steerOf(car, lying));
     const roll = car.travel / spec.wheelRadius;
     front.rotation.x = rear.rotation.x = roll;
-    if (crank) crank.rotation.x = roll / GEAR;
+    if (crank) crank.rotation.x = car.pedal;
     // 누우면 그림자도 누운 쪽으로 넓어진다.
     this.shadow.visible = root.visible;
     this.shadow.scale.x = 1 + lying * 0.7;
@@ -107,7 +106,7 @@ export class BikeView {
     const [x, y, z] = pegs[index];
     if (index === 0 && side === 1 && Math.abs(car.speed) < 0.5) return this.toWorld(car, 0.26, 0.09, z + 0.06, target);
     if (index > 0 || crank === 0) return this.toWorld(car, x * side, y, z, target);
-    const angle = car.travel / this.spec.wheelRadius / GEAR + (side === 1 ? 0 : Math.PI);
+    const angle = car.pedal + (side === 1 ? 0 : Math.PI);
     return this.toWorld(car, x * side, y + Math.cos(angle) * crank + 0.06, z + Math.sin(angle) * crank, target);
   }
 }

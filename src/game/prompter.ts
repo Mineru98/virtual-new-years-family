@@ -50,6 +50,7 @@ export class Prompter {
     const { hud, stage, play } = this;
     this.at = null;
     hud.setActions(this.actions());
+    hud.setDial(play.rides.dial ?? play.bikes.dial);
     const quit = this.quit();
     // 다른 사람에게 답하는 중이거나, 등불을 바라보는 것처럼 정해진 구도를 보여 줄 때는 행동 버튼을 숨긴다.
     if (hud.asking || stage.rig.shot) {

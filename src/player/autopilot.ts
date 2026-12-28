@@ -43,6 +43,33 @@ export function nearestOnRoad(x: number, z: number, near = -1, range = 40): numb
   return best;
 }
 
+/** 도로의 index번 점에서 떨어진 거리(m) */
+export const offRoad = (index: number, x: number, z: number): number => Math.hypot(roadPath[index * 2] - x, roadPath[index * 2 + 1] - z);
+
+/** 타이어가 넉넉히 버티는 옆 방향 가속도와, 굽은 길 앞에서 미리 줄이는 정도(m/s²) */
+const EASY_GRIP = 6.2;
+const EASY_BRAKE = 5;
+/** 도로의 점마다 편하게 돌 수 있는 빠르기(m/s). 앞뒤 8 m 사이에서 방향이 바뀐 만큼으로 정한다. */
+const bends: Float32Array = (() => {
+  const REACH = 4;
+  const headingAt = (i: number) => Math.atan2(roadPath[wrap(i + 1) * 2] - roadPath[wrap(i - 1) * 2], roadPath[wrap(i + 1) * 2 + 1] - roadPath[wrap(i - 1) * 2 + 1]);
+  return Float32Array.from({ length: COUNT }, (_, i) => {
+    const turn = Math.abs(wrapAngle(headingAt(i + REACH) - headingAt(i - REACH)));
+    return Math.sqrt((EASY_GRIP * REACH * 2 * STEP) / Math.max(turn, 1e-3));
+  });
+})();
+
+/** 도로의 index번 점에서 heading 쪽으로 speed로 달릴 때, 앞의 굽은 길을 편하게 돌 수 있는 지금의 빠르기(m/s) */
+export function bendLimit(index: number, heading: number, speed: number): number {
+  const k = wrap(index + 1) * 2;
+  const forward = Math.atan2(roadPath[k] - roadPath[index * 2], roadPath[k + 1] - roadPath[index * 2 + 1]);
+  const direction = Math.abs(wrapAngle(forward - heading)) <= Math.PI / 2 ? 1 : -1;
+  const steps = Math.ceil((speed * speed) / (2 * EASY_BRAKE) / STEP) + 4;
+  let most = Infinity;
+  for (let i = 0; i <= steps; i++) most = Math.min(most, Math.sqrt(bends[wrap(index + direction * i)] ** 2 + 2 * EASY_BRAKE * i * STEP));
+  return most;
+}
+
 export interface RoadPlace {
   x: number;
   z: number;

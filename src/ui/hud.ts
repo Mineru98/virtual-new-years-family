@@ -1,7 +1,8 @@
-import type { Action } from '../game/activity';
+import type { Action, Dial } from '../game/activity';
 import type { GestureKind } from '../net/messages';
 import type { StickView } from '../player/input';
 import { CornerMap } from './corner-map';
+import { DialView } from './dial';
 import { h, hasKeyboard, icon, prefersReducedMotion, type IconName } from './dom';
 import { FamilyRow } from './family-row';
 import { badge } from './people';
@@ -93,6 +94,8 @@ export class HudView {
   private readonly emotes: HTMLElement;
   /** 오른쪽 아래의 작은 지도 */
   readonly map: CornerMap;
+  /** 탈것의 기어와 빠르기 */
+  private readonly dial = new DialView();
   private readonly emoteList: HTMLElement;
   private readonly emoteToggle: HTMLButtonElement;
   private readonly place = h('p', { class: 'place', attrs: { 'aria-live': 'polite', 'data-visible': 'false' } });
@@ -151,6 +154,7 @@ export class HudView {
       this.side,
       this.map.element,
       this.cluster,
+      this.dial.element,
       this.emotes,
     );
     this.menuToggle.onclick = () => this.setMenu(this.menuItems.hidden === true);
@@ -369,6 +373,12 @@ export class HudView {
 
   pressSide(): void {
     if (!this.side.hidden) this.sideAct();
+  }
+
+  /** 탈것에 탄 동안의 계기판. 타고 있지 않으면 null이다. */
+  setDial(dial: Dial | null): void {
+    this.dial.set(dial);
+    this.element.toggleAttribute('data-dial', dial !== null);
   }
 
   /** 지금 하는 놀이의 버튼들. 같은 배열이면 켜짐 표시와 이름만 바꾼다. */

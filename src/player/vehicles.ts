@@ -20,7 +20,12 @@ export interface BodySpec {
   wheelRadius: number;
   /** 내렸을 때 서는 자리(차의 가운데에서 옆으로) */
   doorStep: number;
+  /** 보통 단(HOME)의 빠르기 */
   topSpeed: number;
+  /** 단마다 낼 수 있는 가장 빠른 빠르기(m/s). HOME번째가 topSpeed이다. */
+  gears: readonly number[];
+  /** 단을 올렸을 때 잠깐 더 밀어 주는 힘(m/s²) */
+  kick: number;
   acceleration: number;
   /** 길이가 길수록 천천히 돈다. */
   slowSteer: number;
@@ -68,6 +73,8 @@ export const vehicles: readonly [VehicleSpec, VehicleSpec] = [
     wheelRadius: 0.38,
     doorStep: 1.75,
     topSpeed: 16.5,
+    gears: [5.5, 9.5, 13, 16.5, 22.5],
+    kick: 2.2,
     acceleration: 3.4,
     slowSteer: 0.6,
     heft: 1.45,
@@ -93,6 +100,8 @@ export const vehicles: readonly [VehicleSpec, VehicleSpec] = [
     wheelRadius: 0.3,
     doorStep: 1.55,
     topSpeed: 19.5,
+    gears: [7, 11.5, 15.5, 19.5, 25, 31],
+    kick: 4.2,
     acceleration: 4.6,
     slowSteer: 0.58,
     heft: 1,
@@ -137,6 +146,8 @@ export const bikeSpecs: Record<BikeKind, BikeSpec> = {
     wheelRadius: 0.27,
     doorStep: 0.75,
     topSpeed: 8.6,
+    gears: [3, 5, 6.8, 8.6, 10.8, 13],
+    kick: 2.6,
     acceleration: 3.6,
     slowSteer: 0.72,
     heft: 0.6,
@@ -164,6 +175,8 @@ export const bikeSpecs: Record<BikeKind, BikeSpec> = {
     wheelRadius: 0.29,
     doorStep: 0.85,
     topSpeed: 17.5,
+    gears: [6, 10.5, 14, 17.5, 23, 28.5],
+    kick: 5,
     acceleration: 5.4,
     slowSteer: 0.62,
     heft: 0.75,
@@ -171,3 +184,8 @@ export const bikeSpecs: Record<BikeKind, BikeSpec> = {
     camera: { back: 4.7, up: 2.05 },
   },
 };
+
+/** 처음 타면 놓이는 단. 이 단까지는 저절로 오르내리고, 그 위의 단은 직접 올려야 나온다. */
+export const HOME = 3;
+/** 단마다 처음 밀어 주는 힘의 비율. 낮은 단은 힘이 세고 높은 단은 천천히 빨라진다. */
+export const PULL = [1.5, 1.3, 1.12, 1, 0.92, 0.85] as const;

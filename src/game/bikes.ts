@@ -4,12 +4,13 @@ import type { Avatar } from '../player/avatar';
 import { BikeView } from '../player/bike-view';
 import type { CarInput } from '../player/car-physics';
 import { wrapAngle } from '../player/motion';
-import { CAR_FLAG } from '../player/remote-car';
+import { CAR_FLAG, GEAR_AT } from '../player/remote-car';
 import { bikeSpecs, type BikeKind, type BikeSpec } from '../player/vehicles';
 import { hasKeyboard } from '../ui/dom';
 import type { BikeModel, ParticleOptions, WorldApi } from '../world/api';
 import { inward, outward } from '../world/indoors/site';
-import { flatDistance, type Action, type Activity, type Member, type Prompt, type Quit, type Stage } from './activity';
+import { flatDistance, type Action, type Activity, type Dial, type Member, type Prompt, type Quit, type Stage } from './activity';
+import { Lever } from './lever';
 import type { Gestures } from './gestures';
 import { Rolling } from './ride';
 import type { Rides } from './rides';
@@ -75,6 +76,9 @@ export class Bikes implements Activity {
   private grabbing: { bike: Bike; name: string; left: number } | null = null;
   private truce = 0;
   private throttle = 0;
+  private readonly lever: Lever;
+  /** 내가 탄 것의 계기판 */
+  dial: Dial | null = null;
   /** 앞사람 없이 뒤에 앉아 있은 시간(초) */
   private alone = 0;
 
@@ -84,6 +88,7 @@ export class Bikes implements Activity {
     private readonly rides: Rides,
     options: { onPhoto: () => void },
   ) {
+    this.lever = new Lever(stage);
     const { world, seats, sync } = stage;
     this.list = world.bikes.map((model, i) => new Bike(i, world, model));
     for (const bike of this.list) {
@@ -309,6 +314,7 @@ export class Bikes implements Activity {
   }
 
   move(dt: number): void {
+    this.dial = this.lever.read(this.current?.body ?? null, this.driving);
     this.truce -= dt;
     this.reachFor(dt);
     this.takeOver(dt);
@@ -392,6 +398,7 @@ export class Bikes implements Activity {
     input.throttle = push === 0 && Math.abs(smooth.y) < 0.05 ? 0 : smooth.y;
     input.handbrake = stage.input.isDown('Space');
     this.throttle = Math.max(0, input.throttle);
+    input.limit = this.lever.limit(dt);
     bike.drive(dt, input);
     bike.remote.clear();
     this.keepOut(bike);
@@ -445,11 +452,13 @@ export class Bikes implements Activity {
     for (const bike of this.list) {
       if (!this.ridden(bike)) continue;
       this.raiseDust(bike, dt);
+      if (bike.heard !== bike.body.gear) stage.sound.shift(bike.body.gear > bike.heard, this.nearness(bike) * 0.8);
+      bike.heard = bike.body.gear;
       const level = bike.kind === 'motorbike' ? this.nearness(bike) : 0;
       if (level > near) [loudest, near] = [bike, level];
     }
     const mine = loudest !== null && loudest === this.current && this.driving;
-    stage.sound.setEngine(loudest !== null && near > 0.02, loudest?.body.speed ?? 0, mine ? this.throttle : Math.min(1, Math.abs(loudest?.body.speed ?? 0) / 17), near, 2);
+    stage.sound.setEngine(loudest !== null && near > 0.02, loudest?.body.speed ?? 0, mine ? this.throttle : Math.min(1, Math.abs(loudest?.body.speed ?? 0) / 17), near, 2, loudest?.body);
   }
 
   /** 앞사람은 손잡이를 잡고 페달을 밟는다. 뒷사람은 앞사람의 허리를 잡는다. */
@@ -473,7 +482,7 @@ export class Bikes implements Activity {
     bike.sinceSend += dt;
     if (bike.sinceSend < SEND) return;
     const { position, heading, speed, slide, yawRate, steer, braking } = bike.body;
-    const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), braking > 0.1 ? CAR_FLAG.brake : 0, VEHICLES + bike.index];
+    const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), (braking > 0.1 ? CAR_FLAG.brake : 0) | (bike.body.gear << GEAR_AT), VEHICLES + bike.index];
     const key = car.slice(1).join();
     if (key === bike.sent && bike.sinceSend < HEARTBEAT) return;
     bike.sent = key;

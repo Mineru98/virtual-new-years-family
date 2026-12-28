@@ -312,7 +312,7 @@ export class CameraRig {
     const flat = back * Math.cos(this.lookPitch * 0.8);
     this.goal.set(car.position.x - Math.sin(yaw) * flat, car.position.y + up - Math.sin(this.lookPitch) * back, car.position.z - Math.cos(yaw) * flat);
     this.keepClear(0.45, 0.6);
-    return this.calm ? 0 : Math.min(11, speed * 0.55);
+    return this.calm ? 0 : Math.min(17, speed * 0.55 + car.surge * 5);
   }
 
   private cabin(dt: number, seat: Vector3, turn: Quaternion, front: number, driving: boolean): number {

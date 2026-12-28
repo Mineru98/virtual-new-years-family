@@ -5,6 +5,8 @@ import { wrapAngle } from './motion';
 
 /** 상태 비트 */
 export const CAR_FLAG = { brake: 1, lights: 2 } as const;
+/** 상태 비트의 위쪽 세 자리에는 지금 단이 들어 있다. */
+export const GEAR_AT = 2;
 
 /** 새 상태가 오지 않으면 가던 대로 더 움직이면서 점점 느려진다. 끝까지 오지 않으면 이 시간(초)만큼 더 간 곳에서 멈춘다. */
 const COAST = 0.55;
@@ -49,6 +51,7 @@ export class RemoteCar {
     const heading = wrapAngle(from[3] + wrapAngle(to[3] - from[3]) * t + to[6] * late);
     this.flags = (t < 0.5 ? from : to)[8];
     body.mirror(dt, curve(from, to, t, s, late, 1), curve(from, to, t, s, late, 2), heading, mix(from, to, t, 4) * fade, mix(from, to, t, 5) * fade, mix(from, to, t, 6) * fade, mix(from, to, t, 7), this.flags & CAR_FLAG.brake ? 1 : 0);
+    body.follow((this.flags >> GEAR_AT) & 7);
     return true;
   }
 }

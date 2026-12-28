@@ -65,6 +65,8 @@ const paths = {
   walk: '<circle cx="12.5" cy="5.5" r="2.2"/><path d="M12.5 8 11 14l3.5 6M11 14l-3.5 5.5M12 9.5 8 12M12.2 9.5l3.8 3"/>',
   gift: '<path d="M4.5 6.5h15v12h-15z"/><path d="m4.5 7 7.5 5.5L19.5 7"/><circle cx="12" cy="13.2" r="1.8"/>',
   dice: '<path d="M7 4v16M11 4v16M15.5 4.5l3.5 15M5.5 8H8.5M9.5 15h3"/>',
+  up: '<path d="m6 14.5 6-6 6 6"/>',
+  down: '<path d="m6 9.5 6 6 6-6"/>',
   arrow: '<path d="M12 4.5 17.5 19 12 15.5 6.5 19z"/>',
 } as const;
 
