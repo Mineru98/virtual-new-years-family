@@ -12,7 +12,8 @@ import { contains, floorOf, inward, outward, SEATS_PER_ROOM, wallsOf, type Lift,
 import { flatDistance, ITEM, type Action, type Activity, type Member, type Prompt, type Quit, type Stage } from './activity';
 import { cushions, PLACE, roomOf } from './seats';
 import { Shelf } from './shelf';
-import { createTreat, dressTreat, menus, PRIZES, treats } from './treats';
+import { menuOf, PRIZES, treats } from '../world/indoors/menu';
+import { createTreat, dressTreat } from './treats';
 
 const ME = 'me';
 /** 방의 가구를 준비하는 거리(m) */
@@ -330,7 +331,7 @@ export class Visits implements Activity {
     const { stage } = this;
     const actions: Record<ThingKind, () => void> = {
       order: () => this.order(site),
-      serve: () => this.take(menus[site.kind]?.[0] ?? 10, site),
+      serve: () => this.take(menuOf(site)[0], site),
       light: () => {
         stage.sound.click();
         this.toggle(site, DARK);
@@ -420,7 +421,7 @@ export class Visits implements Activity {
   }
 
   private order(site: RoomSite): void {
-    const list = menus[site.kind] ?? [0];
+    const list = menuOf(site);
     this.stage.sound.paper();
     this.stage.open((close) =>
       choiceSheet(
@@ -496,7 +497,8 @@ export class Visits implements Activity {
     const { motion, world } = this.stage;
     const { terrain, rooms } = world;
     const { x, y, z } = motion.position;
-    let site = rooms.at(x, z, terrain.floor ? 0.5 : 0, terrain.floor);
+    // 로비의 뒷벽 너머에 승강기 칸이 있으므로, 로비에 있던 사람은 조금 넓게 본다.
+    let site = rooms.at(x, z, terrain.floor || this.here?.lift ? 0.5 : 0, terrain.floor);
     // 손을 잡고 따라가면 앞사람이 들어간 방으로 함께 들어간다.
     const leader = this.stage.leader();
     if (leader && leader.player.floor !== terrain.floor) site = rooms.at(x, z, 0.5, leader.player.floor) ?? site;

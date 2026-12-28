@@ -87,21 +87,26 @@ interface House {
   /** 집 모델의 좌표로 적은 안쪽 [가운데 x, 앞벽 z, 폭, 깊이]와 문의 x */
   inside: readonly [number, number, number, number];
   door: number;
+  /** 모델의 앞벽에 난 창 [x0, y0, x1, y1]. scripts/assets/village/houses.mjs, shops.mjs의 창과 같은 자리이다. */
+  glass: readonly (readonly [number, number, number, number])[];
   trim: string;
+  leaf?: RoomSite['leaf'];
   h: number;
 }
 
 /** 마을의 집. scripts/assets/village/placements.mjs의 터와 같은 크기이다. */
 const HOUSES: Record<string, House> = {
-  cafe: { kind: 'cafe', name: '언덕 카페', inside: [0, 1.6, 8.1, 5.7], door: 2.25, trim: '#7a5238', h: 2.8 },
-  seafood: { kind: 'seafood', name: '바다 식당', inside: [0, 2.15, 8.6, 5.7], door: 0.6, trim: '#3f6f82', h: 2.8 },
-  mart: { kind: 'mart', name: '마을 가게', inside: [0, 1.75, 7, 4.9], door: 0.35, trim: '#4f7a5a', h: 2.7 },
-  minbak: { kind: 'ondol', name: '민박집', inside: [-0.45, 1.85, 7, 5.1], door: 0.7, trim: '#8a5f3c', h: 2.6 },
-  giwa: { kind: 'ondol', name: '기와집', inside: [0.2, 1.1, 7.8, 4.7], door: -1, trim: '#5a3a28', h: 2.6 },
-  slate: { kind: 'farmhouse', name: '돌담집', inside: [0.45, 1.6, 6.8, 4.3], door: 1.87, trim: '#6b7f8a', h: 2.5 },
-  brick: { kind: 'living', name: '벽돌집', inside: [0, 2.25, 6.7, 5.7], door: 2.1, trim: '#6a4636', h: 2.6 },
-  shed: { kind: 'shed', name: '어구 창고', inside: [0, 3.1, 5.4, 6.8], door: 0.35, trim: '#7f6a4c', h: 2.8 },
+  cafe: { kind: 'cafe', name: '카페 해돋이', inside: [0, 1.6, 8.1, 5.7], door: 2.25, glass: [[-3.85, 0.42, 1.15, 2.34], [3.17, 1, 3.83, 2.2]], trim: '#7a5238', leaf: 'glass', h: 2.8 },
+  seafood: { kind: 'seafood', name: '동해횟집', inside: [0, 2.15, 8.6, 5.7], door: 0.65, glass: [[-4.2, 1.45, -1.7, 2.17], [-1.15, 0.3, 0.1, 2.1], [1.2, 0.3, 2.45, 2.1], [2.75, 0.75, 4.2, 2.05]], trim: '#c3cacc', leaf: 'glass', h: 2.8 },
+  mart: { kind: 'mart', name: '해돋이슈퍼', inside: [0, 1.75, 7, 4.9], door: 0.35, glass: [[-3.4, 0.75, -1.4, 2.1], [-1.1, 0.3, -0.2, 2.1], [0.9, 0.3, 1.8, 2.1], [2.2, 0.75, 3.4, 2.1]], trim: '#c3cacc', leaf: 'glass', h: 2.7 },
+  minbak: { kind: 'ondol', name: '바다민박', inside: [-0.45, 1.85, 7, 5.1], door: -0.1, glass: [[-3.55, 0.62, -1.25, 2.07], [1.15, 0.8, 2.65, 2]], trim: '#4b6f7f', leaf: 'half', h: 2.6 },
+  giwa: { kind: 'ondol', name: '기와집', inside: [0.2, 1.1, 7.8, 4.7], door: -0.43, glass: [[-2.91, 0.68, -1.56, 2.13], [0.1, 0.5, 1.19, 2.18]], trim: '#5a3a28', leaf: 'paper', h: 2.6 },
+  slate: { kind: 'farmhouse', name: '돌담집', inside: [0.45, 1.6, 6.8, 4.3], door: 0.94, glass: [[-1.95, 0.3, 0.44, 1.96]], trim: '#b9bfc0', leaf: 'glass', h: 2.5 },
+  brick: { kind: 'living', name: '벽돌집', inside: [0, 2.25, 6.7, 5.7], door: 1.5, glass: [[-2.95, 0.75, -0.55, 2.1]], trim: '#6a4636', h: 2.6 },
+  shed: { kind: 'shed', name: '어구창고', inside: [0, 3.1, 5.4, 6.8], door: 0.35, glass: [], trim: '#7f6a4c', leaf: 'none', h: 2.8 },
 };
+/** 집 안의 바닥은 터에서 이만큼 높다. */
+const FLOOR = 0.16;
 
 interface Placed {
   type: string;
@@ -119,13 +124,8 @@ export function houseRooms(buildings: readonly Placed[], groundAt: GroundAt): Ro
     const [cx, front, w, d] = plan.inside.map((v) => v * scale);
     const at = outward({ x, z, angle }, cx, front);
     const doorX = plan.door * scale - cx;
-    // 문의 양옆에 창을 하나씩 낸다.
-    const windows = ([[-w / 2 + 0.55, doorX - 0.95], [doorX + 0.95, w / 2 - 0.55]] as const).filter(([a, b]) => b - a > 0.7).map(([a, b]) => {
-      const mid = (a + b) / 2;
-      const half = Math.min((b - a) / 2, 1.05);
-      return [mid - half, 0.95, mid + half, 2.05] as const;
-    });
-    rooms.push({ id: house, kind: plan.kind, name: plan.name, ...at, y: groundAt(x, z) + 0.16, angle, w, d, h: plan.h, door: { x: doorX, w: 0.95 }, glass: false, windows, trim: plan.trim, seed: house * 17 + 3, house });
+    const windows = plan.glass.map(([x0, y0, x1, y1]) => [x0 * scale - cx, y0 * scale - FLOOR, x1 * scale - cx, y1 * scale - FLOOR] as const);
+    rooms.push({ id: house, kind: plan.kind, name: plan.name, ...at, y: groundAt(x, z) + FLOOR, angle, w, d, h: plan.h, door: { x: doorX, w: 0.95 }, glass: false, windows, trim: plan.trim, leaf: plan.leaf, seed: house * 17 + 3, house });
   });
   return rooms;
 }

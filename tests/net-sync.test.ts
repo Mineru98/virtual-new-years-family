@@ -212,7 +212,7 @@ describe('상태 동기화', () => {
     a.events.on('car', ({ from, car }) => heard.push(`${from.profile.name} ${car[9]}`));
     a.events.on('leave', (peer) => heard.push(`${peer.profile.name} 나감 ${a.peers.length}`));
     b.sendEvent({ type: 'gift', kind: 'envelope', to: idOf('가'), text: '복' });
-    c.sendPose([1, 5, 0, 0, 0, 0, 0, 0, 0, 0]);
+    c.sendPose([1, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     c.sendCar([1, 5, 0, 0, 0, 0, 0, 0, 0, 1]);
     hub.deliver();
     b.close();
@@ -272,7 +272,7 @@ describe('상태 동기화', () => {
     hub.settle();
     expect(b.peers).toHaveLength(1);
     expect(b.letters[0].text).toHaveLength(600);
-    a.sendPose([0, NaN, 0, 0, 0, 0, 0, 0, 0, 0]);
+    a.sendPose([0, NaN, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(error).toHaveBeenCalledTimes(2);
     error.mockRestore();
   });

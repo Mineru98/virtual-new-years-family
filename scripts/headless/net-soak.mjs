@@ -80,8 +80,8 @@ function enter(name, tint, { creator = false, store = new Map() } = {}) {
     const round = (v) => Math.round(v * 100) / 100;
     // 두 사람은 버스와 오픈카를 운전한다. 앉아 있으면 게임이 자세를 1초에 한 번만 보낸다.
     const driving = tint < 2;
-    if (!driving) sync.sendPose([Math.round(performance.now()), round(40 + 20 * Math.sin(t / 9)), round(30 * Math.cos(t / 7)), round(t % 6.28), 2, 0, 0, 0, 0, 0]);
-    else if (beats++ % 10 === 0) sync.sendPose([Math.round(performance.now()), 0, 0, 0, 9, 0, tint ? 20 : 10, 0, 0, 0]);
+    if (!driving) sync.sendPose([Math.round(performance.now()), round(40 + 20 * Math.sin(t / 9)), round(30 * Math.cos(t / 7)), round(t % 6.28), 2, 0, 0, 0, 0, 0, 0]);
+    else if (beats++ % 10 === 0) sync.sendPose([Math.round(performance.now()), 0, 0, 0, 9, 0, tint ? 20 : 10, 0, 0, 0, 0]);
     if (driving) sync.sendCar([Math.round(performance.now()), round(20 + t), round(t * 2), 1.57, 12.34, 0.12, 0.05, 0.21, 2, tint]);
   }, 100);
   return {

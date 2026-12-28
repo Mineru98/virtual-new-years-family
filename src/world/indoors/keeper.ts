@@ -4,7 +4,7 @@ import { floorTexture, roomMaterials, type RoomMaterials } from './material';
 import type { Maker } from './maker';
 import { furnish } from './plan';
 import { pictureAtlas } from './pictures';
-import { CABIN, contains, inward, outward, type RoomMap, type RoomSite } from './site';
+import { CABIN, contains, inward, outward, type Opening, type RoomMap, type RoomSite } from './site';
 
 /** 방에서 켜고 끄는 것. 적지 않은 것은 처음 상태이다. */
 export interface RoomSwitches {
@@ -188,7 +188,9 @@ export class RoomKeeper {
     if (site && site === site.lift?.cabin) seen = site.lift.open > 0.02;
     else if (site && !site.open && !site.outline && this.shown.has(site.id) && contains(site, view.position.x, view.position.z, -0.02)) {
       this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
-      seen = site.windows.some(([x0, y0, x1, y1]) => {
+      // 유리문이나 열린 문으로도 바깥이 보인다.
+      const way: readonly Opening[] = site.leaf ? [[site.door.x - 0.47, 0, site.door.x + 0.47, 2.06]] : [];
+      seen = [...site.windows, ...way].some(([x0, y0, x1, y1]) => {
         this.box.makeEmpty();
         for (const x of [x0, x1]) {
           const p = outward(site, x, 0);

@@ -12,7 +12,7 @@ export const invite: Invite = { room: 'room123456', secret: 'secret', map: 'gwan
 export const URLS = ['wss://one', 'wss://two'];
 const NOWHERE = 'wss://nowhere';
 
-export const poseAt = (x: number, time = Date.now()): PoseData => [time, x, 0, 0, 0, 0, 0, 0, 0, 0];
+export const poseAt = (x: number, time = Date.now()): PoseData => [time, x, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
 export interface EnterOptions extends Partial<Profile> {
   creator?: boolean;

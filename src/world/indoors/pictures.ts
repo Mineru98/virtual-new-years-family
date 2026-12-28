@@ -1,7 +1,9 @@
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, type Texture } from 'three';
+import { boards, treats, type Board, type BoardName } from './menu';
 
-/** 실내에서 쓰는 작은 그림들. 한 장(1024 x 1024)에 모아 처음 가게에 다가갈 때 그린다. 내려받는 것은 없다. */
-const SIZE = 1024;
+/** 실내에서 쓰는 작은 그림들. 한 장에 모아 처음 가게에 다가갈 때 그린다. 내려받는 것은 없다. */
+const WIDTH = 1024;
+const HEIGHT = 1536;
 
 const cells = {
   menuCafe: [0, 0, 192, 128], menuDiner: [192, 0, 192, 128], menuSea: [384, 0, 192, 128], menuBread: [576, 0, 192, 128], tv: [768, 0, 256, 128],
@@ -13,6 +15,10 @@ const cells = {
   chalk: [0, 608, 256, 128], homes: [256, 608, 192, 128], arcade: [448, 608, 128, 128], washer: [576, 608, 128, 128], hair: [704, 608, 96, 128], eyes: [800, 608, 96, 128], cross: [896, 608, 128, 64], notice: [896, 672, 128, 64],
   quilt: [0, 736, 128, 128], cushion: [128, 736, 128, 128], rug: [256, 736, 256, 128], pearl: [512, 736, 192, 128], curtain: [704, 736, 128, 128], clothes: [832, 736, 192, 128],
   backdrop: [0, 864, 256, 160], soup: [256, 864, 96, 96], platter: [352, 864, 128, 96], sides: [480, 864, 128, 64], tteokbokki: [608, 864, 96, 96], tangerines: [704, 864, 96, 96], coffee: [800, 864, 48, 48], paper: [848, 864, 96, 96], net: [256, 960, 128, 64], buoy: [384, 960, 64, 64], fortune: [480, 928, 128, 96], score: [608, 960, 192, 64], tatami: [944, 864, 80, 80],
+  menuIce: [0, 1024, 192, 128], menuSnack: [192, 1024, 192, 128], menuNoodle: [384, 1024, 192, 128], menuChicken: [576, 1024, 192, 128], menuSoup: [768, 1024, 192, 128],
+  menuCod: [0, 1152, 192, 128], menuHangover: [192, 1152, 192, 128], menuKalguksu: [384, 1152, 192, 128], menuDumpling: [576, 1152, 192, 128], menuEel: [768, 1152, 192, 128],
+  menuUdon: [0, 1280, 192, 128], menuMulhoe: [192, 1280, 192, 128], menuClam: [384, 1280, 192, 128], menuFish: [576, 1280, 192, 128],
+  noodles: [0, 1408, 96, 96], gimbap: [96, 1408, 96, 96], chicken: [192, 1408, 96, 96], stew: [288, 1408, 96, 96], udon: [384, 1408, 96, 96], dumplings: [480, 1408, 96, 96], eel: [576, 1408, 96, 96], mulhoe: [672, 1408, 96, 96], clams: [768, 1408, 96, 96], fish: [864, 1408, 96, 96],
 } as const;
 
 export type PictureName = keyof typeof cells;
@@ -20,7 +26,7 @@ export type PictureName = keyof typeof cells;
 /** 그림의 [u0, v0, u1, v1]. 이웃한 그림의 색이 번지지 않게 조금 안쪽을 읽는다. */
 export function cellOf(name: PictureName): readonly [number, number, number, number] {
   const [x, y, w, h] = cells[name];
-  return [(x + 1.5) / SIZE, 1 - (y + h - 1.5) / SIZE, (x + w - 1.5) / SIZE, 1 - (y + 1.5) / SIZE];
+  return [(x + 1.5) / WIDTH, 1 - (y + h - 1.5) / HEIGHT, (x + w - 1.5) / WIDTH, 1 - (y + 1.5) / HEIGHT];
 }
 
 const FONT = "'Gowun Dodum', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
@@ -93,16 +99,20 @@ class Pen {
   }
 }
 
-const list = (p: Pen, back: string, title: string, rows: readonly (readonly [string, string])[], ink: string, warm: string): void => {
+function list(p: Pen, { title, back, ink, warm, list: rows }: Board): void {
   p.fill(back);
   p.text(title, p.w / 2, 15, 15, warm, 'center', 'bold');
   p.fill(warm, 14, 26, p.w - 28, 1.5);
-  rows.forEach(([name, cost], i) => {
-    const y = 39 + i * 15.6;
-    p.text(name, 14, y, 11.5, ink);
-    p.text(cost, p.w - 14, y, 11.5, ink, 'right');
+  // 적힌 것이 적으면 글자를 키워 판을 채운다.
+  const step = 94 / rows.length;
+  const size = Math.min(15.5, step * 0.74);
+  rows.forEach((index, i) => {
+    const { name, cost } = treats[index];
+    const y = 31 + (i + 0.5) * step;
+    p.text(name, 14, y, size, ink);
+    p.text(cost, p.w - 14, y, size, ink, 'right');
   });
-};
+}
 
 const BRIGHT = ['#d6403a', '#f0b429', '#3a7fc4', '#4caf62', '#f4f4ee', '#e8772e', '#8a4fa8', '#7ec8d8', '#e87fa2'];
 
@@ -216,10 +226,7 @@ function draw(g: CanvasRenderingContext2D): void {
   const p = new Pen(g);
   const { on } = p;
   const to = on.bind(p);
-  to('menuCafe', () => list(p, '#23211f', '오늘의 음료', [['따뜻한 코코아', '4.5'], ['해돋이 라떼', '5.0'], ['유자차', '4.8'], ['딸기 우유', '4.8'], ['군고구마 라떼', '5.2'], ['아메리카노', '4.0']], '#eadfca', '#f0b765'));
-  to('menuDiner', () => list(p, '#f3ead6', '식 사', [['돼지국밥', '9.0'], ['떡만둣국', '8.5'], ['밀면', '8.0'], ['떡볶이', '5.0'], ['김밥', '3.5'], ['해물파전', '12.0']], '#3a2a20', '#a63a2c'));
-  to('menuSea', () => list(p, '#1f4358', '오늘 들어온 바다', [['모둠회', '35.0'], ['물회', '15.0'], ['조개구이', '28.0'], ['매운탕', '20.0'], ['생선구이', '13.0'], ['해물칼국수', '10.0']], '#eef4f1', '#ffd27a'));
-  to('menuBread', () => list(p, '#4a3222', '갓 구운 시간', [['소금빵', '8:00'], ['단팥빵', '9:00'], ['크림빵', '10:00'], ['식빵', '11:00'], ['해돋이 케이크', '13:00'], ['찹쌀도넛', '15:00']], '#f5e6cc', '#ffc877'));
+  for (const name of Object.keys(boards) as BoardName[]) to(name, () => list(p, boards[name]));
   to('tv', (w, h) => {
     p.fade([[0, '#101a45'], [1, '#4b3a6e']]);
     for (let i = 0; i < 40; i++) p.disc(p.r(0, w), p.r(0, h * 0.6), 0.8, '#ffffff');
@@ -538,6 +545,114 @@ function draw(g: CanvasRenderingContext2D): void {
       for (let i = 0; i < 9; i++) p.disc(48 + p.r(-24, 24), 48 + p.r(-24, 24), 8, '#d8a88c', 5, p.r(0, 3));
       for (let i = 0; i < 34; i++) p.disc(48 + p.r(-28, 28), 48 + p.r(-28, 28), 2, p.pick(['#5f9a4a', '#87b85f', '#c8382c']));
     }));
+  /** 그릇 안의 아무 자리 */
+  const inside = (r: number): [number, number] => [48 + p.r(-r, r), 48 + p.r(-r, r)];
+  const strands = (n: number, color: string) => {
+    for (let i = 0; i < n; i++) {
+      const [r, a] = [p.r(5, 25), p.r(0, 6)];
+      p.line(Array.from({ length: 7 }, (_, k) => [48 + Math.cos(a + k * 0.5) * r, 48 + Math.sin(a + k * 0.5) * r * 0.9] as const), 2.4, i % 3 ? color : '#c9a868');
+    }
+  };
+  to('noodles', () =>
+    bowl('#c9d2d4', '#b8874a', () => {
+      strands(26, '#ecd9a4');
+      for (let i = 0; i < 6; i++) p.disc(...inside(26), 5, 'rgba(235,246,250,0.75)', 4, p.r(0, 3));
+      p.line([[34, 40], [58, 36]], 7, '#c8402c');
+      for (let i = 0; i < 6; i++) p.line([[34 + i * 5, 58], [38 + i * 5, 68]], 2.4, '#8fbf5a');
+      p.disc(60, 52, 9, '#fbf6ea', 7);
+      p.disc(60, 52, 5, '#f2b632');
+    }));
+  to('udon', () =>
+    bowl('#2f4a6c', '#d9a860', () => {
+      strands(18, '#f7ecd0');
+      for (let i = 0; i < 26; i++) p.disc(...inside(25), 2, p.pick(['#5f9a4a', '#87b85f']));
+      p.disc(38, 40, 9, '#f4b8c0');
+      p.disc(38, 40, 5, '#fff6f0');
+      p.shape([[56, 50], [72, 54], [68, 68], [52, 64]], '#d99a45');
+    }));
+  to('stew', () =>
+    bowl('#2c2624', '#a83a1c', () => {
+      for (let i = 0; i < 6; i++) p.disc(...inside(22), 9, p.pick(['#e8dcc4', '#8a4a30']), 6, p.r(0, 3));
+      for (let i = 0; i < 9; i++) p.line([inside(24), inside(24)], 2.6, p.pick(['#cfe0a8', '#f2ead0']));
+      for (let i = 0; i < 24; i++) p.disc(...inside(26), 2, p.pick(['#5f9a4a', '#e05a2c']));
+    }));
+  to('mulhoe', () =>
+    bowl('#dfe6e8', '#cc3f26', () => {
+      for (let i = 0; i < 12; i++) p.line([inside(23), inside(23)], 3, p.pick(['#f5d9cc', '#f2b8a4', '#a8cf7a']));
+      for (let i = 0; i < 6; i++) p.shape(((x, y) => [[x, y], [x + 9, y + 2], [x + 8, y + 10], [x - 1, y + 8]] as const)(...inside(22)), 'rgba(240,248,252,0.8)');
+      for (let i = 0; i < 18; i++) p.disc(...inside(25), 1.5, '#f6ecd0');
+    }));
+  /** 상에 놓인 접시나 판 */
+  const plate = (color: string, more: () => void) => {
+    p.fill('#8a5f3c');
+    p.disc(48, 48, 45, color);
+    more();
+  };
+  to('gimbap', () =>
+    plate('#f4f1ea', () => {
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
+        const [x, y] = [24 + i * 16, 32 + j * 16];
+        p.disc(x, y, 8.4, '#1f2a22');
+        p.disc(x, y, 6.8, '#f8f5ea');
+        p.disc(x - 1.6, y - 1, 2.2, '#f2c23a');
+        p.disc(x + 1.8, y - 1, 2, '#e8772e');
+        p.disc(x, y + 2, 2, '#4f8a4a');
+      }
+    }));
+  to('chicken', () =>
+    plate('#f4f1ea', () => {
+      for (let i = 0; i < 15; i++) {
+        const [x, y, a] = [...inside(23), p.r(0, 3)];
+        const red = x > 50;
+        p.disc(x, y + 1.5, 11, 'rgba(60,24,8,0.4)', 8, a);
+        p.disc(x, y, 10.5, red ? '#a8321c' : '#c67d30', 7.5, a);
+        for (let k = 0; k < 6; k++) p.disc(x + p.r(-6, 6), y + p.r(-5, 5), 1.7, red ? '#f0d9a8' : '#e3a552');
+      }
+    }));
+  to('dumplings', () =>
+    plate('#c99a5a', () => {
+      p.disc(48, 48, 38, '#e2c48c');
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = i ? [48 + Math.cos(i * 0.9) * 24, 48 + Math.sin(i * 0.9) * 24] : [48, 48];
+        p.disc(x, y + 1.5, 11, 'rgba(90,60,20,0.35)');
+        p.disc(x, y, 10.5, '#f8f0df');
+        for (let k = 0; k < 7; k++) p.line([[x, y], [x + Math.cos(k * 0.9) * 7, y + Math.sin(k * 0.9) * 7]], 1.2, '#d9c9a8');
+      }
+    }));
+  /** 숯불 위의 석쇠 */
+  const grill = (more: () => void) =>
+    plate('#5a5450', () => {
+      p.disc(48, 48, 39, '#2a1814');
+      for (let i = 0; i < 26; i++) p.disc(...inside(26), p.r(3, 6), p.pick(['#ff7a2c', '#c23a14', '#3a2620', '#5a2a1c']));
+      for (let i = -4; i <= 4; i++) p.line([[48 + i * 8, 48 - Math.sqrt(1500 - i * i * 64)], [48 + i * 8, 48 + Math.sqrt(1500 - i * i * 64)]], 1.6, '#a8a29a');
+      more();
+    });
+  to('eel', () =>
+    grill(() => {
+      for (let i = 0; i < 9; i++) {
+        const [x, y, a] = [...inside(20), p.r(0, 3)];
+        p.line([0, 1, 2, 3].map((k) => [x + Math.cos(a) * (k - 1.5) * 6, y + Math.sin(a) * (k - 1.5) * 6 + (k % 2 ? 3 : -3)] as const), 7, i % 2 ? '#a83a20' : '#c4552c');
+      }
+      for (let i = 0; i < 7; i++) p.line([inside(20), inside(20)], 2, '#7fa84f');
+    }));
+  to('clams', () =>
+    grill(() => {
+      for (const [x, y] of [[34, 32], [58, 30], [46, 48], [68, 50], [28, 54], [40, 68], [60, 67]]) {
+        p.disc(x, y, 10.5, '#e6d6ba', 9);
+        for (let k = -2; k <= 2; k++) p.line([[x, y + 7], [x + k * 4, y - 6]], 1, '#a88f6a');
+        p.disc(x, y + 1, 6, '#f2a45c', 5);
+      }
+    }));
+  to('fish', () => {
+    p.fill('#8a5f3c');
+    p.disc(48, 48, 45, '#dfe8ea', 31);
+    p.shape([[76, 48], [90, 36], [88, 60]], '#6a5a44');
+    p.disc(46, 48, 34, '#8a6a42', 14);
+    p.disc(46, 44, 31, '#4f4a44', 8);
+    for (let i = 0; i < 4; i++) p.line([[30 + i * 11, 39], [36 + i * 11, 57]], 2.2, '#e8cf9a');
+    p.disc(19, 46, 2.4, '#f4f0e4');
+    p.shape([[56, 66], [70, 62], [68, 72]], '#f7dc5a');
+  });
   to('tteokbokki', () =>
     bowl('#e8f0e8', '#c23a22', () => {
       for (let i = 0; i < 14; i++) {
@@ -626,7 +741,8 @@ let made: Texture | null = null;
 export function pictureAtlas(): Texture {
   if (made) return made;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SIZE;
+  canvas.width = WIDTH;
+  canvas.height = HEIGHT;
   const g = canvas.getContext('2d');
   if (g) draw(g);
   const texture = new CanvasTexture(canvas);

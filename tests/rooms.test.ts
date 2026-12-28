@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
+import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ITEM } from '../src/game/activity';
 import { PLACE } from '../src/game/seats';
-import { menus, treats } from '../src/game/treats';
 import { whereIs } from '../src/game/whereabouts';
 import { changeShared, mergeShared, newShared } from '../src/net/shared';
 import { outward, RoomMap, SEATS_PER_ROOM, type RoomKind, type RoomSite } from '../src/world/indoors/site';
-import { furnish, furnishRoof } from '../src/world/indoors/plan';
+import { menuOf, treats } from '../src/world/indoors/menu';
+import { furnish } from '../src/world/indoors/plan';
 import { createFamily, type Side } from './tools/family';
 
 beforeEach(() => {
@@ -117,7 +118,7 @@ describe('건물 안', () => {
     stand(b, cafe, 'order');
     run(0.3);
     use(a, '고르기');
-    const pick = menus.cafe!.find((index) => treats[index].manner === 'drink') ?? menus.cafe![0];
+    const pick = menuOf(cafe)[0];
     a.press(treats[pick].name);
     run(0.6);
     expect([b.sees(a)?.player.item, b.sees(a)?.player.a]).toEqual([ITEM.treat, pick]);
@@ -155,22 +156,175 @@ describe('건물 안', () => {
     for (const side of people) expect(side.world.switched.get(site.id)?.dark, side.name).toBe(false);
   });
 
-  it('승강기로 옥상에 올라가 자리에 앉고, 가족은 옥상에 있다고 본다', () => {
+  it('상에 놓고 먹는 음식의 이름이 간판과 맞고, 차림표에 없는 것은 고를 수 없다', () => {
+    const { people: [a], run } = createFamily(1);
+    const cafe = roomOf(a, 'cafe');
+    stand(a, cafe, 'order');
+    run(0.3);
+    use(a, '고르기');
+    const shown = [...a.ui.querySelectorAll('.choice')].map((item) => item.textContent ?? '');
+    expect(shown.length).toBe(menuOf(cafe).length);
+    menuOf(cafe).forEach((index, i) => expect(shown[i]).toContain(treats[index].name));
+  });
+});
+
+const walkTo = (side: Side, x: number, z: number) => side.walker.walkTo(new Vector3(x, at(side).y, z), side.walker.motion.heading, null);
+/** 승강기 칸 안의 n번째 자리로 걸어 들어간다. */
+const board = (side: Side, site: RoomSite, n = 0) => {
+  const { cabin } = site.lift!;
+  const p = outward(cabin, ((n % 3) - 1) * 0.7, -0.6 - (Math.floor(n / 3) % 3) * 0.6);
+  const door = outward(cabin, 0, 0.6);
+  side.walker.motion.place(door.x, door.z, site.angle + Math.PI);
+  walkTo(side, p.x, p.z);
+};
+const floors = (side: Side) => side.world.terrain.floor;
+
+describe('승강기', () => {
+  it('여덟 명이 한 칸에 타고 전망대에 오르면, 모두의 화면에서 같은 층에 함께 내린다', () => {
+    const { people, run } = createFamily(8);
+    const lobby = roomOf(people[0], 'atrium');
+    const inside = outward(lobby, 0, -2);
+    for (const side of people) side.go(inside.x, inside.z);
+    run(0.5);
+    people.forEach((side) => board(side, roomOf(side, 'atrium'), people.indexOf(side)));
+    run(3);
+    const { cabin, stops } = lobby.lift!;
+    for (const side of people) expect(floors(side), side.name).toBe(cabin.id);
+    use(people[3], '층');
+    run(1.6);
+    // 움직이는 동안에는 문이 닫혀 있고, 모두 같은 높이로 오른다.
+    run(3);
+    const heights = people.map((side) => at(side).y);
+    expect(Math.min(...heights)).toBeGreaterThan(lobby.y + 3);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(2.5);
+    for (const side of people) expect(roomOf(side, 'atrium').lift!.open, side.name).toBe(0);
+    run(13);
+    const sky = stops[1].site;
+    for (const side of people) {
+      expect(roomOf(side, 'atrium').lift!.at, side.name).toBe(1);
+      expect(at(side).y, side.name).toBeCloseTo(sky.y, 1);
+    }
+    for (const side of people) {
+      const near = outward(cabin, 0, 1.6);
+      walkTo(side, near.x, near.z);
+    }
+    run(3);
+    for (const side of people) {
+      expect(floors(side), side.name).toBe(sky.id);
+      expect(side.play.visits.here?.kind, side.name).toBe('sky');
+      for (const other of people) if (other !== side) {
+        expect(side.sees(other)?.player.floor).toBe(sky.id);
+        expect(Math.abs(side.sees(other)!.player.position.y - at(other).y)).toBeLessThan(0.3);
+      }
+      expect(whereIs(side.sees(people[side === people[0] ? 1 : 0])!, side.world.rooms)).toContain('전망대');
+    }
+  });
+
+  it('뒤늦게 들어온 사람도 승강기를 같은 층에서 보고, 1층에서 불러 탄다', () => {
+    const { people: [a], run, join } = createFamily(1);
+    const lobby = roomOf(a, 'lobby');
+    const inside = outward(lobby, 0, -2);
+    a.go(inside.x, inside.z);
+    run(0.4);
+    board(a, lobby);
+    run(2.5);
+    use(a, '층');
+    a.press(lobby.lift!.stops[2].label);
+    run(16);
+    expect(lobby.lift!.at).toBe(2);
+    const late = join();
+    const theirs = roomOf(late, 'lobby');
+    late.go(inside.x, inside.z);
+    run(0.6);
+    expect(theirs.lift!.at).toBe(2);
+    expect(theirs.lift!.cabin.y).toBeCloseTo(lobby.lift!.cabin.y, 2);
+    // 문이 닫힌 1층에서는 안으로 걸어 들어갈 수 없다.
+    board(late, theirs);
+    run(1.5);
+    expect(floors(late)).toBe(0);
+    const call = outward(theirs, theirs.lift ? 0.9 : 0, -theirs.d + 0.8);
+    late.go(call.x, call.z);
+    run(0.3);
+    use(late, '승강기');
+    run(17);
+    for (const side of [a, late]) expect(roomOf(side, 'lobby').lift!.at, side.name).toBe(0);
+    // 칸에 남아 있던 사람도 함께 내려왔다.
+    expect(at(a).y).toBeCloseTo(lobby.y, 1);
+    board(late, theirs);
+    run(2.5);
+    expect(floors(late)).toBe(theirs.lift!.cabin.id);
+  });
+
+  it('두 사람이 다른 층을 함께 눌러도 한 층으로 모인다', () => {
+    const { people, run } = createFamily(2);
+    const lobby = roomOf(people[0], 'lobby');
+    const inside = outward(lobby, 0, -2);
+    for (const side of people) side.go(inside.x, inside.z);
+    run(0.4);
+    people.forEach((side, i) => board(side, roomOf(side, 'lobby'), i));
+    run(2.5);
+    for (const side of people) use(side, '층');
+    people[0].press(lobby.lift!.stops[1].label);
+    people[1].press(lobby.lift!.stops[3].label);
+    run(20);
+    const stops = people.map((side) => roomOf(side, 'lobby').lift!.at);
+    expect(stops[0]).toBe(stops[1]);
+    expect(stops[0]).toBeGreaterThan(0);
+    expect(at(people[0]).y).toBeCloseTo(at(people[1]).y, 1);
+  });
+
+  it('호텔 승강기로 옥상에 올라가 자리에 앉고, 창가에서 떨어지지 않는다', () => {
     const { people: [a, b], run } = createFamily(2);
     const hotel = roomOf(a, 'hotel');
-    stand(a, hotel, 'lift');
-    run(0.3);
-    use(a, '옥상');
-    run(1);
-    expect(at(a).y).toBeGreaterThan(hotel.y + 20);
+    const inside = outward(hotel, 0, -2);
+    a.go(inside.x, inside.z);
+    run(0.4);
+    board(a, hotel);
+    run(2.5);
+    use(a, '층');
+    const { stops, cabin } = hotel.lift!;
+    a.press(stops[2].label);
+    run(12);
+    const out = outward(cabin, 0, 1.5);
+    walkTo(a, out.x, out.z);
+    run(2);
+    const deck = stops[2].site;
+    expect(floors(a)).toBe(deck.id);
     expect(whereIs(b.sees(a)!, b.world.rooms)).toContain('옥상');
-    const seat = furnishRoof(hotel, false)!.seats[0];
-    const p = outward(hotel, seat.x, seat.z + 0.4);
+    // 난간으로 계속 걸어도 옥상에 남는다.
+    a.rig.face(deck.angle);
+    a.input.move.set(0, 1);
+    run(6);
+    a.input.move.set(0, 0);
+    expect(floors(a)).toBe(deck.id);
+    expect(at(a).y).toBeCloseTo(deck.y, 1);
+    const seat = furnish(deck, false).seats[0];
+    const p = outward(deck, seat.x, seat.z + 0.3);
     a.walker.motion.place(p.x, p.z, 0);
     run(0.3);
     use(a, '앉기');
     run(0.5);
     expect(b.sees(a)?.player.place).toBeGreaterThanOrEqual(PLACE.room);
+  });
+
+  it('빌라의 집에는 문 버튼으로 들어갔다가 같은 문 앞으로 나온다', () => {
+    const { people: [a], run } = createFamily(1);
+    const home = a.world.rooms.sites.find((site) => site.gate && site.windows.length)!;
+    const gate = outward({ ...home.gate!, angle: home.angle }, 0, 0.8);
+    a.go(gate.x, gate.z);
+    run(0.3);
+    use(a, '들어가기');
+    run(1);
+    expect(floors(a)).toBe(home.id);
+    expect(at(a).y).toBeCloseTo(home.y, 1);
+    const door = furnish(home, false).things.find(({ kind }) => kind === 'leave')!;
+    const p = outward(home, door.x, door.z);
+    a.walker.motion.place(p.x, p.z, 0);
+    run(0.3);
+    use(a, '내려가기');
+    run(1);
+    expect(floors(a)).toBe(0);
+    expect(Math.hypot(at(a).x - home.gate!.x, at(a).z - home.gate!.z)).toBeLessThan(1.6);
   });
 });
 

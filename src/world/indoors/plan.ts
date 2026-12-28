@@ -3,6 +3,7 @@ import {
   showcase, skin, soban, sofa, spot, stool, stove, table, tank, vase, wallShelf, washer,
 } from './furniture';
 import { Maker, MOVE, PAT, type Skin } from './maker';
+import { tableOf } from './menu';
 import type { PictureName } from './pictures';
 import { CABIN, liftAt, SHAFT, toneOf, type RoomKind, type RoomSite } from './site';
 
@@ -138,19 +139,31 @@ class Room {
   /** 마을 집의 앞벽. 창이 있는 곳만 비워 둔다. */
   private solidFront(wall: Skin, dado?: Skin): void {
     const { m, w, h } = this;
-    const { windows, door } = m.site;
+    const { windows, door, leaf } = m.site;
+    // 창틀은 문과 같은 재료이다. 나무 문이나 철문이면 밝은 나무로 짠다.
+    const sash = leaf && leaf !== 'half' ? skin(m.site.trim, leaf === 'glass' ? PAT.none : PAT.wood, 0.5, 0.15) : S.pale;
     m.at(0, 0, Math.PI, () => {
       let from = -w / 2;
-      const spans = windows.map(([x0, y0, x1, y1]) => [-x1, y0, -x0, y1] as const).sort((p, q) => p[0] - q[0]);
-      for (const [x0, y0, x1, y1] of spans) {
+      const spans: (readonly [number, number, number, number, boolean?])[] = windows.map(([x0, y0, x1, y1]) => [-x1, y0, -x0, y1] as const);
+      if (leaf) spans.push([-door.x - 0.47, 0, -door.x + 0.47, 2.06, true]);
+      spans.sort((p, q) => p[0] - q[0]);
+      for (const [x0, y0, x1, y1, way] of spans) {
+        if (way) {
+          m.panel([from, 0, 0], [x0, 0, 0], [from, h, 0], wall, 0.8);
+          m.panel([x0, y1, 0], [x1, y1, 0], [x0, h, 0], wall, 0.8);
+          this.leaf(x0, x1, y1, sash);
+          from = x1;
+          continue;
+        }
         m.panel([from, 0, 0], [x0, 0, 0], [from, h, 0], wall, 0.8);
         m.panel([x0, 0, 0], [x1, 0, 0], [x0, y0, 0], wall, 0.8);
         m.panel([x0, y1, 0], [x1, y1, 0], [x0, h, 0], wall, 0.8);
         // 창틀, 창턱, 유리
-        m.box(x0, y0 - 0.04, -0.12, x1, y0, 0.08, S.pale, 'frlt');
-        m.box(x0, y1, -0.12, x1, y1 + 0.05, 0.03, S.pale, 'frld');
-        for (const x of [x0, x1]) m.box(x - 0.03, y0, -0.12, x + 0.03, y1, 0.03, S.pale, 'frl');
-        m.box((x0 + x1) / 2 - 0.02, y0, -0.06, (x0 + x1) / 2 + 0.02, y1, -0.02, S.pale, 'frl');
+        m.box(x0, y0 - 0.04, -0.12, x1, y0, 0.08, sash, 'frlt');
+        m.box(x0, y1, -0.12, x1, y1 + 0.05, 0.03, sash, 'frld');
+        for (const x of [x0, x1]) m.box(x - 0.03, y0, -0.12, x + 0.03, y1, 0.03, sash, 'frl');
+        const bars = leaf === 'paper' ? Math.round((x1 - x0) / 0.2) : Math.max(2, Math.round((x1 - x0) / 1.25));
+        for (let i = 1; i < bars; i++) m.box(x0 + ((x1 - x0) * i) / bars - 0.016, y0, -0.06, x0 + ((x1 - x0) * i) / bars + 0.016, y1, -0.02, sash, 'frl');
         m.pane([x0, y0, -0.05], [x1, y0, -0.05], [x1, y1, -0.05], [x0, y1, -0.05]);
         from = x1;
       }
@@ -160,7 +173,7 @@ class Room {
     // 승강기로 오르내리는 집에는 앞벽에 문이 없고, 위층의 집은 계단이 뒷벽 쪽에 있다.
     if (m.site.lift) return;
     const rear = m.site.gate !== undefined;
-    m.at(0, rear ? -this.d : 0, rear ? 0 : Math.PI, () => {
+    if (!leaf) m.at(0, rear ? -this.d : 0, rear ? 0 : Math.PI, () => {
       // 나무 문
       const x = rear ? door.x : -door.x;
       const s = skin(m.site.trim, PAT.wood, 0.6);
@@ -170,6 +183,26 @@ class Room {
       m.lathe(x + 0.36, 1, 0.1, [[0.001, 0], [0.028, 0.02], [0.028, 0.035], [0.001, 0.055]], 8, S.brass);
     });
     m.thing('leave', rear ? '계단으로 내려가기' : '밖으로 나가기', door.x, 1.1, rear ? -this.d + 0.1 : -0.1, 1.15);
+  }
+
+  /** 앞문의 문짝. 바깥에서 보이는 문과 같은 모양이다. */
+  private leaf(x0: number, x1: number, top: number, frame: Skin): void {
+    const { m } = this;
+    const { leaf, trim } = m.site;
+    for (const x of [x0, x1]) m.box(x - 0.04, 0, -0.12, x + 0.04, top, 0.04, frame, 'frl');
+    m.box(x0, top, -0.12, x1, top + 0.06, 0.04, frame, 'frld');
+    if (leaf === 'none') return;
+    const wood = leaf === 'half' ? skin(trim, PAT.none, 0.5) : frame;
+    const [a, b, foot] = [x0 + 0.05, x1 - 0.05, leaf === 'half' ? 1.2 : 0.16];
+    m.box(a, 0.02, -0.06, b, foot, -0.02, wood, 'frltb');
+    m.box(a, top - 0.12, -0.06, b, top, -0.02, wood, 'frldb');
+    for (const x of [a, b]) m.box(x === a ? a : b - 0.1, foot, -0.06, x === a ? a + 0.1 : b, top - 0.12, -0.02, wood, 'frlb');
+    if (leaf === 'paper') {
+      m.panel([a, foot, -0.045], [b, foot, -0.045], [a, top - 0.12, -0.045], skin('#f6ecd4', PAT.none, 1), 1);
+      for (let x = a + 0.22; x < b - 0.12; x += 0.13) m.box(x - 0.01, foot, -0.045, x + 0.01, top - 0.12, -0.025, wood, 'frl');
+      for (const y of [0.5, 0.9, 1.3, 1.7]) m.box(a, y, -0.045, b, y + 0.02, -0.025, wood, 'ftd');
+    } else m.pane([a, foot, -0.04], [b, foot, -0.04], [b, top - 0.12, -0.04], [a, top - 0.12, -0.04]);
+    m.box(b - 0.08, 0.9, -0.02, b - 0.05, 1.2, 0.02, S.brass, 'frltd');
   }
 
   /** 안쪽 벽 앞에 계산대를 가로로 놓는다. 계산대 뒤로는 들어가지 않는다. */
@@ -375,7 +408,7 @@ function icecream(r: Room, m: Maker): void {
     showcase(m, (x0 + r.dx - 0.75) / 2, front + 0.02, r.dx - 0.75 - x0, 'tubs', skin('#8fd0c4', PAT.none, 0.4), 2);
     for (let i = 0; i < 6; i++) m.lathe(x1 - 0.25 - i * 0.12, 1, front - 0.3, [[0.012, 0], [0.045, 0.14], [0.001, 0.14]], 7, skin('#d9a05a', PAT.fabric, 0.9));
   });
-  boards(r, ['menuCafe']);
+  boards(r, ['menuIce']);
   pantry(r, ['leaves', 'bottles'], S.white, 1);
   for (const zone of r.zones) {
     r.dining(zone, -0.8, z + 0.9, S.white, S.steel, pink, (x, z2, y) => {
@@ -400,12 +433,14 @@ function eatery(r: Room, m: Maker, sea: boolean): void {
     for (let i = 0; i < 5; i++) m.lathe(x1 - 0.35, 1 + i * 0.045, front - 0.32, [[0.05, 0], [0.11, 0.06]], 12, S.white);
     if (!sea) bowl(m, 'sides', x1 - 1, 1, front - 0.2, 0.55, 0.27);
   });
-  boards(r, sea ? ['menuSea'] : ['menuDiner'], 1.9, 1.4, 0.12);
+  const [board, ...dishes] = tableOf(m.site);
+  boards(r, [board], 1.9, 1.4, 0.12);
   pantry(r, ['bottles', 'leaves'], S.wood, 1.3);
   if (!sea) back(r, r.w / 2 - 0.65, () => fridge(m, 1, ['drinks', 'drinks', 'bottles']));
   const [a, b] = [bright(r), other(r)];
   const dress = (x: number, z2: number, y: number) => {
-    bowl(m, sea ? 'platter' : m.pick(['soup', 'tteokbokki', 'soup']), x, y, z2, 0.34, sea ? 0.26 : 0.34);
+    const dish = m.pick(dishes);
+    bowl(m, dish, x, y, z2, 0.34, dish === 'platter' ? 0.26 : 0.34);
     m.lathe(x + 0.28, y, z2 - 0.05, [[0.03, 0], [0.035, 0.1], [0.02, 0.13], [0.001, 0.14]], 8, skin('#b3372c', PAT.none, 0.4));
     m.block(x + 0.38, y, z2 - 0.05, 0.1, 0.08, 0.14, S.steel, 'fbrlt');
   };

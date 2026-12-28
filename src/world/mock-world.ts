@@ -20,6 +20,8 @@ import { map, SUN_AZIMUTH, pouchSpots, ROAD_HALF_WIDTH, spots, WORLD_HALF, type 
 import { currentMap } from './map-choice';
 import { bikeSpecs, vehicles, type VehicleSpec } from '../player/vehicles';
 import type { BikeSpot } from './maps/types';
+import type { CityData } from './city-data';
+import { buildingRooms, RECESS } from './indoors/buildings';
 import type { RoomSwitches } from './indoors/keeper';
 import { RoomMap, wallsOf, type RoomKind, type RoomSite } from './indoors/site';
 import type { BikeModel, Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
@@ -181,22 +183,26 @@ const box = (name: string, size: [number, number, number], at: [number, number, 
   return mesh;
 };
 
-/** 시험에 쓰는 방 몇 개. 도로와 놀거리에서 떨어진 뒤쪽 땅에 나란히 있다. */
+/** 시험에 쓰는 방 몇 개. 도로와 놀거리에서 떨어진 뒤쪽 땅에 나란히 있고, 그 뒤에 승강기가 있는 건물이 줄지어 있다. */
 function mockRooms(): RoomSite[] {
   const kinds: RoomKind[] = ['cafe', 'karaoke', 'mart', 'hotel', 'ondol'];
   const { z } = spots.spawn;
   const row = kinds.map((_, i) => z - 26 + i * 12);
+  const angle = Math.PI / 2;
   let { x } = spots.spawn;
   while (row.some((at) => nearRoad(x, at).gap < 24 || dry.some((spot) => Math.hypot(spot.x - x, spot.z - at) < 18))) x -= 4;
-  return kinds.map((kind, id) => {
-    const glass = kind !== 'ondol';
+  const shops = kinds.map((kind, id): RoomSite => {
     const [w, d] = kind === 'hotel' ? [9, 7] : [6, 8];
-    return {
-      id, kind, name: kind, x, y: LAND + 0.1, z: row[id], angle: Math.PI / 2, w, d, h: 3, door: { x: 0, w: 1.4 }, glass,
-      windows: [[-w / 2, 0.2, w / 2, 3]], trim: '#333333', seed: id + 1,
-      ...(kind === 'hotel' ? { roof: { area: [-4, -d - 7, 4, -d - 0.5] as const, y: LAND + 40 } } : {}),
-    };
+    return { id, kind, name: kind, x, y: LAND + 0.1, z: row[id], angle, w, d, h: 3, door: { x: 0, w: 1.4 }, glass: kind !== 'ondol', windows: [[-w / 2, 0.2, w / 2, 3]], trim: '#333333', seed: id + 1 };
   });
+  // 바닥이 있는 건물 네 채: 호텔, 15층 아파트, 유리 탑, 빌라
+  const back = (at: number, hx: number, hz: number, height: number): CityData['footprints'][number] => [x - 45 - hz, at, hx, hz, angle, height];
+  const data = {
+    layers: [['punch', 3.3, 3.1], ['brick', 3.4, 3], ['veranda', 4.6, 2.9], ['hotel', 3.6, 3.2]],
+    footprints: [[x - 8 + RECESS, row[3], 5.5, 8, angle, 30], back(z - 40, 14, 6.5, 46), back(z, 13, 11, 120), back(z + 30, 6, 5, 12)],
+    front: [{ i: 0, style: 'hotel', floors: 9, shops: ['lobby:호텔'] }], mid: [[3, 'villa', 3, []]], blocks: [[1, 1, 14, 101]], houses: [], towers: [[2, 0.8, 0.3, 6]],
+  } as unknown as CityData;
+  return [...shops, ...buildingRooms(data, () => LAND, () => LAND, shops.length, new Map([[0, shops[3]]])).rooms];
 }
 
 /** 부품 자리만 맞춘 단순한 자전거 */

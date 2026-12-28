@@ -1,60 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, LatheGeometry, Mesh, MeshStandardMaterial, SphereGeometry, TorusGeometry, Vector2 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MOVING_LAYER } from '../core/engine';
-import type { RoomKind } from '../world/indoors/site';
-
-/** 먹는 방법: sip 마시기, bite 베어 먹기, dish 상에 놓고 먹기, hold 들고 다니기 */
-export type Manner = 'sip' | 'bite' | 'dish' | 'hold';
-
-type Shape = 'mug' | 'glass' | 'bread' | 'cake' | 'cone' | 'bowl' | 'plate' | 'cup' | 'bag' | 'orange' | 'pack' | 'bouquet' | 'doll' | 'note';
-
-export interface Treat {
-  name: string;
-  note: string;
-  shape: Shape;
-  color: string;
-  manner: Manner;
-}
-
-const treat = (name: string, note: string, shape: Shape, color: string, manner: Manner): Treat => ({ name, note, shape, color, manner });
-
-/** 순서가 곧 다른 화면에 보내는 번호이다. 새것은 맨 뒤에 더한다. */
-export const treats: readonly Treat[] = [
-  treat('따뜻한 코코아', '마시멜로 두 개를 띄웠어요', 'mug', '#5a3420', 'sip'),
-  treat('해돋이 라떼', '첫 해처럼 노란 거품', 'mug', '#e0a458', 'sip'),
-  treat('유자차', '새콤달콤하고 따뜻해요', 'mug', '#e8b83a', 'sip'),
-  treat('딸기 우유', '아이들이 좋아해요', 'glass', '#f2a0b0', 'sip'),
-  treat('소금빵', '겉은 바삭, 속은 촉촉', 'bread', '#c98a42', 'bite'),
-  treat('단팥빵', '팥이 가득 들었어요', 'bread', '#a8642c', 'bite'),
-  treat('해돋이 케이크', '한 조각에 딸기 하나', 'cake', '#f7efe2', 'bite'),
-  treat('바닐라 아이스크림', '겨울에 먹어야 제맛', 'cone', '#f6e7c8', 'bite'),
-  treat('딸기 아이스크림', '분홍빛 두 스쿱', 'cone', '#f29ab0', 'bite'),
-  treat('돼지국밥', '부산에 왔으면 한 그릇', 'bowl', '#e9dcc0', 'dish'),
-  treat('떡만둣국', '새해에는 역시 떡국', 'bowl', '#f1ead6', 'dish'),
-  treat('떡볶이', '조금 매워요', 'plate', '#c8381f', 'dish'),
-  treat('해물파전', '온 가족이 나눠 먹어요', 'plate', '#d9a548', 'dish'),
-  treat('모둠회', '오늘 아침에 들어왔어요', 'plate', '#f0a58c', 'dish'),
-  treat('해물칼국수', '국물이 시원해요', 'bowl', '#ead9b0', 'dish'),
-  treat('컵라면', '삼 분만 기다리면 돼요', 'cup', '#c8322a', 'dish'),
-  treat('과자 한 봉지', '갈매기도 좋아해요', 'bag', '#e8a52c', 'bite'),
-  treat('귤', '까먹기 좋은 제주 귤', 'orange', '#f08a24', 'bite'),
-  treat('사이다', '톡 쏘는 시원한 맛', 'glass', '#cfe8e0', 'sip'),
-  treat('쌍화차', '감기 조심하세요', 'mug', '#3a2016', 'sip'),
-  treat('손난로', '주머니 속이 따뜻해져요', 'pack', '#e8574a', 'hold'),
-  treat('봄 꽃다발', '가족에게 건네 보세요', 'bouquet', '#f2a0b0', 'hold'),
-  treat('동백 꽃다발', '부산의 겨울 꽃', 'bouquet', '#c8322a', 'hold'),
-  treat('곰 인형', '한 번에 쏙 뽑았어요', 'doll', '#d9a56a', 'hold'),
-  treat('새해 공책', '올해의 다짐을 적어요', 'note', '#3f6a8a', 'hold'),
-  treat('토끼 인형', '귀가 길고 보들보들해요', 'doll', '#f4e6ea', 'hold'),
-];
-
-const CAFE = [0, 1, 2, 3, 6];
-/** 가게마다 고를 수 있는 것 */
-export const menus: Partial<Record<RoomKind, readonly number[]>> = {
-  cafe: CAFE, lounge: CAFE, bakery: [4, 5, 6, 0, 3], icecream: [7, 8, 3, 0], diner: [9, 10, 11, 12, 18], seafood: [13, 14, 12, 18], mart: [15, 16, 17, 18, 3], pharmacy: [19, 20, 2], stationery: [24, 16, 20], florist: [21, 22],
-  salon: [2, 0, 1], optician: [2, 0], studio: [2, 0, 3], books: [2, 1, 0], office: [19, 2, 17], laundry: [18, 0, 3], hotel: [2, 1, 0, 17], karaoke: [18, 3, 16, 17], living: [0, 2, 1, 17], farmhouse: [10],
-};
-export const PRIZES = [23, 25] as const;
+import { treats, type Shape } from '../world/indoors/menu';
 
 /** 색을 꼭짓점에 칠해서 한 번에 그린다. */
 function tinted(geometry: BufferGeometry, hex: string, x = 0, y = 0, z = 0): BufferGeometry {

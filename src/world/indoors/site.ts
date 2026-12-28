@@ -55,6 +55,8 @@ export interface RoomSite {
   /** 버튼으로 드나드는 문이 땅에 있는 자리. 없으면 방의 문 바로 앞이다. */
   gate?: { x: number; y: number; z: number; angle: number };
   lift?: Lift;
+  /** 마을 집의 앞문: glass 유리문, half 위쪽에만 유리가 있는 문, paper 창호문, none 활짝 열린 문. 없으면 나무 문이다. */
+  leaf?: 'glass' | 'half' | 'paper' | 'none';
 }
 
 /** 승강기 한 대. 칸은 어느 층에서나 같은 자리에 있고, 높이만 달라진다. */

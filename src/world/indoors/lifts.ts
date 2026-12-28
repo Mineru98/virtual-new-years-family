@@ -32,6 +32,8 @@ export class LiftRun {
   go(stop: number, now: boolean): void {
     const { lift } = this;
     if (!lift.stops[stop]) return;
+    // 움직이는 사이에 가는 층이 바뀌면 지금 높이에서 다시 시작한다.
+    if (this.stage === 'moving' && stop !== this.to) [this.from, this.time] = [lift.cabin.y, 0];
     this.to = stop;
     if (now) {
       Object.assign(lift, { at: stop, open: 1 });
