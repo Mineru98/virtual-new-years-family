@@ -1,0 +1,10 @@
+partdown 3
+part "새긴 물결" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#8fc1b6"
+  made by form
+  sketch wave_plan on xz(56 mm) { area = path([-1140 mm, 100 mm], line([1140 mm, 100 mm]), line([1140 mm, 159.8 mm]), spline([[1045 mm, 159.84 mm], [950 mm, 184.62 mm], [855 mm, 190.25 mm], [760 mm, 183.58 mm], [665 mm, 177.91 mm], [570 mm, 159.8 mm], [475 mm, 159.84 mm], [380 mm, 184.62 mm], [285 mm, 190.25 mm], [190 mm, 183.58 mm], [95 mm, 177.91 mm], [0, 159.8 mm], [-95 mm, 159.84 mm], [-190 mm, 184.62 mm], [-285 mm, 190.25 mm], [-380 mm, 183.58 mm], [-475 mm, 177.91 mm], [-570 mm, 159.8 mm], [-665 mm, 159.84 mm], [-760 mm, 184.62 mm], [-855 mm, 190.25 mm], [-950 mm, 183.58 mm], [-1045 mm, 177.91 mm], [-1140 mm, 159.8 mm]])) }
+  wave = extrude(wave_plan, 11 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

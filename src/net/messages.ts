@@ -54,6 +54,11 @@ export interface Shared {
   /** round는 돌탑을 새로 쌓기 시작할 때마다 커진다. */
   cairn: { round: number; stones: Stone[] };
   yut: YutState | null;
+  /**
+   * [버스, 오픈카, 버스 라디오, 오픈카 라디오]를 바꾼 횟수. 따로 세어야 두 사람이 차를 한 대씩 동시에 세워도 둘 다 남는다.
+   * Sync가 채우므로 게임은 신경 쓰지 않아도 된다.
+   */
+  marks?: [number, number, number, number];
 }
 
 /** [시간을 직접 고른 횟수, 흐르면 0이고 멈춰 두었으면 1, 하늘의 시간 -2..2] */
@@ -94,13 +99,25 @@ export type GameEvent =
 
 export type Message =
   /** id는 열려 있는 창마다 다른 번호이다. rank가 가장 큰 사람이 방장이 되어 의견이 갈릴 때 결정한다. */
-  | { t: 'hello'; id: string; rank: number; profile: Profile; letters: Letter[]; version: number; shared: Shared; clock: ClockData }
+  | {
+      t: 'hello';
+      id: string;
+      rank: number;
+      profile: Profile;
+      letters: Letter[];
+      version: number;
+      shared: Shared;
+      clock: ClockData;
+      /** 상대의 인사를 받지 못했거나 잠깐 끊겼으니 다시 인사해 달라는 부탁 */
+      again?: true;
+    }
   | { t: 'profile'; profile: Profile }
   | { t: 'pose'; d: PoseData }
   | { t: 'car'; d: CarData }
   | { t: 'clock'; d: ClockData }
   | { t: 'letter'; letter: Letter }
-  | { t: 'shared'; version: number; shared: Shared }
+  /** mail은 가지고 있는 편지들의 요약이다. 서로 다르면 빠진 편지가 있는 것이다. */
+  | { t: 'shared'; version: number; shared: Shared; mail?: number }
   | { t: 'event'; event: GameEvent };
 
 export type LinkStatus =

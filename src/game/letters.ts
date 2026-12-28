@@ -1,11 +1,12 @@
 import { Vector3 } from 'three';
 import { letterReader, letterWriter } from '../ui/sheets';
 import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
+import { areaAt } from './areas';
 import { createGlow } from './props';
 
 const REACH = 2.1;
 
-/** 소망우체통. 편지를 써서 넣으면 상대가 우체통에서 꺼내 읽는다. */
+/** 덕담 우체통. 편지를 써서 넣으면 가족 모두가 읽을 수 있다. 나중에 들어온 가족도 앞서 쓴 편지를 받는다. */
 export class Letters implements Activity {
   private readonly glow = createGlow('#ffb65a', 1.8);
   private readonly prompt: Prompt;
@@ -24,7 +25,9 @@ export class Letters implements Activity {
     sync.events.on('letters', () => {
       this.unread = true;
       stage.sound.sparkle();
-      stage.say(`${stage.partnerName} 님의 편지가 등대곶 소망우체통에 도착했어요.`);
+      const letter = sync.letters.at(-1);
+      const place = areaAt(spot.x, spot.z);
+      stage.say(`${letter ? `${letter.name} 님의` : '새'} 편지가 ${place ? `${place}의 ` : ''}덕담 우체통에 도착했어요.`);
     });
   }
 
@@ -42,7 +45,7 @@ export class Letters implements Activity {
 
   /** 읽지 않은 편지부터 펼친다. */
   read(): void {
-    const { sync, partnerName, me, sound } = this.stage;
+    const { sync, me, sound } = this.stage;
     const { letters, firstUnread } = sync;
     me.playOnce('reach');
     sound.pop();
@@ -52,7 +55,6 @@ export class Letters implements Activity {
         this.unread = sync.firstUnread >= 0;
       };
       return letterReader({
-        name: partnerName,
         letters,
         start: firstUnread >= 0 ? firstUnread : letters.length - 1,
         onShow: (letter) => sync.markRead(letter),
@@ -68,14 +70,13 @@ export class Letters implements Activity {
   write(): void {
     this.stage.open((close) =>
       letterWriter(
-        this.stage.partnerName,
         this.draft,
         (text) => {
           this.draft = '';
           close();
           this.stage.sync.writeLetter(text);
           this.stage.sound.pop();
-          this.stage.say(this.stage.partner ? '편지를 소망우체통에 넣었어요.' : '편지를 소망우체통에 넣었어요. 상대가 들어오면 전달돼요.');
+          this.stage.say(this.stage.family.length > 0 ? '편지를 덕담 우체통에 넣었어요. 가족 모두가 읽을 수 있어요.' : '편지를 덕담 우체통에 넣었어요. 가족이 들어오면 읽을 수 있어요.');
         },
         (draft) => {
           this.draft = draft;

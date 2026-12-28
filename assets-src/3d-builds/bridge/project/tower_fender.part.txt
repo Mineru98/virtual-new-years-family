@@ -1,0 +1,18 @@
+partdown 3
+part "방충재" {
+  material "Rubber" (density: 1300 kg/m3)
+  color "#2b2d31"
+  made by mold
+
+  // 배가 닿아도 다치지 않게 물가를 두른 고무 띠와 기둥
+  sketch low_plan on xy(0.25 m) { low = slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 13.1 m) - slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 12.3 m) }
+  low_band = extrude(low_plan, 0.42 m)
+  sketch high_plan on xy(1.2 m) { high = slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 13.1 m) - slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 12.3 m) }
+  high_band = extrude(high_plan, 0.42 m)
+  sketch post_plan on xy(-0.9 m) {
+    posts = repeat(rect(0.5 m, 0.5 m), at: row(from: [-7.3 m, 6.5 m], to: [7.3 m, 6.5 m], count: 6)) + repeat(rect(0.5 m, 0.5 m), at: row(from: [-7.3 m, -6.5 m], to: [7.3 m, -6.5 m], count: 6))
+  }
+  posts = extrude(post_plan, 2.9 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

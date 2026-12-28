@@ -1,0 +1,14 @@
+partdown 3
+part "후미등" {
+  material "PC" (density: 1200 kg/m3)
+  color "#b3160f"
+  made by form
+  frame stop_lens_left_seat = place(origin: [806 mm, 2944 mm, 700 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch stop_lens_left_half on stop_lens_left_seat { half = path([0, 0], line([62.5 mm, 0]), line([62.5 mm, 17 mm]), spline([[44.64 mm, 34 mm], [0, 42 mm]])) }
+  stop_lens_left = revolve(stop_lens_left_half, axis: y)
+  frame stop_lens_right_seat = place(origin: [-806 mm, 2944 mm, 700 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch stop_lens_right_half on stop_lens_right_seat { half = path([0, 0], line([62.5 mm, 0]), line([62.5 mm, 17 mm]), spline([[44.64 mm, 34 mm], [0, 42 mm]])) }
+  stop_lens_right = revolve(stop_lens_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

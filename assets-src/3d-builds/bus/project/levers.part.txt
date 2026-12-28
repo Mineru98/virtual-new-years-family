@@ -1,0 +1,10 @@
+partdown 3
+part "운전 장치" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  column = tube(along: [[500 mm, -1893.01 mm, 1077.41 mm], [500 mm, -2132.36 mm, 913.67 mm]], d: 46 mm, bend: 0)
+  shift = tube(along: spline([[500 mm, -1939.23 mm, 1045.79 mm], [410 mm, -1929.33 mm, 1052.57 mm], [328 mm, -1907.87 mm, 1067.25 mm]]), d: 11 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

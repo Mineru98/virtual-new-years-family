@@ -1,0 +1,30 @@
+{
+ "parts": {
+  "board": {}
+ },
+ "bodies": [
+  {
+   "match": "base",
+   "part": "board",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.0016,
+   "maxEdge": 0.8
+  },
+  {
+   "match": "*",
+   "part": "board",
+   "rough": 0.92,
+   "pattern": "fabric",
+   "tol": 0.0004
+  }
+ ],
+ "wholeTol": true,
+ "cull": true,
+ "ao": {
+  "distance": 0.06,
+  "samples": 64,
+  "strength": 0.7,
+  "floor": null
+ }
+}

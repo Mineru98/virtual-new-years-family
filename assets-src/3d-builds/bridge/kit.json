@@ -1,0 +1,49 @@
+{
+  "parts": {
+    "tower": {},
+    "deck": { "pivot": [100, 10, 0] },
+    "anchor": { "pivot": [200, 0, 0] },
+    "pier": { "pivot": [300, 0, 0] },
+    "lamp": { "pivot": [400, 0, 0] },
+    "band": { "pivot": [420, 10, 0] },
+    "foot": { "pivot": [440, 10, 0] },
+    "abutment": { "pivot": [500, 20, 0] }
+  },
+  "bodies": [
+    { "match": "pier", "part": "tower", "rough": 0.9, "pattern": "concrete", "tol": 0.06, "maxEdge": 7 },
+    { "match": "fender", "part": "tower", "rough": 0.85, "pattern": "rubber", "tol": 0.07 },
+    { "match": "leg_*", "part": "tower", "rough": 0.42, "metal": 0.05, "pattern": "paint", "tol": 0.02, "maxEdge": 9 },
+    { "match": "strut", "part": "tower", "rough": 0.42, "metal": 0.05, "pattern": "paint", "tol": 0.03, "maxEdge": 3.4 },
+    { "match": "saddle_*", "part": "tower", "rough": 0.45, "metal": 0.1, "pattern": "paint", "tol": 0.03 },
+    { "match": "light_*", "part": "tower", "rough": 0.3, "metal": 1, "emissive": 0.6, "tol": 0.03 },
+    { "match": "access", "part": "tower", "rough": 0.5, "metal": 0.1, "pattern": "paint", "tol": 0.03 },
+    { "match": "lantern", "part": "tower", "rough": 0.3, "emissive": 0.9 },
+    { "match": "beacon*", "part": "tower", "rough": 0.25, "emissive": 0.8, "tol": 0.03 },
+
+    { "match": "concrete", "part": "deck", "rough": 0.88, "pattern": "concrete", "tol": 0.004 },
+    { "match": "lower", "part": "deck", "rough": 0.9, "pattern": "concrete", "tol": 0.02 },
+    { "match": "chord", "part": "deck", "rough": 0.45, "metal": 0.05, "pattern": "paint", "tol": 0.02 },
+    { "match": "edge", "part": "deck", "rough": 0.42, "metal": 0.05, "pattern": "paint", "tol": 0.01 },
+    { "match": "web", "part": "deck", "rough": 0.45, "metal": 0.05, "pattern": "paint", "tol": 0.02 },
+    { "match": "gusset", "part": "deck", "rough": 0.48, "metal": 0.05, "pattern": "paint", "tol": 0.02 },
+    { "match": "beam", "part": "deck", "rough": 0.5, "metal": 0.05, "pattern": "paint", "tol": 0.02 },
+    { "match": "rail_post", "part": "deck", "rough": 0.38, "metal": 0.1, "pattern": "paint", "tol": 0.01 },
+    { "match": "rail", "part": "deck", "rough": 0.36, "metal": 0.1, "pattern": "paint", "tol": 0.011 },
+
+    { "match": "core", "part": "anchor", "rough": 0.92, "pattern": "concrete", "tol": 0.06, "maxEdge": 13 },
+    { "match": "wall_*", "part": "anchor", "rough": 0.9, "pattern": "concrete", "tol": 0.01, "maxEdge": 13 },
+    { "match": "collar*", "part": "anchor", "rough": 0.35, "metal": 0.6, "pattern": "metal", "tol": 0.03 },
+
+    { "match": "approach", "part": "pier", "rough": 0.9, "pattern": "concrete", "tol": 0.05, "maxEdge": 5 },
+
+    { "match": "abutment", "part": "abutment", "rough": 0.9, "pattern": "concrete", "tol": 0.02, "maxEdge": 6 },
+
+    { "match": "post", "part": "lamp", "rough": 0.38, "metal": 0.2, "pattern": "paint", "tol": 0.02 },
+    { "match": "lens", "part": "lamp", "rough": 0.3, "emissive": 1 },
+
+    { "match": "band", "part": "band", "rough": 0.42, "metal": 0.1, "pattern": "paint", "tol": 0.012 },
+    { "match": "foot", "part": "foot", "rough": 0.42, "metal": 0.1, "pattern": "paint", "tol": 0.025 }
+  ],
+  "wholeTol": true, "cull": true, "out": "bridge.glb",
+  "ao": { "separate": true, "floor": null, "distance": 3.2, "samples": 96, "strength": 0.86 }
+}

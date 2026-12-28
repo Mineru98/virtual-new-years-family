@@ -1,0 +1,12 @@
+partdown 3
+part "케이블 입구" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#cfd6db"
+  made by cast then machine then coat
+
+  // 케이블이 콘크리트로 들어가는 곳을 감싼 원뿔 덮개. 축은 y이고 바다 쪽으로 갈수록 가늘다
+  sketch half on yz { hood = polygon([[-0.9 m, 0.3 m], [1.9 m, 0.3 m], [1.9 m, 0.42 m], [1.55 m, 0.44 m], [0.32 m, 0.72 m], [0.3 m, 0.95 m], [0.1 m, 0.95 m], [0.08 m, 0.8 m], [-0.9 m, 0.8 m]]) }
+  hood = revolve(half, axis: x)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

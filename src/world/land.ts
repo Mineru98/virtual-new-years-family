@@ -1,7 +1,7 @@
 import { DataTexture, DataUtils, FloatType, HalfFloatType, LinearFilter, NearestFilter, RedFormat, RGBAFormat, Vector3, type Texture } from 'three';
 import type { Assets, Pixels } from '../core/assets';
 import type { Collider, Surface, Terrain } from './api';
-import { ROAD_HALF_WIDTH, WORLD_HALF } from './layout';
+import { map, mapFolder, ROAD_HALF_WIDTH, WORLD_HALF } from './layout';
 import { dataTexture, release } from './textures';
 
 const N = 1024;
@@ -12,7 +12,8 @@ export interface LandData {
   range: number;
   /** 도로 중심선 [x, z, 높이, 옆으로 기운 정도] */
   road: [number, number, number, number][];
-  bridge: { x: number; z: number };
+  /** 개울을 건너는 작은 돌다리의 자리 */
+  bridge?: { x: number; z: number };
   /** [x, z, 종류, 방향, 크기] */
   pines: Placement[];
   rocks: Placement[];
@@ -48,12 +49,14 @@ export class Land implements Terrain {
   private readonly grid: (Collider[] | undefined)[] = [];
   private readonly platforms: (Platform[] | undefined)[] = [];
   private readonly roadGrid = new Map<number, number[]>();
+  /** 도로의 점마다, 바다를 건너는 큰 다리 위이면 1 */
+  private readonly onDeck: Uint8Array;
 
   private constructor(
     readonly heights: Float32Array,
     ao: Pixels,
     private readonly masks: Pixels,
-    extra: Pixels,
+    private readonly extra: Pixels,
     readonly data: LandData,
   ) {
     this.heightTexture = new DataTexture(heights, N, N, RedFormat, FloatType);
@@ -68,6 +71,7 @@ export class Land implements Terrain {
     this.maskTexture = dataTexture(masks, { mipmaps: true });
     this.extraTexture = dataTexture(extra, { mipmaps: true });
     for (const [, x, z, r] of data.colliders) this.add({ type: 'circle', x, z, r });
+    this.onDeck = Uint8Array.from(data.road, ([x, z]) => (map.bridge && Math.abs(x - map.bridge.x) < 40 && z > map.bridge.landings[0] && z < map.bridge.landings[1] ? 1 : 0));
     data.road.forEach(([x, z], i) => {
       const key = cellOf(x, z);
       const list = this.roadGrid.get(key);
@@ -78,11 +82,11 @@ export class Land implements Terrain {
 
   static async load(assets: Assets): Promise<Land> {
     const [packed, ao, masks, extra, data] = await Promise.all([
-      assets.buffer('world/height.bin'),
-      assets.pixels('world/ao.webp'),
-      assets.pixels('world/masks.webp'),
-      assets.pixels('world/extra.webp'),
-      assets.json<LandData>('world/world.json'),
+      assets.buffer(`${mapFolder}/height.bin`),
+      assets.pixels(`${mapFolder}/ao.webp`),
+      assets.pixels(`${mapFolder}/masks.webp`),
+      assets.pixels(`${mapFolder}/extra.webp`),
+      assets.json<LandData>(`${mapFolder}/world.json`),
     ]);
     const stream = new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
     const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -120,6 +124,7 @@ export class Land implements Terrain {
     const platform = this.platformAt(x, z);
     if (platform && platform.y >= ground) return platform.surface;
     if (this.roadAt(x, z) > 0.5) return 'road';
+    if (this.deckAt(x, z)) return 'road';
     if (ground < -0.08) return 'water';
     const [sand, rock, snow] = sample(this.masks, x, z);
     if (sand > 0.55 && rock > 0.55) return 'road';
@@ -128,6 +133,16 @@ export class Land implements Terrain {
     if (snow > 0.45) return 'snow';
     if (sand > 0.5) return ground < 0.5 ? 'wet' : 'sand';
     return 'grass';
+  }
+
+  /** 풀이 자라는 정도. 0.52까지는 마른 풀밭이고, 그보다 크면 갈대밭이다. */
+  meadowAt(x: number, z: number): number {
+    return sample(this.extra, x, z)[2];
+  }
+
+  /** 땅에 칠한 비율 [모래, 바위, 눈] */
+  masksAt(x: number, z: number): [number, number, number] {
+    return sample(this.masks, x, z);
   }
 
   roadAt(x: number, z: number): number {
@@ -143,7 +158,9 @@ export class Land implements Terrain {
       position.z = Math.max(-edge, Math.min(edge, position.z));
       hit = true;
     }
-    for (let pass = 0; pass < 2; pass++) {
+    // 다리 위에서는 저 아래 물가의 바위나 나무에 걸리지 않는다.
+    const aloft = this.deckAt(position.x, position.z) && this.heightAt(position.x, position.z) - this.groundAt(position.x, position.z) > 2;
+    for (let pass = 0; pass < 2 && !aloft; pass++) {
       const x0 = cell(position.x - radius - 3);
       const x1 = cell(position.x + radius + 3);
       const z0 = cell(position.z - radius - 3);
@@ -154,6 +171,7 @@ export class Land implements Terrain {
         }
       }
     }
+    hit = this.keepOnDeck(position, radius) || hit;
     // 깊은 물이면 얕아지는 쪽으로 민다.
     for (let i = 0; i < 6 && this.heightAt(position.x, position.z) < WADE; i++) {
       const gx = this.groundAt(position.x + 1.5, position.z) - this.groundAt(position.x - 1.5, position.z);
@@ -230,11 +248,39 @@ export class Land implements Terrain {
   /** 도로 면의 높이. 도로 밖이면 null이다. */
   private roadSurface(x: number, z: number): number | null {
     const near = this.nearestRoad(x, z);
-    if (!near || near.distance > ROAD_HALF_WIDTH + 0.5) return null;
+    if (!near) return null;
     const { road } = this.data;
+    const reach = this.onDeck[near.index] && map.bridge ? map.bridge.halfWidth + 0.7 : ROAD_HALF_WIDTH + 0.5;
+    if (near.distance > reach) return null;
     const a = road[near.index];
     const b = road[(near.index + 1) % road.length];
     return a[2] + (b[2] - a[2]) * near.t + near.side * (a[3] + (b[3] - a[3]) * near.t);
+  }
+
+  /** 다리의 상판 위인지 여부 */
+  private deckAt(x: number, z: number): boolean {
+    if (!map.bridge || Math.abs(x - map.bridge.x) > 40) return false;
+    const near = this.nearestRoad(x, z);
+    return near !== null && this.onDeck[near.index] === 1 && near.distance < map.bridge.halfWidth + 0.7;
+  }
+
+  /** 다리 위에 있으면 난간 안쪽으로 밀어 넣는다. */
+  private keepOnDeck(position: Vector3, radius: number): boolean {
+    if (!map.bridge || Math.abs(position.x - map.bridge.x) > 40) return false;
+    const near = this.nearestRoad(position.x, position.z);
+    if (!near || !this.onDeck[near.index]) return false;
+    const inside = map.bridge.halfWidth - 0.15;
+    // 다리 끝의 땅에서 다가온 사람은 난간 바깥에 그대로 둔다.
+    if (near.distance > inside + 0.6 || near.distance <= inside - radius) return false;
+    const { road } = this.data;
+    const a = road[near.index];
+    const b = road[(near.index + 1) % road.length];
+    const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const back = (near.distance - Math.max(0, inside - radius)) * Math.sign(near.side);
+    // side가 양수이면 점은 (-ez, ex) 쪽에 있다.
+    position.x += ((b[1] - a[1]) / length) * back;
+    position.z -= ((b[0] - a[0]) / length) * back;
+    return true;
   }
 
   private nearestRoad(x: number, z: number): { index: number; t: number; distance: number; side: number } | null {

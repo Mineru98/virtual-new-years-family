@@ -1,7 +1,9 @@
 /** 받은 상태를 보관하는 개수 */
 const KEEP = 24;
 const MIN_DELAY = 0.09;
-const MAX_DELAY = 0.36;
+const MAX_DELAY = 0.6;
+/** 가만히 있을 때는 가끔만 보내므로, 이보다 긴 간격은 보내는 간격으로 치지 않는다(초). */
+const PAUSE = 0.6;
 /** 재생 시각을 맞출 때 빠르거나 느려지는 정도의 한계. 갑자기 건너뛰면 차가 튀어 보인다. */
 const SLEW = 0.15;
 const JUMP = 0.5;
@@ -31,6 +33,8 @@ export class Timeline {
   /** 지금 보여 주는 때(보낸 쪽의 시각, 초) */
   private playing = 0;
   private jitter = 0.02;
+  /** 상태가 오는 간격(초). 직접 이어졌으면 0.1초쯤이고, 여럿이 서버를 거치면 0.27초쯤이다. */
+  private spacing = MIN_DELAY;
   private readonly segment: Segment;
 
   constructor(private readonly width: number) {
@@ -57,6 +61,10 @@ export class Timeline {
       if (this.latest[0] - values[0] < 3000) return;
       this.clear();
     }
+    if (this.count > 0) {
+      const step = (values[0] - this.latest[0]) / 1000;
+      if (step < PAUSE) this.spacing += (step - this.spacing) * 0.15;
+    }
     const row = this.rows[this.head];
     for (let i = 0; i < this.width; i++) row[i] = values[i] ?? 0;
     this.head = (this.head + 1) % KEEP;
@@ -74,7 +82,8 @@ export class Timeline {
   }
 
   private get goal(): number {
-    return this.clock + this.offset - Math.min(MAX_DELAY, MIN_DELAY + this.jitter * 2.5);
+    // 다음 상태가 올 때까지 이어서 움직일 수 있도록, 오는 간격만큼은 늦게 보여 준다.
+    return this.clock + this.offset - Math.min(MAX_DELAY, Math.max(MIN_DELAY, this.spacing) + this.jitter * 2.5);
   }
 
   update(dt: number): void {

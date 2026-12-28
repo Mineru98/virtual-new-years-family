@@ -1,0 +1,24 @@
+partdown 3
+part "앵커리지 옆벽" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#b4b2aa"
+  made by cast
+
+  param inner = 5.8 m "안쪽 면까지의 거리"
+  param thick = 1.7 m "벽의 두께"
+
+  // 케이블이 당기는 쪽으로 버티고 선 모습. 앞쪽 턱으로 케이블이 들어간다
+  sketch side_view on yz(inner) {
+    wall = polygon([[14.6 m, 1.6 m], [9.9 m, 15.2 m], [8.5 m, 20.4 m], [7.9 m, 22.5 m], [5.6 m, 22.75 m], [-3 m, 21.55 m], [-10.5 m, 19.4 m], [-13.6 m, 13.2 m], [-16.4 m, 1.6 m]])
+  }
+  wall = extrude(side_view, thick)
+  rim = chamfer(edges(wall.end), 0.22 m)
+
+  // 바깥면에 새긴 힘의 방향
+  sketch groove_view on yz(inner + thick) {
+    grooves = polygon([[9.6 m, 2.8 m], [8.5 m, 2.8 m], [4.8 m, 18.9 m], [5.5 m, 19.1 m]]) + polygon([[4.7 m, 2.8 m], [3.4 m, 2.8 m], [0.9 m, 18.3 m], [1.6 m, 18.5 m]]) + polygon([[-0.4 m, 2.8 m], [-1.7 m, 2.8 m], [-3 m, 17.6 m], [-2.3 m, 17.8 m]]) + polygon([[-5.6 m, 2.8 m], [-6.9 m, 2.8 m], [-6.9 m, 16.6 m], [-6.2 m, 16.9 m]]) + polygon([[-10.6 m, 2.8 m], [-11.9 m, 2.8 m], [-10.6 m, 15 m], [-9.9 m, 15.6 m]])
+  }
+  grooves = cut(groove_view, depth: 0.28 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

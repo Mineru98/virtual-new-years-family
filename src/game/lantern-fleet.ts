@@ -1,5 +1,5 @@
 import { CanvasTexture, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, LatheGeometry, Object3D, ShaderMaterial, Vector2, Vector3, type BufferGeometry } from 'three';
-import { MOVING_LAYER } from '../core/engine';
+import { MOVING_LAYER, REFLECT_LAYER } from '../core/engine';
 import type { WorldApi } from '../world/api';
 import { createProp, mainMesh } from './props';
 
@@ -97,6 +97,8 @@ void main() {
     this.mesh.count = 0;
     this.mesh.visible = false;
     this.mesh.layers.set(MOVING_LAYER);
+    // 바다 위로 떠가면 물에 비친다.
+    this.mesh.layers.enable(REFLECT_LAYER);
     this.lanterns = Array.from({ length: LIMIT }, () => ({ alive: false, age: 0, seed: 0, size: 1, drift: 1, rise: 1, turn: 0, start: new Vector3(), at: new Vector3(), cell: -1 }));
     world.group.add(this.mesh);
   }
@@ -141,7 +143,7 @@ void main() {
       this.ink.needsUpdate = true;
     };
     draw();
-    // 상대 휴대폰에서는 손글씨 글꼴이 아직 없을 수 있으므로 받은 뒤에 다시 쓴다.
+    // 다른 가족의 휴대폰에서는 손글씨 글꼴이 아직 없을 수 있으므로 받은 뒤에 다시 쓴다.
     void document.fonts.load(`40px ${HANDWRITING}`, wish).then(draw);
     return cell;
   }

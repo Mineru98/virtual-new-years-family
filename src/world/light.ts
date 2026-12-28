@@ -12,6 +12,12 @@ export const light = {
   uSunAngle: { value: 0 },
   uSunAz: { value: new Vector2(Math.cos(SUN_AZIMUTH), Math.sin(SUN_AZIMUTH)) },
   uSun: { value: new Color(0, 0, 0) },
+  /** 달의 방향과 색 */
+  uMoonDir: { value: new Vector3(0.42, 0.42, 0.8).normalize() },
+  uMoon: { value: new Color(1, 0.93, 0.8) },
+  /** 물에 길게 비치는 빛. 낮에는 해, 밤에는 달이다. */
+  uGlintDir: { value: new Vector3(1, 0, 0) },
+  uGlint: { value: new Color(0, 0, 0) },
   /** 하늘빛: 위쪽, 해가 있는 쪽, 반대쪽, 땅에서 되비치는 빛 */
   uAmbUp: { value: new Color() },
   uAmbSun: { value: new Color() },
@@ -40,7 +46,17 @@ export const light = {
   uFlash: { value: new Color(0, 0, 0) },
   /** 1이면 밤의 불빛(창문, 가로등)이 완전히 켜진다. */
   uNight: { value: 1 },
+  /** 드론쇼를 하는 동안 1. 시작하고 끝날 때 서서히 바뀐다. 다리와 도시의 불빛이 잠잠해진다. */
+  uShow: { value: 0 },
+  /** 새해 0시의 축하. 0시에 1이 되었다가 천천히 사그라든다. */
+  uGala: { value: 0 },
   uExposure: { value: 1 },
+  /** 밤바다에 비친 불빛(mirror.ts). 또렷한 그림과 위아래로 늘인 그림, 월드를 그 그림의 자리로 옮기는 행렬, 켜짐, 비치는 것이 있는 곳의 x */
+  uMirror: { value: null as Texture | null },
+  uMirrorSoft: { value: null as Texture | null },
+  uMirrorMatrix: { value: new Matrix4() },
+  uMirrorOn: { value: 0 },
+  uMirrorReach: { value: 400 },
   /** 새벽 서리. 해가 뜨면 녹는다. */
   uFrost: { value: 1 },
   /** 되풀이되는 잡음 [부드러움, 구름 모양, 고운 점, 능선] */
@@ -175,6 +191,29 @@ float sunVisible(vec2 xz, float lift, float sunAngle) {
   float h = texture2D(uExtra, worldUv(xz)).r;
   float horizon = h * h * 0.42 - lift * 0.022;
   return smoothstep(horizon - 0.012, horizon + 0.022, sunAngle);
+}`;
+
+/** 물에 비친 다리와 도시, 드론의 불빛. rgb는 빛, a는 뒤의 하늘을 가리는 정도이다. */
+export const mirrorChunk = /* glsl */ `
+uniform sampler2D uMirror, uMirrorSoft;
+uniform mat4 uMirrorMatrix;
+uniform float uMirrorOn, uMirrorReach;
+/** P에서 R 쪽으로 뻗은 빛줄기가 닿는 곳을 그림에서 찾는다. xy는 자리, z는 그림 안에 들어 있는 정도이다. */
+vec3 mirrorUv(vec3 P, vec3 R) {
+  float t = R.x > 0.03 ? clamp((uMirrorReach - P.x) / R.x, 12.0, 1400.0) : 420.0;
+  vec4 c = uMirrorMatrix * vec4(P + R * t, 1.0);
+  vec2 uv = c.xy / max(c.w, 1e-3) * 0.5 + 0.5;
+  vec2 edge = smoothstep(vec2(0.0), vec2(0.03), uv) * (1.0 - smoothstep(vec2(0.93), vec2(1.0), uv));
+  return vec3(uv, c.w > 0.0 ? edge.x * edge.y : 0.0);
+}
+vec4 mirrorSoft(vec3 P, vec3 R) {
+  vec3 m = mirrorUv(P, R);
+  // 물결의 마루마다 반짝이는 것까지 셈하여 조금 밝게 한다.
+  return textureLod(uMirrorSoft, m.xy, 0.0) * vec4(vec3(3.4), 1.0) * m.z;
+}
+vec4 mirrorSharp(vec3 P, vec3 R) {
+  vec3 m = mirrorUv(P, R);
+  return textureLod(uMirror, m.xy, 0.0) * vec4(vec3(1.8), 1.0) * m.z;
 }`;
 
 export const outputChunk = /* glsl */ `

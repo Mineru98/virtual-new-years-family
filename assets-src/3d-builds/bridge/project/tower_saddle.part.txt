@@ -1,0 +1,24 @@
+partdown 3
+part "케이블 새들" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#d3dadf"
+  made by cast then machine then coat
+
+  param x = 6.3 m "케이블이 지나는 자리"
+
+  // 기둥 끝을 덮는 판
+  sketch plate_plan on xy(59.3 m) { plate = rect(3.3 m, 4.2 m, center: [x, 0], corner: 0.35 m) }
+  plate = extrude(plate_plan, 0.3 m)
+  // 케이블이 넘어가는 집. 옆에서 보면 둥근 지붕 모양이다
+  sketch house_view on yz(x - 0.72 m) {
+    house = path([-1.75 m, 59.5 m], line([1.75 m, 59.5 m]), line([1.75 m, 60.2 m]), spline([[1.3 m, 61.1 m], [0.7 m, 61.6 m], [0, 61.78 m], [-0.7 m, 61.6 m], [-1.3 m, 61.1 m], [-1.75 m, 60.2 m]]))
+  }
+  house = extrude(house_view, 1.44 m)
+  // 집의 옆면을 감싸는 갈비
+  sketch rib_view on yz(x - 0.86 m) {
+    rib = polygon([[-0.32 m, 59.5 m], [0.32 m, 59.5 m], [0.24 m, 61.95 m], [-0.24 m, 61.95 m]])
+  }
+  rib = extrude(rib_view, 1.72 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

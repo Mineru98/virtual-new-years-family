@@ -1,0 +1,22 @@
+partdown 3
+part "트러스 사재" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#dfe4e8"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param side = 5.5 m "트러스 가운데까지의 거리"
+  param top = 0.7 m "윗현재 가운데의 깊이"
+  param bottom = 4.625 m "아랫현재 가운데의 깊이"
+  param web = 0.34 m "사재의 폭"
+
+  // W 모양으로 오르내리며 위아래 현재를 잇는다
+  sketch web_plan on yz(side - 0.15 m) {
+    zigzag = stroke([[-half, -top], [-half / 2, -bottom], [0, -top], [half / 2, -bottom], [half, -top]], width: web)
+    outline = zigzag & rect(2 * half, 3.47 m, center: [0, -2.675 m])
+  }
+  right_web = extrude(web_plan, 0.3 m)
+  left_web = mirror(right_web, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

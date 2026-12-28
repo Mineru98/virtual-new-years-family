@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { GameEvent } from '../net/messages';
 import { wishWriter } from '../ui/sheets';
-import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
+import { flatDistance, type Activity, type Member, type Prompt, type Stage } from './activity';
 import type { LanternFleet } from './lantern-fleet';
 
 const REACH = 2.8;
@@ -57,11 +57,11 @@ export class Lanterns implements Activity {
     rig.shot = this.look;
   }
 
-  onEvent(event: GameEvent): void {
+  onEvent(event: GameEvent, from: Member): void {
     if (event.type !== 'lantern') return;
     this.fleet.launch(this.from.set(...event.at), event.wish, this.stage.engine.camera.position);
     this.stage.sound.sparkle();
-    this.stage.say(`${this.stage.partnerName} 님이 소원 등불을 띄웠어요.`);
+    this.stage.say(`${from.name} 님이 소원 등불을 띄웠어요.`);
   }
 
   drop(): void {

@@ -1,0 +1,11 @@
+partdown 3
+part "가로등 불빛" {
+  material "Polycarbonate" (density: 1200 kg/m3)
+  color "#ffe3b4"
+  made by mold
+
+  sketch lens_view on xz { lens = polygon([[2.84 m, 7.62 m], [2.84 m, 7.68 m], [2.06 m, 7.7 m], [2.06 m, 7.655 m]]) }
+  lens = extrude(lens_view, 0.22 m, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

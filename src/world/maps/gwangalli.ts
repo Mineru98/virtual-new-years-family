@@ -12,9 +12,9 @@ export const gwangalli: WorldMap = {
   title: '부산 광안리',
   sunAzimuth: (9 * Math.PI) / 180,
   spots: {
-    spawn: { x: 40, z: 5, heading: SEA },
-    bus: { x: 23, z: 9, heading: Math.PI },
-    car: { x: 23, z: 19, heading: Math.PI },
+    spawn: { x: 29.5, z: 2, heading: SEA },
+    bus: { x: 23.4, z: 27, heading: 2.95 },
+    car: { x: 25.4, z: 36, heading: 2.9 },
     /** 바다를 등지고 도시를 바라보는 2027 조형물. 사람은 서쪽에서 광안대교를 배경으로 바라본다. */
     sculpture: { x: 45, z: -20, heading: LAND },
     foodtruck: { x: 25, z: -36, heading: SEA },
@@ -31,8 +31,8 @@ export const gwangalli: WorldMap = {
     telescope: { x: 268, z: 326, heading: 2.3 },
     lighthouse: { x: 252, z: -262, heading: LAND },
     bell: { x: 62, z: 262, heading: 2.1 },
-    benchNorth: { x: 44, z: -76, heading: 1.42 },
-    benchSouth: { x: 47, z: 88, heading: 1.72 },
+    benchNorth: { x: 38.6, z: -78, heading: 1.87 },
+    benchSouth: { x: 50.5, z: 87, heading: 1.12 },
     benchHill: { x: 76, z: 246, heading: 2.1 },
     harbor: { x: 150, z: -262, heading: 0.9 },
     boatA: { x: 196, z: -268, heading: 0.6 },
@@ -43,9 +43,9 @@ export const gwangalli: WorldMap = {
     view: { x: 48, z: 0, heading: SEA },
   },
   pouches: [
-    { x: 31, z: -30 }, { x: 118, z: -272 }, { x: 236, z: -276 }, { x: 206, z: -372 },
+    { x: 28, z: -28 }, { x: 110, z: -278 }, { x: 252, z: -298 }, { x: 206, z: -372 },
     { x: -40, z: -120 }, { x: -44, z: 96 }, { x: 72, z: 142 }, { x: 52, z: 276 },
-    { x: 146, z: 232 }, { x: 240, z: 330 }, { x: 352, z: 372 }, { x: 60, z: -128 },
+    { x: 138, z: 228 }, { x: 240, z: 330 }, { x: 352, z: 372 }, { x: 60, z: -128 },
   ],
   road: [
     [13, 0, 5], [16, -52, 5], [32, -104, 5], [60, -156, 5], [94, -206, 5.2], [122, -254, 5.8], [156, -302, 7], [206, -346, 9],

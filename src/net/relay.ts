@@ -1,217 +1,209 @@
-import { Emitter } from '../core/emitter';
-import type { Invite } from './invite';
-import type { LinkStatus, Message } from './messages';
-import { connectPacket, PacketReader, pingPacket, publishPacket, Seal, subscribePacket } from './mqtt';
-import { isStream, type Signaling, type Transport, type TransportEvents } from './transport';
-import { isMessage, isSignal, type Signal } from './validate';
+import { connectPacket, disconnectPacket, PacketReader, pingPacket, publishPacket, type Seal, subscribePacket } from './mqtt';
 
 const KEEP_ALIVE_S = 40;
-const BEACON_MS = 2500;
-const LOST_MS = 9000;
-/** 짝이 이만큼 조용한데 새 창이 찾아오면, 새로고침한 같은 사람으로 보고 짝을 바꾼다. */
-const REPLACE_MS = 4000;
-const RETRY_MS = 5000;
 /** 내가 보낸 신호도 서버가 되돌려주므로, 이만큼 조용하면 끊어진 연결이다. */
 const SILENT_MS = 12000;
-/** 공개 서버에 부담을 주지 않도록 위치와 차의 상태는 이 간격으로 최신 것만 보낸다. */
-const STREAM_GAP_MS = { pose: 150, car: 125 };
+/** 화면으로 돌아왔을 때 서버가 이 안에 대답하지 않으면 새로 접속한다. */
+const PROBE_MS = 2500;
+const RETRY_MS = [800, 2000, 5000, 10000, 20000];
+/** 밀린 암호화가 이보다 많으면 위치처럼 잃어버려도 되는 것은 보내지 않는다. */
+const BACKLOG = 6;
 
-/** from은 보낸 쪽, to는 짝으로 정한 상대. m과 s가 없으면 접속해 있다는 신호이다. */
-interface Envelope {
-  from: string;
-  to: string | null;
-  m?: Message;
-  s?: Signal;
-  bye?: true;
+export interface RelayOptions {
+  url: string;
+  /** 이 창의 번호. 같은 번호로 다시 접속하면 서버가 지난 접속을 바로 정리한다. */
+  id: string;
+  seal: Promise<Seal>;
+  Socket: typeof WebSocket;
+  /** 접속할 때마다 커지는 번호. 지난 접속의 유언이 늦게 와도 구별할 수 있다. */
+  nextSerial: () => number;
+  /** 접속이 끊겼을 때와 창을 닫을 때 다른 사람에게 전할 말 */
+  lastWords: (serial: number, on: 'lost' | 'closed') => unknown;
+  onUp: () => void;
+  onDown: () => void;
+  onMessage: (content: unknown) => void;
 }
 
-const isEnvelope = (value: unknown): value is Envelope => {
-  if (typeof value !== 'object' || value === null) return false;
-  const { from, to } = value as Envelope;
-  return typeof from === 'string' && from.length <= 64 && (to === null || typeof to === 'string');
-};
+/** 공개 MQTT 서버 하나와의 접속. 내용은 초대 링크의 암호로 잠겨 있어서 서버가 읽을 수 없다. */
+export interface Relay {
+  /** 메시지를 주고받을 수 있는 접속의 번호. 끊겨 있으면 0이다. */
+  readonly serial: number;
+  /** 접속에 실패했거나 끊긴 뒤 아직 다시 이어지지 않았다. */
+  readonly down: boolean;
+  /** 서버에 말을 걸고 대답을 듣기까지 걸린 시간(ms) */
+  readonly lag: number;
+  /** skippable은 밀려 있으면 버려도 되는 것이다. */
+  post(content: unknown, skippable?: boolean): void;
+  /** 응답이 없는 접속을 버리고 새로 잇는다. 1초마다 부른다. */
+  watch(now: number): void;
+  /** 다른 앱에 다녀오면 끊어진 접속이 열린 것처럼 남아 있을 수 있어서, 말을 걸어 확인한다. */
+  probe(): void;
+  /** 오래 멈춰 있었으면 확인하지 않고 바로 새로 잇는다. */
+  renew(): void;
+  /** 작별 인사를 하고 끊는다. 창이 닫히는 중에는 암호화를 기다릴 수 없으므로 미리 잠가 둔 것을 보낸다. */
+  sleep(): void;
+  wake(): void;
+}
 
-export type Relay = Transport & { readonly signaling: Signaling };
-
-/**
- * 공개 MQTT 서버를 거치는 길. 내용은 초대 링크의 암호로 잠겨 있어서 서버가 읽을 수 없다.
- * 두 사람은 여기에서 먼저 만나고, 직접 연결에 필요한 신호도 이 길로 주고받는다.
- */
-export function openRelay(invite: Invite, url: string, me: string): Relay {
-  const events = new Emitter<TransportEvents>();
-  const signals: Signaling['events'] = new Emitter();
-  const strangers = new Map<string, string>();
-  const streams = { pose: { at: 0, timer: 0, next: null as Message | null }, car: { at: 0, timer: 0, next: null as Message | null } };
-  let status: LinkStatus = 'searching';
+export function openRelay({ url, id, seal, Socket, nextSerial, lastWords, onUp, onDown, onMessage }: RelayOptions): Relay {
   let socket: WebSocket | null = null;
-  let seal: Seal | null = null;
   let ready = false;
-  let closed = false;
-  let partner: string | null = null;
-  let seenAt = 0;
+  let down = false;
+  let asleep = false;
+  let serial = 0;
+  let farewell: Uint8Array<ArrayBuffer> | null = null;
   let heardAt = 0;
+  let pingedAt = 0;
+  let deadline = Infinity;
+  let failures = 0;
   let retry = 0;
   let outgoing: Promise<void> = Promise.resolve();
   let incoming: Promise<void> = Promise.resolve();
+  let waiting = 0;
+  let askedAt = 0;
+  let lag = 0;
 
-  const setStatus = (next: LinkStatus) => {
-    if (next === status) return;
-    status = next;
-    events.emit('status', next);
+  const drop = () => {
+    const old = socket;
+    socket = null;
+    farewell = null;
+    const was = ready;
+    ready = false;
+    old?.close();
+    if (was) onDown();
   };
 
-  const setPartner = (next: string | null) => {
-    partner = next;
-    if (next) setStatus('connected');
-    else setStatus(ready ? 'searching' : 'offline');
-    signals.emit('peer', next);
-  };
-
-  // 암호화는 비동기이므로 한 줄로 이어서 보낸 순서를 지킨다.
-  const post = (content: Pick<Envelope, 'm' | 's' | 'bye'>) => {
-    outgoing = outgoing.then(async () => {
-      if (!seal || !ready || socket?.readyState !== WebSocket.OPEN) return;
-      const envelope: Envelope = { from: me, to: partner, ...content };
-      const sealed = await seal.lock(envelope);
-      if (socket?.readyState === WebSocket.OPEN) socket.send(publishPacket(seal.topic, sealed));
-    });
-  };
-
-  const receive = (envelope: Envelope) => {
-    const { from, to } = envelope;
-    if (from === me) return;
-    if (envelope.bye) {
-      strangers.delete(from);
-      if (from === partner) setPartner(null);
-      return;
-    }
-    if (from === partner && to !== null && to !== me) {
-      // 상대가 다른 창과 짝이 되었다.
-      strangers.set(from, to);
-      setPartner(null);
-      return;
-    }
-    const replaces = partner !== null && from !== partner && to === null && Date.now() - seenAt > REPLACE_MS;
-    if (replaces) setPartner(null);
-    if (partner === null && (to === null || to === me)) {
-      seenAt = Date.now();
-      setPartner(from);
-      post({});
-    }
-    if (from !== partner) {
-      if (to) strangers.set(from, to);
-      // 다른 두 사람이 이미 서로 짝이면 방이 찬 것이다.
-      if (partner === null && [...strangers].some(([a, b]) => strangers.get(b) === a)) setStatus('full');
-      return;
-    }
-    seenAt = Date.now();
-    if (to !== me) return;
-    if (envelope.s && isSignal(envelope.s)) signals.emit('signal', envelope.s);
-    if (envelope.m && isMessage(envelope.m)) events.emit('message', envelope.m);
-  };
-
-  const open = () => {
+  const fail = () => {
+    drop();
+    const first = !down;
+    down = true;
+    if (first) onDown();
+    if (asleep) return;
+    const wait = RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)];
     clearTimeout(retry);
-    if (closed || !seal) return;
-    const current = new WebSocket(url, 'mqtt');
+    retry = Number(setTimeout(() => void open(), wait * (0.8 + Math.random() * 0.4)));
+  };
+
+  const open = async () => {
+    clearTimeout(retry);
+    drop();
+    const mine = (serial = nextSerial());
+    heardAt = Date.now();
+    deadline = Infinity;
+    const lock = await seal;
+    const [will, bye] = await Promise.all([lock.lock(lastWords(mine, 'lost')), lock.lock(lastWords(mine, 'closed'))]);
+    if (asleep || mine !== serial) return;
+    const current = new Socket(url, 'mqtt');
     const reader = new PacketReader();
-    const { topic } = seal;
     current.binaryType = 'arraybuffer';
     socket = current;
-    ready = false;
     heardAt = Date.now();
-    current.onopen = () => current.send(connectPacket(`vny-${me}`, KEEP_ALIVE_S));
+    current.onopen = () => current.send(connectPacket(`vnyf-${id}`, KEEP_ALIVE_S, { topic: lock.topic, payload: will }));
     current.onmessage = ({ data }: MessageEvent<ArrayBuffer>) => {
+      if (current !== socket) return;
       heardAt = Date.now();
-      for (const packet of reader.push(new Uint8Array(data))) {
-        if (packet.type === 'connected') current.send(subscribePacket(topic));
-        else if (packet.type === 'refused') current.close();
+      deadline = Infinity;
+      let packets;
+      try {
+        packets = reader.push(new Uint8Array(data));
+      } catch {
+        fail();
+        return;
+      }
+      for (const packet of packets) {
+        if (packet.type === 'connected') {
+          askedAt = Date.now();
+          current.send(subscribePacket(lock.topic));
+        } else if (packet.type === 'refused') fail();
         else if (packet.type === 'subscribed') {
           ready = true;
-          if (status === 'offline') setStatus('searching');
-          post({});
+          down = false;
+          lag = Date.now() - askedAt;
+          failures = 0;
+          farewell = publishPacket(lock.topic, bye);
+          onUp();
         } else if (packet.type === 'message') {
           incoming = incoming.then(async () => {
-            const envelope = await seal?.unlock(packet.payload);
-            if (!closed && isEnvelope(envelope)) receive(envelope);
+            const content = await lock.unlock(packet.payload);
+            if (content === null || asleep || current !== socket) return;
+            try {
+              onMessage(content);
+            } catch (error) {
+              // 게임에서 난 오류 때문에 다음 메시지까지 받지 못하는 일이 없게 한다.
+              console.error(error);
+            }
           });
         }
       }
     };
     current.onclose = () => {
-      if (current !== socket) return;
-      ready = false;
-      if (partner === null) setStatus('offline');
-      if (!closed) retry = Number(setTimeout(open, RETRY_MS));
+      if (current === socket) fail();
     };
   };
 
-  /** 다른 앱에 다녀오면 끊어진 소켓이 열린 것처럼 남아 있을 수 있다. 응답이 없으면 버리고 새로 연결한다. */
-  const revive = () => {
-    if (closed) return;
-    if (socket && socket.readyState <= WebSocket.OPEN && Date.now() - heardAt < SILENT_MS) return;
-    const old = socket;
-    socket = null;
-    old?.close();
-    open();
-  };
-  const onVisible = () => {
-    if (!document.hidden) revive();
-  };
-  const leave = () => post({ bye: true });
-  document.addEventListener('visibilitychange', onVisible);
-  window.addEventListener('online', revive);
-  window.addEventListener('pagehide', leave);
-
-  void Seal.create(invite.room, invite.secret).then((created) => {
-    seal = created;
-    open();
-  });
-  const beacon = setInterval(() => {
-    if (partner && Date.now() - seenAt > LOST_MS) setPartner(null);
-    if (Date.now() - heardAt > SILENT_MS) revive();
-    post({});
-  }, BEACON_MS);
-  const ping = setInterval(() => {
-    if (ready && socket?.readyState === WebSocket.OPEN) socket.send(pingPacket());
-  }, (KEEP_ALIVE_S * 1000) / 2);
-
-  /** 너무 자주 오면 마지막 것만 기다렸다가 보낸다. 멈춘 자리처럼 마지막 상태가 사라지지 않게 한다. */
-  const stream = (message: Message, kind: 'pose' | 'car') => {
-    const slot = streams[kind];
-    const wait = slot.at + STREAM_GAP_MS[kind] - Date.now();
-    slot.next = message;
-    if (slot.timer) return;
-    const flush = () => {
-      slot.timer = 0;
-      slot.at = Date.now();
-      if (slot.next && status === 'connected') post({ m: slot.next });
-      slot.next = null;
-    };
-    if (wait <= 0) flush();
-    else slot.timer = Number(setTimeout(flush, wait));
-  };
+  void open();
 
   return {
-    events,
-    signaling: { me, events: signals, signal: (signal) => post({ s: signal }) },
-    send(message) {
-      if (status !== 'connected') return;
-      if (isStream(message)) stream(message, message.t);
-      else post({ m: message });
+    get serial() {
+      return ready ? serial : 0;
     },
-    close() {
-      post({ bye: true });
-      outgoing = outgoing.then(() => {
-        closed = true;
-        socket?.close();
+    get down() {
+      return down;
+    },
+    get lag() {
+      return lag;
+    },
+    post(content, skippable = false) {
+      if (!ready || (skippable && waiting > BACKLOG)) return;
+      waiting++;
+      // 암호화는 비동기이므로 한 줄로 이어서 보낸 순서를 지킨다.
+      outgoing = outgoing.then(async () => {
+        waiting--;
+        const lock = await seal;
+        const sealed = await lock.lock(content);
+        if (ready && socket?.readyState === Socket.OPEN) socket.send(publishPacket(lock.topic, sealed));
       });
-      for (const { timer } of Object.values(streams)) clearTimeout(timer);
-      clearInterval(beacon);
-      clearInterval(ping);
-      document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('online', revive);
-      window.removeEventListener('pagehide', leave);
+    },
+    watch(now) {
+      if (asleep || !socket) return;
+      if (now - heardAt > SILENT_MS || now > deadline) {
+        void open();
+        return;
+      }
+      if (ready && now - pingedAt > (KEEP_ALIVE_S * 1000) / 2) {
+        pingedAt = now;
+        socket.send(pingPacket());
+      }
+    },
+    probe() {
+      if (asleep) return;
+      if (!ready || !socket || socket.readyState !== Socket.OPEN) {
+        // 접속하는 중이면 그대로 두고, 다시 시도할 때를 기다리는 중이면 바로 시도한다.
+        if (!socket) void open();
+        return;
+      }
+      deadline = Date.now() + PROBE_MS;
+      socket.send(pingPacket());
+    },
+    renew() {
+      if (!asleep) void open();
+    },
+    sleep() {
+      if (asleep) return;
+      asleep = true;
+      clearTimeout(retry);
+      if (ready && farewell && socket?.readyState === Socket.OPEN) {
+        socket.send(farewell);
+        socket.send(disconnectPacket());
+      }
+      serial = -1;
+      drop();
+    },
+    wake() {
+      if (!asleep) return;
+      asleep = false;
+      failures = 0;
+      void open();
     },
   };
 }

@@ -1,0 +1,14 @@
+partdown 3
+part "뒤 방향 지시등" {
+  material "PC" (density: 1200 kg/m3)
+  color "#e08a24"
+  made by form
+  frame turn_lens_left_seat = place(origin: [806 mm, 2912 mm, 560 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch turn_lens_left_half on turn_lens_left_seat { half = path([0, 0], line([36.5 mm, 0]), line([36.5 mm, 17 mm]), spline([[25.92 mm, 34 mm], [0, 42 mm]])) }
+  turn_lens_left = revolve(turn_lens_left_half, axis: y)
+  frame turn_lens_right_seat = place(origin: [-806 mm, 2912 mm, 560 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch turn_lens_right_half on turn_lens_right_seat { half = path([0, 0], line([36.5 mm, 0]), line([36.5 mm, 17 mm]), spline([[25.92 mm, 34 mm], [0, 42 mm]])) }
+  turn_lens_right = revolve(turn_lens_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

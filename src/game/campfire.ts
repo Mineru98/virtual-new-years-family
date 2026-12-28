@@ -1,19 +1,21 @@
 import { CapsuleGeometry, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import type { GameEvent } from '../net/messages';
 import type { ParticleOptions } from '../world/api';
-import { flatDistance, ITEM, type Activity, type Prompt, type Quit, type Stage } from './activity';
+import { flatDistance, ITEM, type Action, type Activity, type Member, type Prompt, type Quit, type Stage } from './activity';
 import { createFlame } from './flame';
-import { FIRE_SEAT } from './furniture';
+import { fireSeats, type SeatSpot } from './furniture';
 import { setMoving } from './props';
-import { PLACE } from './seats';
+import { groupOf, PLACE } from './seats';
+import { Shelf } from './shelf';
+import { twinkle } from './twinkle';
 
-const REACH = 2.1;
+const REACH = 2.9;
+/** 구운 가래떡을 건넬 수 있는 거리(m) */
+const SHARE = 4;
 const PERFECT: [number, number] = [5, 8];
 const BURNT = 11;
 /** 막대를 수평에서 들어 올리는 각도 */
 const STICK_LIFT = 0.16;
-/** 앉는 통나무의 높이(m) */
-const LOG_TOP = 0.42;
 
 /** 구운 시간(초)에 따른 가래떡 색 */
 const toastColors: [number, Color][] = [
@@ -36,16 +38,20 @@ function createStick() {
   return { group, paint };
 }
 
-/** 모닥불 앞에 나란히 앉아서 가래떡을 굽는다. */
+type Stick = ReturnType<typeof createStick>;
+
+/** 모닥불에 둘러앉아서 가래떡을 굽고 옆 사람과 나눈다. 바다 쪽은 비워 두어서 모두 드론쇼와 해돋이를 볼 수 있다. */
 export class Campfire implements Activity {
+  readonly whileSeated = true;
   private roasting = false;
   private toasted = 0;
   private treat = false;
   private readonly clock = { value: 0 };
   private readonly fire: Vector3;
   private readonly flameAt: Vector3;
+  private readonly seats: readonly SeatSpot[];
   private readonly mine = createStick();
-  private readonly theirs = createStick();
+  private readonly theirs: Shelf<Stick>;
   private readonly seatPrompt: Prompt;
   private readonly roastPrompt: Prompt;
   private readonly found: Prompt[] = [];
@@ -54,67 +60,87 @@ export class Campfire implements Activity {
   private readonly smoke: ParticleOptions;
   private sinceSmoke = 0;
   private readonly standing: Quit = { label: '일어나기', act: () => this.stage.stand() };
+  private neighbour: Member | null = null;
+  private readonly share: Action = { id: 'bread', label: '가래떡 주기', short: '가래떡', icon: 'gift', act: () => this.neighbour && this.give(this.neighbour) };
+  private readonly shares: readonly Action[] = [this.share];
+  private readonly none: readonly Action[] = [];
 
   constructor(private readonly stage: Stage) {
     const { world, seats } = stage;
     this.fire = world.spots.campfire;
     this.flameAt = this.fire.clone().setY(this.fire.y + 0.27);
-    const x = this.fire.x - FIRE_SEAT.back;
-    const top = world.terrain.heightAt(x, this.fire.z) + LOG_TOP;
-    // 바다(+x)를 바라보면 왼쪽은 -z이다.
-    seats.addFixed(PLACE.fire, x, top, this.fire.z - FIRE_SEAT.gap / 2, Math.PI / 2);
-    seats.addFixed(PLACE.fire + 1, x, top, this.fire.z + FIRE_SEAT.gap / 2, Math.PI / 2);
+    this.seats = fireSeats(world);
+    this.seats.forEach(({ x, y, z, heading }, i) => seats.addFixed(PLACE.fire + i, x, y, z, heading));
     const flame = createFlame(this.flameAt, this.clock);
     flame.scale.setScalar(0.82);
     world.group.add(flame);
-    this.theirs.paint.color.set('#d79b4c');
+    this.theirs = new Shelf(createStick, ({ group }) => (group.visible = false));
     this.smoke = { at: this.smokeAt, velocity: this.rising, spread: 0.12, color: '#8d8a90', size: 0.5, life: 3.4, gravity: -0.12, count: 1, glow: false };
-    this.seatPrompt = { label: '모닥불 앞에 앉기', at: new Vector3(x, top + 1, this.fire.z), distance: 0, act: () => this.sit() };
+    this.seatPrompt = { label: '모닥불에 둘러앉기', at: this.fire.clone().setY(this.fire.y + 1.5), distance: 0, act: () => this.sit() };
     this.roastPrompt = { label: '', at: this.fire.clone().setY(this.fire.y + 1.35), distance: 0, act: () => {} };
   }
 
   private get seated(): boolean {
     const { place } = this.stage;
-    return place === PLACE.fire || place === PLACE.fire + 1;
+    return place !== PLACE.ground && groupOf(place)[0] === PLACE.fire;
   }
 
-  /** 상대 화면에 보낼 물건 번호 */
+  /** 다른 사람에게 보낼 물건 번호 */
   get item(): number {
     return this.mine.group.visible ? ITEM.roast : ITEM.none;
+  }
+
+  /** 모닥불 앞에 앉은 가장 가까운 사람 */
+  private beside(): Member | null {
+    return this.stage.nearest(this.stage.motion.position, SHARE, ({ player }) => player.place !== PLACE.ground && groupOf(player.place)[0] === PLACE.fire);
   }
 
   prompts(player: Vector3): Prompt[] {
     this.found.length = 0;
     if (this.seated) {
-      const { roastPrompt, stage } = this;
+      const { roastPrompt } = this;
+      const near = this.treat ? this.beside() : null;
       if (this.roasting) {
         roastPrompt.label = '가래떡 꺼내기';
-        roastPrompt.act = () => this.takeOut();
-      } else if (this.treat && stage.partner?.active) {
-        roastPrompt.label = `${stage.partnerName} 님에게 주기`;
-        roastPrompt.act = () => this.give();
+        roastPrompt.act = this.takeOut;
+      } else if (near) {
+        this.neighbour = near;
+        roastPrompt.label = `${near.name} 님에게 주기`;
+        roastPrompt.act = this.share.act as () => void;
       } else {
-        roastPrompt.label = '가래떡 굽기';
-        roastPrompt.act = () => this.roast();
+        roastPrompt.label = this.treat ? '하나 더 굽기' : '가래떡 굽기';
+        roastPrompt.act = this.roast;
       }
       this.found.push(roastPrompt);
       return this.found;
     }
-    this.seatPrompt.distance = flatDistance(player, this.seatPrompt.at);
-    if (this.seatPrompt.distance < REACH) this.found.push(this.seatPrompt);
+    if (this.stage.place !== PLACE.ground) return this.found;
+    this.seatPrompt.distance = flatDistance(player, this.fire) - 1.2;
+    if (this.seatPrompt.distance < REACH - 1.2) this.found.push(this.seatPrompt);
     return this.found;
+  }
+
+  toward(member: Member): readonly Action[] {
+    if (!this.treat || flatDistance(this.stage.motion.position, member.player.position) > SHARE) return this.none;
+    this.neighbour = member;
+    return this.shares;
   }
 
   quit(): Quit | null {
     return this.seated ? this.standing : null;
   }
 
+  /** 가까운 빈자리에 앉는다. */
   private sit(): void {
-    const { stage, fire } = this;
-    // 가까운 쪽부터 앉아 본다.
-    const near = stage.motion.position.z < fire.z ? 0 : 1;
-    if (!stage.sit(PLACE.fire + near)) stage.sit(PLACE.fire + 1 - near);
-    stage.rig.face(Math.PI / 2 - 0.25, -0.16);
+    const { stage } = this;
+    const { position } = stage.motion;
+    const order = this.seats.map(({ x, z }, i) => [Math.hypot(position.x - x, position.z - z), i] as const).sort(([a], [b]) => a - b);
+    const free = order.find(([, i]) => stage.sit(PLACE.fire + i));
+    if (!free) {
+      stage.say('모닥불에 빈자리가 없어요.');
+      return;
+    }
+    stage.rig.face(this.seats[free[1]].heading, -0.16);
   }
 
   drop(): void {
@@ -123,7 +149,7 @@ export class Campfire implements Activity {
     this.mine.group.visible = false;
   }
 
-  private roast(): void {
+  private readonly roast = (): void => {
     // 덜 익어서 꺼낸 떡은 이어서 굽고, 다 구웠거나 태웠으면 새것으로 시작한다.
     if (!this.mine.group.visible || this.treat) this.toasted = 0;
     this.roasting = true;
@@ -131,9 +157,9 @@ export class Campfire implements Activity {
     this.mine.group.visible = true;
     this.stage.me.attach(this.mine.group, 'right');
     this.stage.hold('roast');
-  }
+  };
 
-  private takeOut(): void {
+  private readonly takeOut = (): void => {
     this.roasting = false;
     this.stage.hold('sit');
     if (this.toasted < PERFECT[0]) {
@@ -144,24 +170,32 @@ export class Campfire implements Activity {
     } else {
       this.treat = true;
       this.stage.sound.sparkle();
-      this.stage.say('노릇하고 말랑하게 잘 구워졌어요.');
+      this.stage.say('노릇하고 말랑하게 잘 구워졌어요. 옆 사람과 나눠 보세요.');
     }
-  }
+  };
 
-  private give(): void {
-    const { partner, partnerName, sync, world, say } = this.stage;
+  private give({ id, name, player, avatar }: Member): void {
+    const { sync, world, say, sound } = this.stage;
+    if (!this.treat) return;
     this.treat = false;
     this.mine.group.visible = false;
-    sync.sendEvent({ type: 'treat' });
-    if (partner) world.hearts.emit(partner.position, 1.15);
-    say(`${partnerName} 님에게 가래떡을 건넸어요.`);
+    sync.sendEvent({ type: 'gift', kind: 'bread', to: id, text: '' });
+    sound.pop();
+    twinkle(world, player.position, avatar.height * 0.85);
+    say(`${name} 님에게 가래떡을 건넸어요.`);
   }
 
-  onEvent(event: GameEvent): void {
-    if (event.type !== 'treat') return;
-    this.stage.sound.sparkle();
-    this.stage.world.hearts.emit(this.stage.motion.position, this.seated ? 1.15 : 1.5);
-    this.stage.say(`${this.stage.partnerName} 님이 구운 가래떡을 건넸어요.`);
+  onEvent(event: GameEvent, from: Member): void {
+    if (event.type !== 'gift' || event.kind !== 'bread') return;
+    const { stage } = this;
+    if (event.to !== stage.sync.id) {
+      const taker = stage.member(event.to);
+      if (taker) twinkle(stage.world, taker.player.position, taker.avatar.height * 0.85);
+      return;
+    }
+    stage.sound.sparkle();
+    twinkle(stage.world, stage.motion.position, stage.me.height * 0.95);
+    stage.say(`${from.name} 님이 구운 가래떡을 건넸어요. 잘 먹겠습니다!`);
   }
 
   update(dt: number, time: number): void {
@@ -193,13 +227,23 @@ export class Campfire implements Activity {
   }
 
   late(): void {
-    const { partner, me } = this.stage;
-    const holding = partner?.item === ITEM.roast;
-    if (partner && holding) {
-      if (!this.theirs.group.visible) partner.avatar.attach(this.theirs.group, 'right');
-      partner.avatar.pointForward(this.theirs.group, STICK_LIFT);
+    const { family, me } = this.stage;
+    for (const { id, player, avatar } of family) {
+      if (player.item !== ITEM.roast) {
+        this.theirs.release(id);
+        continue;
+      }
+      const { group } = this.theirs.take(id, (stick) => {
+        stick.paint.color.set('#d79b4c');
+        stick.group.visible = true;
+        avatar.attach(stick.group, 'right');
+      });
+      avatar.pointForward(group, STICK_LIFT);
     }
-    this.theirs.group.visible = holding;
     if (this.mine.group.visible) me.pointForward(this.mine.group, STICK_LIFT);
+  }
+
+  onLeave(id: string): void {
+    this.theirs.release(id);
   }
 }

@@ -1,4 +1,5 @@
 import { AddEquation, CustomBlending, DoubleSide, FrontSide, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Material, type MeshStandardMaterial, type Texture } from 'three';
+import { BAKED_MAX } from './lamplight';
 import { airChunk, leafChunk, light, litChunk, outputChunk, panoChunk, shadowChunk } from './light';
 
 export type KitKind = 'kit' | 'glass' | 'leaf';
@@ -20,6 +21,8 @@ export interface KitOptions {
   bark?: boolean;
   /** 여러 물체를 합친 geometry(models.ts의 Builder)에 쓴다. */
   merged?: boolean;
+  /** 꼭짓점의 home(구역의 가운데)이 이보다(m) 가까우면 그리지 않는다. 가까운 모습이 대신한다. */
+  hideNear?: number;
 }
 
 const leafAtlas: { value: Texture | null } = { value: null };
@@ -113,6 +116,12 @@ void applyPattern(int id, vec3 at, vec3 n, inout vec3 albedo, inout float rough,
     float crack = texture2D(uNoise, p * 0.4).w;
     albedo = mix(albedo, vec3(0.75, 0.86, 0.92), smoothstep(0.7, 0.9, crack) * 0.4);
     height = soft.x * 0.004;
+  } else if (id == 15) {
+    // 버너로 구운 화강석: 희고 검은 알갱이
+    vec4 speck = texture2D(uNoise, p * 7.3 + 0.13);
+    albedo *= 0.8 + 0.2 * soft.y + 0.34 * (speck.z - 0.25) + 0.2 * (speck.x - 0.5);
+    height = speck.y * 0.0012 + fine.x * 0.0016;
+    rough = min(1.0, rough + (speck.x - 0.5) * 0.2);
   }
 }
 /** 화면에서 이웃한 높이의 차이로 법선을 기울인다. */
@@ -138,8 +147,12 @@ const kitVertex = /* glsl */ `
 attribute vec4 color;
 attribute vec4 _surf;
 #ifdef MERGED
-/** [돌린 각도의 cos, sin, 해 쪽으로 옮기는 거리 / 12 m] */
+/** [돌린 각도의 cos, sin, 해 쪽으로 옮기는 거리 / 12 m, 먼 등불의 밝기] */
 attribute vec4 turn;
+varying float vLamp;
+#endif
+#ifdef HIDE_NEAR
+attribute vec2 home;
 #endif
 #ifdef LEAF
 varying vec2 vUv;
@@ -185,6 +198,9 @@ void main() {
   vec3 size = vec3(length(place[0].xyz), length(place[1].xyz), length(place[2].xyz));
   vObj = position * size;
   float offset = uOffset;
+  #ifdef MERGED
+  vLamp = turn.w;
+  #endif
   #ifdef LEAF
   vUv = uv;
   #else
@@ -203,6 +219,9 @@ void main() {
   vFog = airAmount(cameraPosition, world.xyz);
   vAir = airColor(world.xyz - cameraPosition);
   gl_Position = projectionMatrix * viewMatrix * vec4(world.xyz, 1.0);
+  #ifdef HIDE_NEAR
+  if (distance(home, cameraPosition.xz) < HIDE_NEAR) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  #endif
 }`;
 
 const kitFragment = /* glsl */ `
@@ -218,6 +237,11 @@ varying vec3 vObjN;
 #endif
 varying vec2 vSunAt;
 varying float vFog;
+#ifdef MERGED
+varying float vLamp;
+/** 가까운 네 개를 뺀 나머지 등불의 빛 */
+vec3 farLamps(float dist) { return vec3(1.0, 0.6, 0.27) * (vLamp * vLamp * ${BAKED_MAX.toFixed(1)} * uNight * smoothstep(12.0, 26.0, dist)); }
+#endif
 ${panoChunk}
 ${litChunk}
 ${shadowChunk}
@@ -252,21 +276,30 @@ void main() {
   vec3 lit = ambient(N) * ao + uSun * seen * (max(facing * 0.75 + 0.25, 0.0) * ao + through * 0.7 * ao);
   #endif
   lit += lampLight(vAt.xyz, N, 0.6);
+  #ifdef MERGED
+  lit += farLamps(dist);
+  #endif
   vec3 color = albedo * lit;
   color += uSun * seen * specular(N, V, uSunDir, 0.55) * 0.05 * ao;
   #else
   if (!gl_FrontFacing) N = -N;
   float rough = vSurf.x, metal = vSurf.y, height, cavity;
   int id = int(vSurf.z + 0.5);
+  // 32를 더한 무늬는 밤에만 등불을 받은 것처럼 빛난다.
+  bool lampLit = id >= 32;
+  if (lampLit) id -= 32;
   applyPattern(id, vObj, vObjN, albedo, rough, height, cavity);
   if (id == 8) albedo *= 0.07;
-  if (id != 0 && id != 8 && dist < 45.0) N = bumped(N, vAt.xyz, height * smoothstep(45.0, 15.0, dist));
+  if (id != 0 && id != 8 && dist < 45.0) N = bumped(N, vAt.xyz, height * (1.0 - smoothstep(15.0, 45.0, dist)));
   ao *= cavity;
   seen *= dynamicShadow(vAt.xyz, N);
   float nv = max(dot(N, V), 0.0);
   vec3 f0 = mix(vec3(0.04), albedo, metal);
   vec3 F = fresnelOf(f0, rough, nv);
   vec3 lit = ambient(N) * ao + uSun * max(dot(N, uSunDir), 0.0) * seen + lampLight(vAt.xyz, N, 0.12);
+  #ifdef MERGED
+  lit += farLamps(dist);
+  #endif
   vec3 color = albedo * (1.0 - metal) * lit * (1.0 - F);
   vec3 R = reflect(-V, N);
   color += mirrored(R, rough) * F * min(ao * 1.15, 1.0);
@@ -292,7 +325,7 @@ void main() {
     float inside = (0.22 + 0.5 * room.x) * mix(0.55, 1.0, shelf) * (0.45 + 1.1 * lamp);
     emit *= mix(0.3, 1.7, uNight) * mix(inside, 0.62 + 0.1 * sin(pane.x * 42.0), curtain);
   } else {
-    emit *= mix(0.55, 1.0, uNight);
+    emit *= lampLit ? uNight : mix(0.55, 1.0, uNight);
   }
   color += vAlbedo.rgb * emit * 2.4;
   #ifdef GLASS
@@ -309,7 +342,7 @@ void main() {
 }`;
 
 /** kit 형식의 모델에 쓰는 재질. 하늘과 해, 불빛, 그림자, 대기를 모두 직접 계산한다. */
-export function kitMaterial(kind: KitKind, { shadows = false, offset = 0, sway = 0, glow = { value: 1 }, soft = false, fade = 0, bark = false, merged = false }: KitOptions = {}, coverage = false): ShaderMaterial {
+export function kitMaterial(kind: KitKind, { shadows = false, offset = 0, sway = 0, glow = { value: 1 }, soft = false, fade = 0, bark = false, merged = false, hideNear = 0 }: KitOptions = {}, coverage = false): ShaderMaterial {
   const defines: Record<string, string> = {};
   if (shadows) defines.USE_DYNAMIC_SHADOW = '';
   if (kind === 'leaf') Object.assign(defines, { LEAF: '', LEAF_GAIN: soft ? '0.24' : '0.14' });
@@ -317,6 +350,7 @@ export function kitMaterial(kind: KitKind, { shadows = false, offset = 0, sway =
   if (soft) defines.SOFT = '';
   if (bark) defines.BARK = '';
   if (merged) defines.MERGED = '';
+  if (hideNear > 0) defines.HIDE_NEAR = hideNear.toFixed(2);
   if (kind === 'leaf' && coverage) defines.COVERAGE = '';
   const material = new ShaderMaterial({
     name: kind,

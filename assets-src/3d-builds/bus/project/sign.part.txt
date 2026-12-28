@@ -1,0 +1,11 @@
+partdown 3
+part "앞 간판" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#24504d"
+  made by form
+  frame board_seat = place(origin: [0, -2412.09 mm, 2099.43 mm], z: [0, -0.992877, -0.119145], x: [1, 0, 0])
+  sketch board_plan on board_seat { area = rect(1010 mm, 142 mm, corner: 40 mm) }
+  board = extrude(board_plan, 24 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

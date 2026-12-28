@@ -1,7 +1,9 @@
 import { Vector3, type Object3D } from 'three';
 import type { Shot } from '../player/camera-rig';
 import { scopeView } from '../ui/scope';
-import type { SpotName } from '../world/layout';
+import { map, type SpotName } from '../world/layout';
+import { currentMap } from '../world/map-choice';
+import { showSeconds } from '../world/timeline';
 import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
 
 const REACH = 2;
@@ -11,14 +13,46 @@ const LENS = 0.16;
 /** 가운데에서 이 각도(라디안) 안에 들어오면 이름을 보여 준다. */
 const NEAR = 0.035;
 
-const sights: { spot: SpotName; name: string; up: number }[] = [
-  { spot: 'candleRock', name: '촛대바위', up: 11 },
-  { spot: 'lighthouse', name: '해돋이 등대', up: 9 },
-  { spot: 'boatA', name: '항구의 고깃배', up: 1.5 },
-  { spot: 'boatB', name: '항구의 고깃배', up: 1.5 },
-  { spot: 'boatC', name: '바다로 나간 배', up: 1.5 },
-  { spot: 'bell', name: '새해 종각', up: 3 },
-  { spot: 'pier', name: '방파제 끝', up: 2 },
+interface Sight {
+  name: string;
+  /** 자리의 이름이거나 [x, z] */
+  at: SpotName | readonly [number, number];
+  /** 물이나 땅에서 바라보는 곳까지의 높이(m) */
+  up: number;
+}
+
+const common: readonly Sight[] = [
+  { at: 'boatA', name: '항구의 고깃배', up: 1.5 },
+  { at: 'boatB', name: '항구의 고깃배', up: 1.5 },
+  { at: 'boatC', name: '바다로 나간 배', up: 1.5 },
+  { at: 'bell', name: '새해 종각', up: 3 },
+  { at: 'sculpture', name: '2027 조형물', up: 1.5 },
+  { at: 'foodtruck', name: '떡국 트럭', up: 1.6 },
+];
+
+/** 다리의 주탑과 가운데 */
+const bridgeSights: readonly Sight[] = map.bridge
+  ? [
+      ...map.bridge.towers.map((z): Sight => ({ at: [map.bridge?.x ?? 0, z], name: '광안대교 주탑', up: map.bridge?.towerTop ? map.bridge.towerTop * 0.72 : 40 })),
+      { at: [map.bridge.x, 0], name: '광안대교', up: 22 },
+    ]
+  : [];
+
+const sights: readonly Sight[] = [
+  ...bridgeSights,
+  ...(currentMap() === 'gwangalli'
+    ? ([
+        { at: 'lighthouse', name: '민락 방파제 등대', up: 9 },
+        { at: 'candleRock', name: '바다 위 바위섬', up: 8 },
+        { at: [360, -452], name: '마린시티', up: 50 },
+        { at: 'view', name: '광안리 해변', up: 1.5 },
+      ] as const)
+    : ([
+        { at: 'lighthouse', name: '해돋이 등대', up: 9 },
+        { at: 'candleRock', name: '촛대바위', up: 11 },
+        { at: 'pier', name: '방파제 끝', up: 2 },
+      ] as const)),
+  ...common,
 ];
 
 /** 망원경으로 먼바다를 본다. 화면을 끌어서 방향을 바꾼다. */
@@ -51,10 +85,11 @@ export class Telescope implements Activity {
 
   private open(): void {
     const { stage } = this;
-    const { x, z } = stage.world.clock.sunDirection;
-    // 처음에는 해가 떠오르는 쪽을 본다.
-    this.yaw = Math.atan2(x, z);
-    this.pitch = 0.012;
+    // 처음에는 드론쇼나 해가 떠오르는 쪽을 본다.
+    const { sunDirection, value } = stage.world.clock;
+    const during = showSeconds(value) !== null;
+    this.yaw = during ? Math.atan2(map.stage.x - this.eye.x, map.stage.z - this.eye.z) : Math.atan2(sunDirection.x, sunDirection.z);
+    this.pitch = during ? Math.min(0.4, Math.atan2(map.stage.y - this.eye.y, Math.hypot(map.stage.x - this.eye.x, map.stage.z - this.eye.z))) : 0.012;
     stage.open((close) => {
       const done = () => {
         this.view = null;
@@ -99,16 +134,20 @@ export class Telescope implements Activity {
   }
 
   private nameInSight(sun: Vector3, elevation: number): string {
+    const { spots, clock } = this.stage.world;
     if (elevation > -0.03 && this.way.angleTo(sun) < NEAR) return '새해 첫 해';
+    const { stage } = map;
+    if (showSeconds(clock.value) !== null && this.way.angleTo(this.look.set(stage.x - this.eye.x, stage.y - this.eye.y, stage.z - this.eye.z)) < NEAR * 3) return '드론쇼';
     let best = '';
     let least = NEAR;
-    for (const { spot, name, up } of sights) {
-      const at = this.stage.world.spots[spot];
-      const angle = this.way.angleTo(this.look.set(at.x - this.eye.x, Math.max(0, at.y) + up - this.eye.y, at.z - this.eye.z));
-      if (angle < least) {
-        least = angle;
-        best = name;
-      }
+    for (const { at, name, up } of sights) {
+      if (typeof at === 'string') this.look.copy(spots[at]).setY(Math.max(0, spots[at].y));
+      else this.look.set(at[0], 0, at[1]);
+      this.look.y += up;
+      const angle = this.way.angleTo(this.look.sub(this.eye));
+      if (angle >= least) continue;
+      least = angle;
+      best = name;
     }
     return best;
   }

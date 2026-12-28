@@ -57,7 +57,7 @@ for (const file of ['village', 'coast']) {
   if (existsSync(f)) for (const n of (await load(f)).scene.children) nodes[n.name] = dress(n);
 }
 if (split && one) nodes[one] = dress((await load(path.resolve(split, `${one}.glb`))).scene);
-const data = existsSync(`${root}/public/models/village.json`) ? JSON.parse(readFileSync(`${root}/public/models/village.json`, 'utf8')) : null;
+const data = existsSync(`${root}/public/world/village/village.json`) ? JSON.parse(readFileSync(`${root}/public/world/village/village.json`, 'utf8')) : null;
 const put = (type, x, y, z, ry = 0, s = 1) => { if (!nodes[type]) return; const g = new T.Group(); g.add(nodes[type].clone()); g.position.set(x, y, z); g.rotation.y = ry; g.scale.setScalar(s); scene.add(g); return g; };
 
 if (one) {

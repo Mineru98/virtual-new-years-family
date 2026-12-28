@@ -1,0 +1,14 @@
+partdown 3
+part "나무 판" {
+  material "Birch" (density: 640 kg/m3)
+  color "#a8733f"
+  made by form
+  param size = 1500 mm in 1200..1600 mm "판의 너비"
+  sketch base_plan on xy { area = rect(size, size, corner: 70 mm) }
+  base = extrude(base_plan, 21 mm)
+  soft_rim = fillet(edges(base.top, base.sides), 7 mm)
+  sketch tray_plan on base.top { area = rect(1424 mm, 1424 mm, corner: 46 mm) }
+  tray = cut(tray_plan, depth: 3 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

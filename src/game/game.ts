@@ -1,59 +1,60 @@
 import { Vector3 } from 'three';
 import { keepAwake } from '../core/awake';
 import type { Sound } from '../core/sound';
-import { createInvite, inviteUrl, parseInvite, type Invite } from '../net/invite';
+import type { Peer } from '../net/contract';
+import { createInvite, inviteUrl, parseInvite, roomName, type Invite } from '../net/invite';
 import { openLink } from '../net/link';
-import type { ClockData, GameEvent, LinkStatus, Profile, Shared, Together, Who } from '../net/messages';
+import type { ClockData, GameEvent, Shared } from '../net/messages';
 import { shareLink } from '../net/share';
 import { Sync } from '../net/sync';
 import type { Transport } from '../net/transport';
 import { POUCHES } from '../net/validate';
-import type { Avatar } from '../player/avatar';
-import { CameraRig, type Shot, type Subject } from '../player/camera-rig';
+import type { Avatar, AvatarMaker } from '../player/avatar';
+import { CameraRig, type Subject } from '../player/camera-rig';
+import { FAMILY_LIMIT } from '../player/family';
 import { Input } from '../player/input';
 import { wrapAngle } from '../player/motion';
-import { RemotePlayer } from '../player/remote';
 import { prefersReducedMotion } from '../ui/dom';
+import type { RowNote } from '../ui/family-row';
 import { HudView } from '../ui/hud';
 import type { LobbyView } from '../ui/lobby';
-import { mapSheet, type MapPlace } from '../ui/map-sheet';
+import type { Look } from '../ui/looks';
 import { photoResult, PhotoView } from '../ui/photo';
-import { helpSheet, pouchList, skySheet } from '../ui/sheets';
 import { ModelView, TourView } from '../ui/stage-bars';
 import type { WorldApi } from '../world/api';
-import { SUN_AZIMUTH } from '../world/layout';
-import type { Stage } from './activity';
+import { HOUR } from '../world/timeline';
+import type { Action, Member, Stage } from './activity';
 import { areaAt } from './areas';
+import { Crew } from './crew';
 import type { EngineApi } from './host';
+import { LobbyScene } from './lobby-scene';
 import { Marker } from './marker';
 import { ModelViewer } from './model-viewer';
+import { Moments } from './moments';
+import { NameTags } from './name-tags';
 import { createPlayground, type Playground } from './playground';
-import { pouchNotes } from './pouches';
 import { Prompter } from './prompter';
 import { ScenicTour } from './scenic-tour';
-import { headingOf, PLACE, Seats } from './seats';
-import { SunClock } from './sun-clock';
-import { SunriseShow } from './sunrise';
+import { groupOf, inBack, isDriver, PLACE, Seats, vehicleOf } from './seats';
+import { load, save } from './settings';
+import { startHour, SunClock } from './sun-clock';
+import { Travel } from './travel';
 import { Walker } from './walker';
+import { Windows } from './windows';
 
 type Mode = 'lobby' | 'play' | 'photo' | 'sheet' | 'tour' | 'models';
 
-/** 입장 화면에서 캐릭터의 발밑에 비워 두는 높이(px). 캐릭터 고르기와 이름 입력란이 들어간다. */
-const LOBBY_FOOTER = 150;
-/** 입장 화면의 하늘. 수평선이 붉어지기 시작할 때이다. */
-const LOBBY_SKY = 0.5;
-/** 해가 떠오르는 쪽을 바라보는 방향 */
-const SUNRISE = Math.PI / 2 - SUN_AZIMUTH;
 const CLOCK_EVERY = 3;
 const AREA_EVERY = 0.7;
-
-const statusText: Record<Exclude<LinkStatus, 'connected'>, [string, string]> = {
-  searching: ['상대를 기다리는 중', '초대 링크 다시 보내기'],
-  full: ['이미 두 명이 있는 방이에요', '다른 창을 닫아 주세요'],
-  offline: ['인터넷 연결을 확인해 주세요', '연결되면 자동으로 다시 찾아요'],
-};
-
-const other = (who: Who): Who => (who === 'a' ? 'b' : 'a');
+/** 들어와서 이만큼(초) 아무도 만나지 못하면 이 방의 시간을 내가 정한다. */
+const ALONE_AFTER = 6;
+/** 두 사람이 같은 자리에 이만큼(초) 겹쳐 있으면 한 사람이 옮긴다. 자리를 맞바꾸는 짧은 순간은 기다려 준다. */
+const OVERLAP = 0.8;
+/** 가족사진에 이름을 넣는 거리(m) */
+const IN_PHOTO = 7;
+const MOST_GREETINGS = 5;
+/** 앉은 자리에서 볼 때 눈보다 조금 높은 곳에서 본다(m). 버스의 뒷줄은 앞사람의 머리 너머가 보여야 한다. */
+const EYES_UP = { front: 0.03, back: 0.2 };
 
 /** 방에 들어온 뒤에만 있는 것들 */
 interface Session {
@@ -61,7 +62,9 @@ interface Session {
   stage: Stage;
   play: Playground;
   prompter: Prompter;
-  sunrise: SunriseShow;
+  moments: Moments;
+  tags: NameTags;
+  windows: Windows;
 }
 
 export class Game {
@@ -70,6 +73,8 @@ export class Game {
   private readonly rig: CameraRig;
   private readonly seats = new Seats();
   private readonly walker: Walker;
+  private readonly crew: Crew;
+  private readonly me: Avatar;
   private readonly clock: SunClock;
   private readonly marker: Marker;
   private readonly hud: HudView;
@@ -77,29 +82,34 @@ export class Game {
   private readonly tour: ScenicTour;
   private readonly tourView: TourView;
   private readonly modelView: ModelView;
+  private readonly lobbyScene: LobbyScene;
+  private readonly travel: Travel;
   private models: ModelViewer | null = null;
-  private readonly lobbyShot: Shot = { position: new Vector3(), target: new Vector3(), rigid: true };
-  private readonly point = new Vector3();
   private readonly subject: Subject;
+  private readonly eye = new Vector3();
   private session: Session | null = null;
   private invite: Invite | null = null;
-  private remote: RemotePlayer | null = null;
   private view: HTMLElement;
+  private lastFrame = 0;
   private sinceClock = 0;
   private sinceArea = 0;
   private sinceReply = 0;
+  private sinceAwake = Infinity;
+  private alone = 0;
+  private overlap = 0;
   private area: string | null = null;
   private horning = false;
+  private offeringSunrise = false;
 
   constructor(
     private readonly engine: EngineApi,
     private readonly world: WorldApi,
-    private readonly avatars: Record<Who, Avatar>,
+    maker: AvatarMaker,
     private readonly sound: Sound,
-    private readonly lobby: LobbyView,
+    lobby: LobbyView,
     private readonly ui: HTMLElement,
     canvas: HTMLCanvasElement,
-    private who: Who,
+    look: Look,
     private readonly connect: (invite: Invite) => Transport = openLink,
   ) {
     this.input = new Input(canvas);
@@ -107,29 +117,45 @@ export class Game {
     this.rig.calm = prefersReducedMotion();
     this.walker = new Walker(world, this.input, this.rig, this.seats, sound);
     this.walker.onRelease = () => this.dropEverything();
+    this.me = maker.make(look.figure, look.tint);
+    this.crew = new Crew(maker, engine.scene, world, this.seats);
     this.clock = new SunClock(world.clock);
-    this.clock.value = LOBBY_SKY;
-    this.clock.snap();
     this.marker = new Marker(world);
-    this.subject = { position: this.walker.motion.position, heading: 0, speed: 0, partner: null, car: null, seat: null, turn: null };
-    this.hud = new HudView({
-      onPartner: () => void this.shareAgain(),
-      onMap: () => this.openMap(),
-      onPhoto: () => this.startPhoto(),
-      onLetter: () => this.session?.play.letters.write(),
-      onTour: () => this.startTour(),
-      onModels: () => this.startModels(),
-      onSky: () => this.openSky(),
-      onCar: () => this.session?.play.car.call(),
-      onPouches: () => this.openPouches(),
-      onHelp: () => this.openSheet((close) => helpSheet(close)),
-      onMute: (muted) => (sound.muted = muted),
-      onGesture: (kind) => this.session?.play.gestures.play(kind),
-      onGuideEnd: () => this.marker.clear(),
-    });
+    this.subject = { position: this.walker.motion.position, heading: 0, speed: 0, eyes: this.me.eyeHeight, company: new Vector3(), spread: 0, car: null, driving: false, seat: null, turn: null };
+    const settings = { muted: load('muted') === '1', large: load('large') === '1' };
+    sound.muted = settings.muted;
+    this.enlarge(settings.large);
+    this.hud = new HudView(
+      {
+        onFamily: () => this.session?.windows.family(),
+        onInvite: () => void this.callFamily(),
+        onMap: () => this.session?.windows.map(),
+        onPhoto: () => this.startPhoto(),
+        onLetter: () => this.session?.play.letters.write(),
+        onTour: () => this.startTour(),
+        onModels: () => this.startModels(),
+        onSky: () => this.session?.windows.sky(),
+        onCar: () => this.session?.windows.cars(),
+        onPouches: () => this.session?.windows.pouches(),
+        onHelp: () => this.session?.windows.help(),
+        onMute: (muted) => {
+          sound.muted = muted;
+          save('muted', muted ? '1' : '0');
+        },
+        onLarge: (large) => {
+          this.enlarge(large);
+          save('large', large ? '1' : '0');
+        },
+        onGesture: (kind) => this.session?.play.gestures.play(kind),
+        onGuideEnd: () => this.marker.clear(),
+      },
+      settings,
+    );
+    this.travel = new Travel({ world, walker: this.walker, rig: this.rig, hud: this.hud, crew: this.crew, me: this.me, rides: () => this.session?.play.rides ?? null, dropEverything: () => this.dropEverything() });
     this.photoView = new PhotoView({
       onPose: (pose) => this.session?.play.photo.pose(pose),
       onShoot: () => void this.shoot(),
+      onGather: () => this.session?.play.family.call(),
       onClose: () => this.backToPlay(),
     });
     this.tour = new ScenicTour(world, engine);
@@ -140,33 +166,30 @@ export class Game {
     this.view = lobby.element;
     ui.append(this.hud.overlay);
     this.input.onStick = (stick) => this.hud.setStick(stick);
-    this.input.onTap = () => this.hud.closeMenus();
+    this.input.onTap = (x, y) => this.tap(x, y);
     this.input.onKey = (code) => this.shortcut(code);
+    this.input.canMove = false;
+    engine.scene.add(this.me.group);
+    this.lobbyScene = new LobbyScene(world, engine, lobby, this.me);
+    this.walker.motion.position.copy(this.me.group.position);
+    // 저녁에는 불빛이 켜진 바다를, 낮에는 해뜨기 전의 하늘을 보여 준다.
+    this.clock.value = startHour(new Date()) === HOUR.dusk ? HOUR.night - 0.1 : 0.5;
+    this.clock.snap();
+    this.rig.shot = this.lobbyScene.shot;
     engine.onResize(() => this.rig.resized());
-    this.standInLobby();
-    engine.scene.add(avatars.a.group, avatars.b.group);
     engine.onUpdate((dt, time) => this.update(dt, time));
+  }
+
+  private enlarge(large: boolean): void {
+    this.ui.toggleAttribute('data-large', large);
   }
 
   // 입장
 
-  pick(who: Who): void {
-    this.who = who;
-    this.avatars[who].playOnce('wave');
-  }
-
-  /** 바다를 등지고 나란히 서서 화면을 바라본다. */
-  private standInLobby(): void {
-    const { spawnA, spawnB } = this.world.spots;
-    const heading = -Math.PI / 2;
-    for (const [who, spot, turn] of [['a', spawnA, 0.12], ['b', spawnB, -0.12]] as const) {
-      const { group } = this.avatars[who];
-      group.position.copy(spot);
-      group.rotation.set(0, heading + turn, 0);
-    }
-    this.walker.motion.position.copy(spawnA).lerp(spawnB, 0.5);
-    this.rig.shot = this.lobbyShot;
-    this.input.canMove = false;
+  /** 입장 화면에서 모습이나 색을 바꾼다. */
+  pick({ figure, tint }: Look): void {
+    this.me.dress(figure, tint);
+    this.me.playOnce('wave');
   }
 
   /** 입장 버튼을 누른 직후에 호출한다. 공유 창과 소리는 사용자의 조작 안에서만 시작할 수 있다. */
@@ -175,61 +198,113 @@ export class Game {
     this.sound.unlock();
     keepAwake();
     const invited = parseInvite(location.hash);
-    this.invite = invited ?? createInvite();
-    const hostKey = `sunrise:host:${this.invite.room}`;
-    const host = !invited || localStorage.getItem(hostKey) === '1';
+    const invite = invited ?? createInvite();
+    this.invite = invite;
+    const creatorKey = `host:${invite.room}`;
+    const creator = !invited || load(creatorKey) === '1';
+    this.clock.value = startHour(new Date());
     if (!invited) {
-      try {
-        localStorage.setItem(hostKey, '1');
-      } catch {
-        // 저장할 수 없는 브라우저에서는 새로 고친 뒤에 결정권만 달라진다.
-      }
-      history.replaceState(null, '', inviteUrl(this.invite));
-      void this.shareAgain();
+      save(creatorKey, '1');
+      history.replaceState(null, '', inviteUrl(invite));
+      void this.callFamily();
+      this.clock.settle();
     }
 
-    const sync = new Sync(this.connect(this.invite), this.invite.room, host, { name, who: this.who, away: false });
-    // 별이 보이는 새벽에서 시작한다. 상대가 먼저 와 있으면 상대의 시간을 따른다.
-    this.clock.value = 0.12;
+    const { figure, tint } = this.me;
+    const sync = new Sync(this.connect(invite), roomName(invite), creator, { name, figure, tint, away: false });
     sync.readClock = () => this.clock.data;
     const stage = this.createStage(sync);
     const play = createPlayground(stage, { onPhoto: () => this.startPhoto() });
     this.walker.follow = (dt, pushed) => play.hands.follow(dt, pushed);
+    this.walker.leader = () => play.hands.lead;
     this.session = {
       sync,
       stage,
       play,
-      prompter: new Prompter(this.hud, this.engine, stage, play),
-      sunrise: new SunriseShow(this.world, this.sound, play.fireworks, play.fleet, this.hud),
+      prompter: new Prompter(this.hud, this.engine, stage, play, (member) => {
+        const head = this.engine.project(this.eye.copy(member.player.position).setY(member.player.position.y + member.avatar.height)) ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        this.greet(member, head.x, head.y);
+      }),
+      moments: new Moments(
+        this.world,
+        this.sound,
+        play.fireworks,
+        play.fleet,
+        {
+          countdown: (left, quiet) => this.hud.countdown(left, quiet),
+          title: (text, sub) => this.hud.title(text, sub),
+          caption: (text) => this.hud.showCaption(text),
+        },
+        { onShow: () => this.travel.offerView() },
+      ),
+      tags: new NameTags(this.hud.tags, this.engine),
+      windows: new Windows({
+        sync,
+        play,
+        world: this.world,
+        hud: this.hud,
+        walker: this.walker,
+        crew: this.crew,
+        clock: this.clock,
+        marker: this.marker,
+        travel: this.travel,
+        me: this.me,
+        open: (build) => this.openSheet(build),
+        onInvite: () => void this.callFamily(),
+        onLook: (look) => {
+          this.pick(look);
+          sync.setProfile(look);
+          this.showFamily();
+        },
+      }),
     };
-    this.models = new ModelViewer(this.world, this.input, play.car.body, this.engine.camera);
+    this.models = new ModelViewer(this.world, this.input, play.rides.list.map(({ body }) => body), this.engine.camera);
     this.models.onHero = (title, note) => this.modelView.setHero(title, note);
-    sync.events.on('status', () => this.showPartner());
-    sync.events.on('partner', (partner) => this.onPartner(partner));
-    sync.events.on('me', (me) => this.changeCharacter(me.who));
-    sync.events.on('pose', (pose) => this.remote?.receive(pose));
-    sync.events.on('event', (event) => this.onEvent(event));
-    sync.events.on('shared', (shared) => this.onShared(shared, false));
-    sync.events.on('clock', (clock) => this.onClock(clock));
-    document.addEventListener('visibilitychange', () => sync.setProfile({ away: document.hidden }));
+    this.listenTo(sync);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.sinceAwake = 0;
+      sync.setProfile({ away: document.hidden });
+    });
     this.onShared(sync.shared, true);
 
-    const spawn = this.world.spots[this.who === 'a' ? 'spawnA' : 'spawnB'];
-    this.walker.motion.place(spawn.x, spawn.z, Math.PI / 2);
-    this.avatars[other(this.who)].group.visible = false;
-    this.rig.face(Math.PI / 2 - 0.12, -0.05);
+    const spawn = this.travel.standAt('spawn');
+    this.walker.motion.place(spawn.x, spawn.z, spawn.heading);
+    this.lobbyScene.close();
+    this.rig.face(this.world.headings.spawn, -0.05);
     this.rig.shot = null;
     this.input.canMove = true;
     this.mode = 'play';
     this.show(this.hud.element);
-    this.showPartner();
+    this.showFamily();
     this.hud.showHint();
   }
 
-  /** 놀거리에 필요한 기능만 묶어서 넘긴다. 캐릭터와 상대는 바뀔 수 있으므로 getter로 읽는다. */
+  private listenTo({ events }: Sync): void {
+    events.on('status', (status) => {
+      this.showFamily();
+      if (status === 'full') this.hud.say('여덟 명이 모두 모인 바닷가예요. 자리가 나면 자동으로 함께해요.');
+    });
+    events.on('join', (peer) => this.onJoin(peer));
+    events.on('leave', (peer) => this.onLeave(peer));
+    events.on('profile', (peer) => {
+      this.crew.change(peer);
+      this.showFamily();
+    });
+    events.on('me', ({ figure, tint }) => {
+      const recolored = tint !== this.me.tint;
+      this.me.dress(figure, tint);
+      if (recolored) this.hud.say('다른 가족과 색이 겹쳐서 새 색으로 바꾸었어요.');
+      this.showFamily();
+    });
+    events.on('pose', ({ from, pose }) => this.crew.receive(from.id, pose));
+    events.on('event', ({ from, event }) => this.onEvent(from, event));
+    events.on('shared', (shared) => this.onShared(shared, false));
+    events.on('clock', (clock) => this.onClock(clock));
+  }
+
+  /** 놀거리에 필요한 기능만 묶어서 넘긴다. 바뀔 수 있는 값은 getter로 읽는다. */
   private createStage(sync: Sync): Stage {
-    const game = this;
-    const { walker, hud } = this;
+    const { walker, hud, crew, me } = this;
     return {
       engine: this.engine,
       world: this.world,
@@ -239,18 +314,11 @@ export class Game {
       rig: this.rig,
       seats: this.seats,
       sync,
-      get who() {
-        return game.who;
-      },
-      get me() {
-        return game.avatars[game.who];
-      },
-      get partner() {
-        return game.remote?.active ? game.remote : null;
-      },
-      get partnerName() {
-        return sync.partner?.name ?? '상대';
-      },
+      me,
+      family: crew.family,
+      member: (id) => crew.member(id),
+      nearest: (at, range, accept) => crew.nearest(at, range, accept),
+      sitter: (place) => crew.sitter(place),
       get held() {
         return walker.held;
       },
@@ -271,64 +339,62 @@ export class Game {
         walker.stand(x, z, heading);
         this.rig.setView('walk');
       },
-      join: (pose) => this.joinPose(pose),
+      walkTo: (at, heading, clip) => {
+        if (walker.place !== PLACE.ground) this.dropEverything();
+        walker.walkTo(at, heading, clip);
+      },
       dropEverything: () => this.dropEverything(),
       open: (build) => this.openSheet(build),
       ask: (text, yes, no, answer) => this.ask(text, yes, no, answer),
     };
   }
 
-  // 상대
+  // 가족
 
-  private async shareAgain(): Promise<void> {
-    const sync = this.session?.sync;
-    if (!this.invite || sync?.partner) return;
-    if (sync?.status === 'full') {
-      this.hud.say('이 링크를 연 다른 창을 닫으면 자동으로 연결돼요.');
+  private async callFamily(): Promise<void> {
+    const { invite, session } = this;
+    if (!invite) return;
+    if (session && session.sync.peers.length + 1 >= FAMILY_LIMIT) {
+      this.hud.say('여덟 명이 모두 모였어요. 이제 함께 놀아요.');
       return;
     }
-    const result = await shareLink(inviteUrl(this.invite));
-    if (result === 'copied') this.hud.say('초대 링크를 복사했어요. 상대에게 붙여 넣어 보내 주세요.');
+    const result = await shareLink(inviteUrl(invite));
+    if (result === 'copied') this.hud.say('초대 링크를 복사했어요. 가족 대화방에 붙여 넣어 주세요.');
     if (result === 'failed') this.hud.say('링크를 복사하지 못했어요. 주소창의 주소를 보내 주세요.');
   }
 
-  private showPartner(): void {
+  private showFamily(): void {
     const sync = this.session?.sync;
     if (!sync) return;
-    if (sync.partner) {
-      const { name, away } = sync.partner;
-      this.hud.setPartner({ name, status: away ? '잠시 자리를 비웠어요' : '함께 있어요', connected: !away });
-      return;
-    }
-    const [name, status] = statusText[sync.status === 'connected' ? 'searching' : sync.status];
-    this.hud.setPartner({ name, status, connected: false });
+    const { me, peers, status } = sync;
+    const notes: Partial<Record<typeof status, RowNote>> = {
+      full: { title: '여덟 명이 모두 모였어요', text: '자리가 나면 함께해요' },
+      offline: { title: '인터넷이 끊겼어요', text: '연결되면 자동으로 이어져요' },
+    };
+    this.hud.crew.set([me, ...peers.map(({ profile }) => profile)], notes[status] ?? null);
   }
 
-  private onPartner(partner: Profile | null): void {
-    this.showPartner();
-    if (!partner) {
-      if (this.remote) this.hud.say('상대와 연결이 끊겼어요. 다시 들어오면 이어져요.');
-      this.remote = null;
-      this.avatars[other(this.who)].group.visible = false;
-      return;
-    }
-    const isNew = !this.remote;
-    const avatar = this.avatars[partner.who];
-    if (this.remote?.avatar !== avatar) this.remote = new RemotePlayer(avatar, this.world.terrain);
+  private onJoin(peer: Peer): void {
+    const isNew = this.crew.join(peer);
+    this.showFamily();
     if (!isNew) return;
-    this.hud.say(this.clock.value < 1 ? `${partner.name} 님이 왔어요. 이제 곧 해가 떠올라요.` : `${partner.name} 님이 왔어요.`);
+    this.hud.announce(peer.profile.name, '왔어요.');
     this.sound.sparkle();
   }
 
-  private changeCharacter(who: Who): void {
-    this.who = who;
-    this.avatars[who].group.visible = true;
-    this.hud.say('상대가 같은 캐릭터를 골라서 다른 캐릭터로 바꾸었어요.');
+  private onLeave({ id, profile }: Peer): void {
+    const { session } = this;
+    for (const activity of session?.play.activities ?? []) activity.onLeave?.(id);
+    session?.tags.remove(id);
+    this.crew.leave(id);
+    this.showFamily();
+    this.hud.announce(profile.name, '나갔어요.');
   }
 
-  private onEvent(event: GameEvent): void {
-    if (event.type === 'together') this.joinPose(event);
-    for (const activity of this.session?.play.activities ?? []) activity.onEvent?.(event);
+  private onEvent(from: Peer, event: GameEvent): void {
+    const member = this.crew.known(from.id);
+    if (!member) return;
+    for (const activity of this.session?.play.activities ?? []) activity.onEvent?.(event, member);
   }
 
   private onShared(shared: Shared, first: boolean): void {
@@ -338,14 +404,14 @@ export class Game {
     this.hud.setPouches(play.pouches.count, POUCHES);
   }
 
-  /** 내 시간이 더 앞서 있으면 답장을 보내서 상대가 따라오게 한다. */
+  /** 내 시간이 더 앞서 있으면 답장을 보내서 따라오게 한다. */
   private onClock(clock: ClockData): void {
     if (!this.clock.receive(clock) || this.sinceReply < 1) return;
     this.sinceReply = 0;
     this.session?.sync.sendClock(this.clock.data);
   }
 
-  /** 상대의 요청을 보여 준다. 편지를 쓰는 것처럼 다른 화면을 보는 중이면 방해하지 않고 알림만 띄운다. */
+  /** 다른 사람의 요청을 보여 준다. 편지를 쓰는 것처럼 다른 화면을 보는 중이면 방해하지 않고 알림만 띄운다. */
   private ask(text: string, yes: string, no: string, answer: (accepted: boolean) => void): void {
     if (this.mode !== 'play' && this.mode !== 'photo') {
       this.hud.say(text);
@@ -355,13 +421,33 @@ export class Game {
     this.hud.ask(text, yes, no, answer);
   }
 
+  /** 화면을 짧게 눌렀을 때. 가족을 눌렀으면 그 사람에게 할 수 있는 일을 보여 준다. */
+  private tap(x: number, y: number): void {
+    this.hud.closeMenus();
+    const { session } = this;
+    if (!session || this.mode !== 'play' || this.rig.shot) return;
+    const member = session.tags.pick(x, y, this.crew.family);
+    if (member) this.greet(member, x, y);
+  }
+
+  private greet(member: Member, x: number, y: number): void {
+    const actions: Action[] = [];
+    for (const activity of this.session?.play.activities ?? []) actions.push(...(activity.toward?.(member) ?? []));
+    const beside = this.travel.wayTo(member);
+    if (beside && actions.length < MOST_GREETINGS) actions.push({ id: 'beside', label: beside, short: beside === '옆으로 가기' ? '옆으로' : '타기', icon: 'walk', act: () => this.travel.goBeside(member.id) });
+    if (actions.length === 0) return;
+    this.sound.pop();
+    this.hud.greet({ name: member.name, tint: member.peer.profile.tint, actions: actions.slice(0, MOST_GREETINGS) }, x, y);
+  }
+
   // 자리와 자세
 
   private sit(place: number, force: boolean): boolean {
-    if (!force && this.remote?.active && this.remote.place === place) return false;
+    if (!force && this.crew.sitter(place)) return false;
     if (!force) this.dropEverything();
     this.walker.sit(place);
-    if (place !== PLACE.driver && place !== PLACE.passenger) this.rig.setView('sit');
+    this.overlap = 0;
+    if (vehicleOf(place) < 0) this.rig.setView('sit');
     this.hud.hideHint();
     this.session?.prompter.refresh();
     return true;
@@ -374,20 +460,26 @@ export class Game {
     this.walker.hold(null);
   }
 
-  /** 상대가 부르면 옆자리로 가서 함께 포즈를 취한다. 둘이 동시에 부르면 한 사람만 옮겨 간다. */
-  private joinPose(pose: Together): void {
-    const { held, place } = this.walker;
-    const busy = place !== PLACE.ground || (held !== null && !(held.startsWith('heart') && !this.session?.sync.host));
-    if (busy || (this.mode !== 'play' && this.mode !== 'photo')) return;
-    this.walker.join(pose);
-    if (this.mode === 'photo') this.session?.play.photo.face(pose.heading);
-  }
-
-  /** 두 사람이 같은 순간에 같은 자리에 앉았으면 결정권이 없는 쪽이 옆자리로 옮긴다. */
-  private shareSeats(sync: Sync): void {
+  /** 두 사람이 같은 순간에 같은 자리에 앉았으면 한 사람만 옆자리로 옮긴다. 양쪽 화면이 같은 사람을 고른다. */
+  private shareSeats({ sync, play }: Session, dt: number): void {
     const { place } = this.walker;
-    if (place === PLACE.ground || !this.remote?.active || this.remote.place !== place || sync.host) return;
-    this.sit(place % 2 === 1 ? place + 1 : place - 1, true);
+    const rival = this.crew.sitter(place);
+    this.overlap = rival ? this.overlap + dt : 0;
+    if (!rival || this.overlap < OVERLAP) return;
+    // 자리를 비웠다가 막 돌아온 사람이 양보한다.
+    const yields = this.sinceAwake < 5 || (!rival.peer.profile.away && sync.id > rival.id);
+    if (!yields) return;
+    this.overlap = 0;
+    const [first, count] = groupOf(place);
+    for (let step = 1; step < count; step++) {
+      const next = first + ((place - first + step) % count);
+      if (isDriver(next) || this.crew.sitter(next)) continue;
+      this.sit(next, true);
+      return;
+    }
+    this.hud.say(`${rival.name} 님이 먼저 앉은 자리예요.`);
+    if (vehicleOf(place) >= 0) play.rides.drop();
+    else this.dropEverything();
   }
 
   // 화면 전환
@@ -423,24 +515,19 @@ export class Game {
 
   private startPhoto(): void {
     const { session, walker } = this;
-    if (!session || this.mode !== 'play') return;
-    if (walker.place === PLACE.driver && !session.play.car.body.stopped && !session.play.car.autopilot) {
-      this.hud.say('차를 세우거나 자동 드라이브를 켜면 찍을 수 있어요.');
-      return;
-    }
+    if (!session || this.mode !== 'play' || this.driving()) return;
     if (walker.place === PLACE.ground) this.dropEverything();
-    if (this.rig.view === 'cabin') session.play.car.changeView();
+    if (this.rig.view === 'cabin') session.play.rides.changeView();
     this.leaveHud('photo', this.photoView.element);
     session.play.photo.start();
     this.rig.shot = session.play.photo.shot;
   }
 
   private async shoot(): Promise<void> {
-    const { session } = this;
+    const { session, walker } = this;
     if (!session) return;
-    const { sync, stage } = session;
-    const names = [sync.me.name];
-    if (sync.partner && stage.partner && stage.partner.position.distanceTo(stage.motion.position) < 6) names.push(sync.partner.name);
+    const { position } = walker.motion;
+    const names = [session.sync.me.name, ...this.crew.family.filter(({ player }) => player.position.distanceTo(position) < IN_PHOTO).map(({ name }) => name)];
     let image: Blob;
     try {
       image = await this.engine.capture(this.photoView.frame.getBoundingClientRect());
@@ -480,9 +567,9 @@ export class Game {
 
   /** 직접 운전하는 중에는 앞을 봐야 한다. */
   private driving(): boolean {
-    const car = this.session?.play.car;
-    if (!car?.driving || car.autopilot || car.body.stopped) return false;
-    this.hud.say('차를 세우거나 자동 드라이브를 켜면 볼 수 있어요.');
+    const rides = this.session?.play.rides;
+    if (!rides?.driving || rides.autopilot || rides.current?.body.stopped) return false;
+    this.hud.say('차를 세우거나 자동 드라이브를 켜면 할 수 있어요.');
     return true;
   }
 
@@ -503,71 +590,18 @@ export class Game {
     return true;
   }
 
-  private openMap(): void {
-    const { session, walker } = this;
-    if (!session) return;
-    const { sync, stage, play } = session;
-    const read = () => ({
-      me: { x: walker.motion.position.x, z: walker.motion.position.z, heading: walker.motion.heading },
-      partner: stage.partner?.position ?? null,
-      partnerName: sync.partner?.name ?? '상대',
-      car: play.car.body.position,
-      pouches: this.world.pouches.filter((_, i) => play.pouches.isFound(i)),
-    });
-    this.openSheet((close) => mapSheet(this.world.terrain, read, (place) => this.guideTo(place), close));
-  }
-
-  private guideTo({ spot, name }: MapPlace): void {
-    const at = this.world.spots[spot];
-    this.marker.set(name, at.x, at.z);
-    this.hud.say(`${name}에 빛기둥을 세웠어요.`);
-  }
-
-  private openSky(): void {
-    const sync = this.session?.sync;
-    if (!sync) return;
-    this.openSheet((close) =>
-      skySheet(
-        this.clock.held,
-        (scene) => {
-          this.clock.choose(scene);
-          sync.sendClock(this.clock.data);
-        },
-        (held) => {
-          this.clock.hold(held);
-          sync.sendClock(this.clock.data);
-        },
-        close,
-      ),
-    );
-  }
-
-  private openPouches(): void {
-    const pouches = this.session?.play.pouches;
-    if (!pouches) return;
-    this.openSheet((close) =>
-      pouchList(
-        pouchNotes.map(({ animal }) => animal),
-        (index) => pouches.isFound(index),
-        (index) => {
-          close();
-          pouches.read(index);
-        },
-        close,
-      ),
-    );
-  }
-
   private shortcut(code: string): void {
-    const car = this.session?.play.car;
-    if (this.mode !== 'play' || !car) return;
+    const { session } = this;
+    if (this.mode !== 'play' || !session) return;
+    const { windows, play: { rides } } = session;
     if (code === 'KeyE' || code === 'Enter') this.hud.pressPrompt();
     else if (code === 'KeyQ') this.hud.pressSide();
-    else if (code === 'KeyM') this.openMap();
+    else if (code === 'KeyM') windows.map();
+    else if (code === 'KeyF') windows.family();
     else if (code === 'Escape') this.hud.closeMenus();
-    else if (car.driving && code === 'KeyL') car.toggleLights();
-    else if ((car.driving || car.riding) && code === 'KeyR') car.tune();
-    else if ((car.driving || car.riding) && code === 'KeyV') car.changeView();
+    else if (rides.driving && code === 'KeyL') rides.toggleLights();
+    else if (rides.current && code === 'KeyR') rides.tune();
+    else if (rides.current && code === 'KeyV') rides.changeView();
   }
 
   // 매 프레임
@@ -575,62 +609,48 @@ export class Game {
   private update(dt: number, time: number): void {
     const { session } = this;
     if (session) this.updatePlay(session, dt, time);
-    else this.updateLobby(dt, time);
-    const viewing = this.mode === 'tour' || this.mode === 'models';
+    else {
+      this.clock.update(0, false);
+      this.lobbyScene.update(dt, time);
+      this.me.update(dt);
+      this.rig.update(dt, this.subject);
+    }
+    const viewing = this.mode === 'tour' || this.mode === 'models' || this.mode === 'lobby';
     this.world.update(dt, time, this.engine.camera.position, viewing && this.rig.shot ? this.rig.shot.target : this.walker.motion.position);
   }
 
-  private updateLobby(dt: number, time: number): void {
-    const { camera } = this.engine;
-    const { position: middle } = this.walker.motion;
-    this.clock.update(0, false);
-    const height = window.innerHeight;
-    const back = camera.aspect > 1 && height > 600 ? 7.6 : 6.2;
-    // 화면 크기와 방향이 달라도 발밑의 버튼이 캐릭터를 가리지 않도록 시선의 높이를 맞춘다.
-    const eye = 1.45;
-    const feet = Math.atan((1 - (2 * LOBBY_FOOTER) / height) * Math.tan((camera.fov * Math.PI) / 360));
-    const tilt = feet - Math.atan(eye / back);
-    const sway = prefersReducedMotion() ? 0 : Math.sin(time * 0.16) * 0.5;
-    const lean = this.who === 'a' ? -0.12 : 0.12;
-    // 카메라는 육지 쪽(-x)에서 바다를 바라본다.
-    this.lobbyShot.position.set(middle.x - back, middle.y + eye, middle.z + sway + lean);
-    this.lobbyShot.target.set(middle.x - back + 10, middle.y + eye + Math.tan(tilt) * 10, middle.z + lean);
-    for (const who of ['a', 'b'] as const) this.avatars[who].update(dt);
-    this.rig.update(dt, this.subject);
-    for (const who of ['a', 'b'] as const) {
-      const screen = this.engine.project(this.point.copy(this.avatars[who].group.position));
-      if (screen) this.lobby.movePick(who, screen.x, screen.y + 8);
-    }
+  /** 화면이 느려서 엔진이 줄여 준 시간 대신 실제로 흐른 시간. 하늘은 모든 휴대폰에서 같은 빠르기로 흘러야 한다. */
+  private realTime(dt: number): number {
+    const now = performance.now();
+    const passed = this.lastFrame === 0 ? dt : (now - this.lastFrame) / 1000;
+    this.lastFrame = now;
+    return Math.max(dt, Math.min(1, passed));
   }
 
-  private updatePlay({ sync, play, prompter, sunrise }: Session, dt: number, time: number): void {
-    const { walker, remote } = this;
+  private updatePlay(session: Session, dt: number, time: number): void {
+    const { walker, me, crew, clock } = this;
+    const { sync, play, moments, prompter, tags } = session;
     const { motion } = walker;
-    const me = this.avatars[this.who];
-    const together = sync.partner !== null;
-    const risen = this.clock.update(dt, together);
-    this.sound.setMorning(this.clock.shown >= 1);
-    this.tellClock(sync, dt);
-    this.shareSeats(sync);
+    this.updateClock(session, this.realTime(dt));
+    this.shareSeats(session, dt);
 
     for (const activity of play.activities) activity.move?.(dt, time);
     const clip = walker.move(dt, this.mode === 'play');
-    walker.settle(me);
     me.setBase(clip, motion.speed);
-    remote?.update(dt);
-    if (remote) this.placePartner(remote, dt);
+    walker.settle(me);
+    crew.move(dt);
 
     if (this.mode === 'photo') play.photo.update();
     if (this.mode === 'tour') this.tour.update(dt);
     if (this.mode === 'models') this.models?.update(dt);
-    this.glance(me);
+    crew.glance(dt, me, motion.position, walker.place, motion.speed);
     for (const activity of play.activities) activity.update(dt, time);
     play.fireworks.update(dt);
     play.fleet.update(dt, time);
-    sunrise.update(dt, this.clock, together, risen);
-    if (sunrise.watching && motion.speed < 0.3) this.rig.drift(dt, SUNRISE, 0.1);
+    moments.update(clock);
+    this.rig.interest = moments.watch(clock, motion.position);
     me.update(dt);
-    if (remote?.active) remote.avatar.update(dt);
+    crew.pose(dt, this.engine.camera.position);
     for (const activity of play.activities) activity.late?.(dt, time);
 
     this.follow(play, dt);
@@ -639,53 +659,50 @@ export class Game {
       this.hud.say(`${this.marker.name}에 도착했어요.`);
       this.sound.pop();
     }
-    this.listen(dt);
+    this.listen(play, dt);
     if (this.mode !== 'play') return;
     prompter.update(dt);
+    tags.update(dt, crew.family, walker.place);
     this.guide();
     this.holdHorn(play);
   }
 
-  private placePartner(remote: RemotePlayer, dt: number): void {
-    const { avatar } = remote;
-    avatar.group.visible = remote.active;
-    const seat = remote.place === PLACE.ground ? null : this.seats.find(remote.place);
-    if (seat) {
-      remote.position.copy(seat.at);
-      remote.heading = headingOf(seat.turn);
-      avatar.group.quaternion.copy(seat.turn);
-    } else {
-      avatar.group.rotation.set(0, remote.heading, 0);
-      this.walker.leavePrints('partner', remote.position, remote.heading, remote.speed, dt);
+  private updateClock({ sync }: Session, dt: number): void {
+    const { clock } = this;
+    const together = sync.peers.length > 0;
+    clock.update(dt, together);
+    this.sound.setSky(clock.shown, !clock.held);
+    this.sinceClock += dt;
+    this.sinceReply += dt;
+    this.sinceAwake += dt;
+    this.alone = together ? 0 : this.alone + dt;
+    if (this.alone > ALONE_AFTER) clock.settle();
+    if (clock.waiting !== this.offeringSunrise) {
+      this.offeringSunrise = clock.waiting;
+      this.hud.offer(clock.waiting ? '해돋이 보러 가기' : null, () => {
+        clock.go();
+        sync.sendClock(clock.data);
+      });
     }
-    avatar.group.position.copy(remote.position);
-    avatar.shadow.visible = remote.place === PLACE.ground || remote.place >= PLACE.fire;
+    if (!together || !sync.host || this.sinceClock < CLOCK_EVERY) return;
+    this.sinceClock = 0;
+    sync.sendClock(clock.data);
   }
 
-  /** 가까이 있는 상대를 가끔 바라본다. 나란히 앉아 있을 때는 풍경과 상대를 번갈아 본다. */
-  private glance(me: Avatar): void {
-    const { remote, walker } = this;
-    if (!remote?.active) return;
-    const { position } = walker.motion;
-    const gap = position.distanceTo(remote.position);
-    if (gap > 4.5 || walker.motion.speed > 2.5) return;
-    const seated = walker.place !== PLACE.ground;
-    const wave = Math.sin(performance.now() * 0.00045);
-    if (seated ? wave > 0.55 : wave > -0.2) me.lookAt(this.point.copy(remote.position).setY(remote.position.y + 1.2));
-    if (seated ? wave < -0.55 : wave < 0.3) remote.avatar.lookAt(this.point.copy(position).setY(position.y + 1.2));
-  }
-
-  private follow({ car }: Playground, dt: number): void {
-    const { subject, walker, rig } = this;
-    const inCar = car.driving || car.riding;
-    subject.heading = walker.motion.heading;
-    subject.speed = walker.motion.speed;
-    subject.partner = this.remote?.active ? this.remote.position : null;
-    subject.car = inCar ? car.body : null;
+  private follow({ rides }: Playground, dt: number): void {
+    const { subject, walker, rig, me, crew } = this;
+    const { motion } = walker;
+    const ride = rides.current;
+    subject.heading = motion.heading;
+    subject.speed = motion.speed;
+    subject.eyes = walker.place >= PLACE.mat ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
+    subject.spread = ride ? 0 : crew.company(motion.position, subject.company);
+    subject.car = ride?.body ?? null;
+    subject.driving = rides.driving && !rides.autopilot;
     const seat = rig.view === 'cabin' ? this.seats.find(walker.place) : null;
-    subject.seat = seat?.at ?? null;
     subject.turn = seat?.turn ?? null;
-    if (subject.seat) subject.seat = this.point.copy(subject.seat).setY(subject.seat.y + 0.42);
+    const up = inBack(walker.place) ? EYES_UP.back : EYES_UP.front;
+    subject.seat = seat ? this.eye.set(0, me.eyeHeight - me.seatHeight + up, 0).applyQuaternion(seat.turn).add(seat.at) : null;
     rig.update(dt, subject);
   }
 
@@ -703,16 +720,8 @@ export class Game {
     this.walker.report(dt, clip, item, a, b, (pose) => sync.sendPose(pose));
   }
 
-  private tellClock(sync: Sync, dt: number): void {
-    this.sinceClock += dt;
-    this.sinceReply += dt;
-    if (!sync.partner || !sync.host || this.sinceClock < CLOCK_EVERY) return;
-    this.sinceClock = 0;
-    sync.sendClock(this.clock.data);
-  }
-
   /** 물가에 가까울수록 파도 소리가 커지고, 새로운 구역에 들어서면 이름을 보여 준다. */
-  private listen(dt: number): void {
+  private listen({ rides }: Playground, dt: number): void {
     this.sinceArea += dt;
     if (this.sinceArea < AREA_EVERY) return;
     this.sinceArea = 0;
@@ -725,8 +734,7 @@ export class Game {
         break;
       }
     }
-    const car = this.session?.play.car;
-    this.sound.setPlace(shore, Math.max(0, y), car?.driving || car?.riding ? Math.abs(car.body.speed) : 0);
+    this.sound.setPlace(shore, Math.max(0, y), Math.abs(rides.current?.body.speed ?? 0));
     const { position } = this.walker.motion;
     const area = areaAt(position.x, position.z);
     if (area === null || area === this.area || this.mode !== 'play') return;
@@ -746,16 +754,16 @@ export class Game {
     this.hud.setGuide(marker.name, Math.hypot(dx, dz), -wrapAngle(Math.atan2(dx, dz) - rig.yaw));
   }
 
-  private holdHorn({ car }: Playground): void {
+  private holdHorn({ rides }: Playground): void {
     const down = this.input.isDown('KeyH');
     if (down === this.horning) return;
     this.horning = down;
-    car.honk(down);
+    rides.honk(down);
   }
 
   /** 자동 시험과 개발 도구에서만 사용한다. */
   get debug() {
-    const { mode, walker, rig, session, remote, clock, seats, hud, marker, input } = this;
-    return { mode, walker, rig, session, remote, clock, seats, hud, marker, input };
+    const { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me } = this;
+    return { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me };
   }
 }

@@ -1,0 +1,21 @@
+partdown 3
+part "가운데의 해" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#d4622a"
+  made by form
+  frame sunrise_seat = place(origin: [0, 0, 26 mm], z: [0, 0, 1], x: [1, 0, 0])
+  sketch sunrise_plan on sunrise_seat {
+    s0 = circle(r: 27 mm)
+    s1 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 0 deg)
+    s2 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 45 deg)
+    s3 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 90 deg)
+    s4 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 135 deg)
+    s5 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 180 deg)
+    s6 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 225 deg)
+    s7 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 270 deg)
+    s8 = turn(polygon([[36 mm, -7 mm], [62 mm, 0], [36 mm, 7 mm]]), 315 deg)
+  }
+  sunrise = extrude(sunrise_plan, 2 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,6 +1,9 @@
 import { DepthTexture, LessEqualCompare, LinearFilter, Matrix4, Mesh, MeshDepthMaterial, OrthographicCamera, UnsignedIntType, Vector3, WebGLRenderTarget, type Object3D, type Scene, type WebGLRenderer } from 'three';
 import { light } from './light';
 
+/** 그림자 지도에 그리는 층 */
+export const SHADOW_LAYER = 2;
+
 /** 그림자를 만드는 영역의 폭과 높이, 앞뒤 길이(m). 해가 낮아서 좁은 영역으로도 긴 그림자가 모두 담긴다. */
 const WIDTH = 30;
 const HEIGHT = 16;
@@ -57,7 +60,8 @@ export class DynamicShadows {
 /** 그림자 지도에 넣을 수 있는 물체인지 본다. 빛나는 점이나 반투명한 것은 넣지 않는다. */
 export function castsShadow(object: Object3D): boolean {
   const mesh = object as Mesh;
-  if (!mesh.isMesh) return false;
+  // 캐릭터는 그림자만 그리는 가벼운 모양을 따로 갖고 있다.
+  if (!mesh.isMesh || mesh.userData.shadowless === true) return false;
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   return materials.every((m) => !m.transparent && m.depthWrite);
 }

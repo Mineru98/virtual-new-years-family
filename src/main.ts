@@ -1,41 +1,70 @@
 import './styles.css';
+import './play.css';
+import { load, save } from './game/settings';
 import { parseInvite } from './net/invite';
-import type { Who } from './net/messages';
+import { figureIds, isFigure, tints } from './player/family';
 import { LobbyView } from './ui/lobby';
+import type { Look } from './ui/looks';
+import { chooseMap, currentMap, isMapId } from './world/map-choice';
 
-const PROFILE_KEY = 'sunrise:profile';
+const params = new URLSearchParams(location.search);
+const invite = parseInvite(location.hash);
 
-function savedProfile(): { name: string; who: Who } {
+// 무대는 월드와 게임을 불러오기 전에 정한다. 초대받았으면 방을 만든 사람이 고른 무대로 간다.
+const asked = [invite?.map, params.get('map'), load('map')].find(isMapId);
+if (asked) chooseMap(asked);
+
+/** 처음 온 사람에게는 아무 모습이나 골라 준다. 마음에 들지 않으면 바로 바꿀 수 있다. */
+function savedProfile(): { name: string; look: Look } {
+  let saved: { name?: unknown; figure?: unknown; tint?: unknown } = {};
   try {
-    const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? '{}') as { name?: unknown; who?: unknown };
-    return { name: typeof saved.name === 'string' ? saved.name : '', who: saved.who === 'b' ? 'b' : 'a' };
+    saved = JSON.parse(load('profile') ?? '{}') as typeof saved;
   } catch {
-    return { name: '', who: 'a' };
+    // 저장된 내용이 망가졌으면 처음 온 것처럼 시작한다.
   }
+  const any = (count: number) => Math.floor(Math.random() * count);
+  return {
+    name: typeof saved.name === 'string' ? saved.name : '',
+    look: {
+      figure: isFigure(saved.figure) ? saved.figure : figureIds[any(figureIds.length)],
+      tint: typeof saved.tint === 'number' && saved.tint in tints ? saved.tint : any(tints.length),
+    },
+  };
 }
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage') as HTMLCanvasElement;
 const ui = document.querySelector<HTMLElement>('#ui') as HTMLElement;
 const profile = savedProfile();
-const params = new URLSearchParams(location.search);
 /** 화면을 그리지 않고 놀거리와 연결만 시험하는 방식 */
 const noDrawing = params.get('nogl') === '1';
 let game: import('./game/game').Game | null = null;
 
+const remember = (name: string) => save('profile', JSON.stringify({ name, ...profile.look }));
+
 const lobby = new LobbyView({
-  invited: parseInvite(location.hash) !== null,
-  ...profile,
-  onPick(who) {
-    profile.who = who;
-    game?.pick(who);
+  invited: invite !== null,
+  name: profile.name,
+  look: profile.look,
+  maps: [
+    { id: 'gwangalli', title: '부산 광안리' },
+    { id: 'village', title: '동해 등대마을' },
+  ],
+  map: currentMap(),
+  onMap(map) {
+    save('map', map);
+    remember(profile.name);
+    // 무대마다 지형과 모델이 달라서 처음부터 다시 불러온다.
+    const url = new URL(location.href);
+    url.searchParams.delete('map');
+    if (url.href === location.href) location.reload();
+    else location.replace(url);
+  },
+  onLook(look) {
+    profile.look = look;
+    game?.pick(look);
   },
   onEnter(name) {
-    profile.name = name;
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-    } catch {
-      // 저장하지 못해도 들어갈 수 있다.
-    }
+    remember(name);
     game?.enter(name);
   },
 });
@@ -66,10 +95,9 @@ async function start(): Promise<void> {
   const sound = new Sound();
 
   if (noDrawing) {
-    const [{ StubEngine }, { MockWorld }, { Avatar }, { Group }] = await Promise.all([import('./dev/stub-engine'), import('./world/mock-world'), import('./player/avatar'), import('three')]);
+    const [{ StubEngine }, { MockWorld }, { puppetMaker }] = await Promise.all([import('./dev/stub-engine'), import('./world/mock-world'), import('./player/avatar')]);
     const engine = new StubEngine();
-    const puppet = () => new Avatar({ scene: new Group(), animations: [] });
-    game = new Game(engine, new MockWorld(engine.scene), { a: puppet(), b: puppet() }, sound, lobby, ui, canvas, profile.who);
+    game = new Game(engine, new MockWorld(engine.scene), puppetMaker(), sound, lobby, ui, canvas, profile.look);
     engine.start();
   } else {
     const [{ Engine }, { detectQuality }, { World }, { Assets }, { loadAvatars }] = await Promise.all([
@@ -84,7 +112,7 @@ async function start(): Promise<void> {
     assets.onProgress = (ratio) => (lobby.progress = Math.min(0.99, ratio));
     await assets.init();
     const [world, avatars] = await Promise.all([World.load(engine, assets), loadAvatars(engine.renderer, assets)]);
-    game = new Game(engine, world, avatars, sound, lobby, ui, canvas, profile.who);
+    game = new Game(engine, world, avatars, sound, lobby, ui, canvas, profile.look);
     engine.start();
     if (import.meta.env.DEV) {
       const { exposeStats } = await import('./dev/stats');

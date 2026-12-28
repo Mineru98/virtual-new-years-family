@@ -1,0 +1,20 @@
+partdown 3
+part "교대" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#b4b2aa"
+  made by cast
+
+  // 다리가 땅에 닿는 곳의 벽. 땅은 -y 쪽에 있다
+  sketch wall_view on yz(-6.6 m) { wall = polygon([[0.5 m, -5 m], [0.5 m, -0.42 m], [-3.4 m, -0.42 m], [-3.4 m, -11 m], [1.8 m, -11 m], [1.8 m, -5 m]]) }
+  wall = extrude(wall_view, 13.2 m)
+  // 양쪽 날개벽과 다리 입구의 기둥
+  sketch wing_view on yz(4.98 m) { wing = polygon([[0.5 m, -5 m], [0.5 m, 0.17 m], [-6 m, 0.17 m], [-6 m, -2 m], [-3.4 m, -5 m]]) }
+  wing = extrude(wing_view, 1.62 m)
+  sketch post_plan on xy(0.1 m) { post = rect(1.1 m, 1.1 m, center: [5.62 m, -0.35 m], corner: 0.06 m) }
+  post = extrude(post_plan, 1.75 m)
+  sketch cap_plan on xy(1.84 m) { cap = rect(1.36 m, 1.36 m, center: [5.62 m, -0.35 m]) }
+  cap = extrude(cap_plan, 0.16 m)
+  other_side = mirror(wing + post + cap, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

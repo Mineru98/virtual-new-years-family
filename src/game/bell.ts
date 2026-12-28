@@ -1,14 +1,19 @@
 import { AdditiveBlending, Box3, DoubleSide, Mesh, Quaternion, RingGeometry, ShaderMaterial, Vector3, type Object3D } from 'three';
+import { total } from '../net/contract';
 import type { GameEvent } from '../net/messages';
 import type { Avatar } from '../player/avatar';
 import type { Shot } from '../player/camera-rig';
 import { wrapAngle } from '../player/motion';
-import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
+import type { ParticleOptions } from '../world/api';
+import { map } from '../world/layout';
+import { flatDistance, type Activity, type Member, type Prompt, type Stage } from './activity';
+import type { FireworkShow } from './firework-show';
+import { countInRound, GOAL, Peal, powerOf, roundsOf } from './peal';
 import { setMoving } from './props';
+import { comersNear, slotFor, yieldsHere } from './slots';
+import { twinkle } from './twinkle';
 
 const REACH = 4.4;
-/** 두 사람이 이 시간 안에 치면 함께 친 것이다(초). */
-export const TOGETHER = 1.2;
 /** 당목을 뒤로 당겼다가 종에 닿을 때까지 걸리는 시간(초) */
 const PULL = 0.62;
 const SWING = 0.34;
@@ -17,7 +22,13 @@ const HOLD = PULL + SWING + 0.25;
 /** 한 번 친 다음 다시 칠 수 있을 때까지 걸리는 시간(초) */
 const REST = PULL + SWING + 1.6;
 const WATCH_SECONDS = 4.6;
-const GOAL = 33;
+/** 당목을 다시 당기기 전에 종에서 물러나 있는 시간(초) */
+const BREATH = 0.3;
+/** 당목의 양옆에 네 명씩 선다. 잡는 곳에서 종 쪽으로 벗어난 거리(m)이며 앞의 것부터 채운다. */
+const ROWS = [0.1, 0.7, -0.46, 1.24] as const;
+const ASIDE = 0.52;
+/** 서른세 번째 종이 울린 뒤 금빛이 내리는 시간(초) */
+const FINALE = 9;
 
 const turn = new Quaternion();
 
@@ -61,20 +72,25 @@ void main() {
   return { ring, clock, power };
 }
 
-/** 새해 종. 당목을 당겨서 치고, 둘이 함께 치면 더 크게 울리며 금빛 고리가 퍼진다. */
+/**
+ * 새해 종. 당목을 당겨서 치고, 여럿이 거의 동시에 치면 하나의 큰 울림이 되어 금빛 고리가 멀리 퍼진다.
+ * 가족 모두의 횟수를 더해서 서른세 번을 채운다.
+ */
 export class Bell implements Activity {
   private readonly bell: Object3D | null;
   private readonly striker: Object3D | null;
   /** 매달린 곳에서 당목까지의 길이. 줄 위쪽은 그대로 두고 아래쪽만 움직인다. */
   private hang = 2;
   /** 당목이 움직이는 방향(부모 좌표). 종을 향한다. */
-  private readonly toward = new Vector3();
+  private readonly direction = new Vector3();
   private readonly center = new Vector3();
   private readonly standAt = new Vector3();
-  /** 종을 향한 방향(월드), 손으로 잡는 당목의 끝, 두 사람이 서는 자리 */
+  /** 종을 향한 방향(월드), 손으로 잡는 당목의 가운데, 당목을 따라 잡을 수 있는 거리(종 쪽, 반대쪽) */
   private readonly along = new Vector3(0, 0, -1);
   private readonly grip = new Vector3();
-  private readonly posts = [new Vector3(), new Vector3()] as const;
+  private readonly reach = { near: 1.4, far: 0.5 };
+  private readonly posts: Vector3[] = [];
+  private post: Vector3 | null = null;
   private readonly from = new Vector3();
   private readonly hand = new Vector3();
   /** 자리까지 다가간 정도(0..1). 치지 않을 때는 1이다. */
@@ -83,18 +99,31 @@ export class Bell implements Activity {
   private readonly look = createRing();
   private readonly prompt: Prompt;
   private readonly found: Prompt[];
+  private readonly none: Prompt[] = [];
   private angle = 0;
   private spin = 0;
-  /** 당목을 당기기 시작한 뒤 지난 시간. 쉬고 있으면 null이다. */
+  /** 당목을 당기기 시작한 뒤 지난 시간과 그때 당목이 있던 자리. 쉬고 있으면 null이다. */
   private pulling: number | null = null;
+  private pulledFrom = 0;
   private ringOnHit = false;
-  private grand = false;
+  /** 당목이 돌아오면 이어서 한 번 더 친다. */
+  private again = false;
+  private readonly peal = new Peal();
+  private time = 0;
   private sinceMine = 100;
-  private sinceTheirs = 100;
+  /** 다른 가족이 당목을 잡고 있는 시간 */
+  private readonly pullers = new Map<string, number>();
   private shot: Shot | null = null;
   private watch = 0;
+  private rounds: number;
+  private finale = 0;
+  private readonly petals: ParticleOptions;
+  private readonly sky = new Vector3();
 
-  constructor(private readonly stage: Stage) {
+  constructor(
+    private readonly stage: Stage,
+    private readonly fireworks: Pick<FireworkShow, 'launch'>,
+  ) {
     const { world } = stage;
     const spot = world.spots.bell;
     this.bell = world.part('bell.bell');
@@ -108,10 +137,10 @@ export class Bell implements Activity {
       const hit = this.striker.getWorldPosition(new Vector3());
       this.hang = Math.max(0.5, hit.y - box.min.y);
       const inParent = this.striker.parent ? this.striker.parent.worldToLocal(this.center.clone()) : this.center.clone();
-      this.toward.subVectors(inParent, rest).setY(0);
+      this.direction.subVectors(inParent, rest).setY(0);
       // 당목의 회전축이 종 바로 위에 있으면 방향을 알 수 없으므로 앞뒤로 움직이게 한다.
-      if (this.toward.lengthSq() < 0.01) this.toward.set(0, 0, -1);
-      this.toward.normalize();
+      if (this.direction.lengthSq() < 0.01) this.direction.set(0, 0, -1);
+      this.direction.normalize();
       this.striker.updateMatrix();
       this.striker.matrixAutoUpdate = false;
       this.takePosts(box);
@@ -120,80 +149,112 @@ export class Bell implements Activity {
     world.group.add(this.look.ring);
     this.prompt = { label: '새해 종 치기', at: this.standAt.clone().setY(spot.y + 1.55), distance: 0, act: () => this.pull() };
     this.found = [this.prompt];
+    this.rounds = roundsOf(this.strokes);
+    this.petals = { at: new Vector3(), velocity: new Vector3(0, -0.35, 0), spread: 0.35, color: '#ffd27a', size: 0.06, life: 3.2, gravity: 0.05, count: 2, glow: true };
   }
 
-  /** 당목의 양옆에 한 사람씩 선다. box는 당목과 줄을 감싸는 상자이다. */
+  /** 당목의 양옆에 네 사람씩 선다. box는 당목과 줄을 감싸는 상자이다. */
   private takePosts(box: Box3): void {
     if (!this.striker) return;
     const { along, grip, posts, standAt } = this;
     this.striker.parent?.getWorldQuaternion(turn);
-    along.copy(this.toward).applyQuaternion(turn.normalize());
+    along.copy(this.direction).applyQuaternion(turn.normalize());
     const size = box.getSize(this.hand);
     const length = Math.abs(size.x * along.x) + Math.abs(size.z * along.z);
     box.getCenter(grip).setY(box.min.y + 0.12);
     grip.addScaledVector(along, -length * 0.24);
-    posts.forEach((post, i) => post.set(grip.x + along.z * (i === 0 ? -0.5 : 0.5), 0, grip.z - along.x * (i === 0 ? -0.5 : 0.5)));
+    this.reach.near = length * 0.64;
+    this.reach.far = length * 0.2;
+    for (const row of ROWS) {
+      for (const side of [-1, 1]) posts.push(new Vector3(grip.x + along.z * ASIDE * side + along.x * row, 0, grip.z - along.x * ASIDE * side + along.z * row));
+    }
     standAt.set(grip.x, standAt.y, grip.z);
   }
 
   prompts(player: Vector3): Prompt[] {
     this.prompt.distance = flatDistance(player, this.standAt);
-    // 상대가 당기는 동안에도 따라서 칠 수 있어야 한다.
-    if (this.prompt.distance > REACH || this.sinceMine < REST) return [];
-    this.prompt.label = this.sinceTheirs < TOGETHER ? '지금 함께 치기' : '새해 종 치기';
+    // 다른 사람이 당기는 동안에도 따라서 칠 수 있어야 한다.
+    if (this.prompt.distance > REACH || this.sinceMine < REST) return this.none;
+    this.prompt.label = this.peal.open(this.time) ? '지금 함께 치기' : '새해 종 치기';
     return this.found;
   }
 
-  /** 두 사람이 지금까지 친 횟수 */
+  /** 가족 모두가 지금까지 친 횟수 */
   get strokes(): number {
-    const [a, b] = this.stage.sync.shared.strokes;
-    return a + b;
+    return total(this.stage.sync.shared.strokes);
   }
 
   private pull(): void {
+    if (this.sinceMine < REST) return;
     const { me, motion, sync } = this.stage;
-    const together = this.sinceTheirs < TOGETHER;
+    const together = this.peal.open(this.time);
     this.from.copy(motion.position);
+    this.post = this.freePost();
     this.stepped = 0;
     motion.halt();
     if (!this.striker) me.playOnce('pull');
     this.sinceMine = 0;
     sync.sendEvent({ type: 'strike', together });
     sync.count('strokes');
-    this.begin(together);
+    this.begin(sync.id);
     this.watchBell();
   }
 
-  onEvent(event: GameEvent): void {
+  /** 다른 사람과 겹치지 않는 자리. 당목의 가운데에 가까운 자리를 먼저 쓴다. */
+  private freePost(): Vector3 | null {
+    return this.posts[slotFor(this.posts, comersNear(this.stage, this.standAt, REACH), this.stage.sync.me.tint, 0.18)] ?? null;
+  }
+
+  onEvent(event: GameEvent, from: Member): void {
     if (event.type !== 'strike') return;
-    this.sinceTheirs = 0;
-    if (!this.striker) this.stage.partner?.avatar.playOnce('pull');
-    this.begin(event.together || this.sinceMine < TOGETHER);
+    this.pullers.set(from.id, 0);
+    if (!this.striker) from.avatar.playOnce('pull');
+    this.begin(from.id);
   }
 
-  /** 이미 당기는 중이면 한 번의 큰 울림으로 합친다. */
-  private begin(together: boolean): void {
-    this.grand ||= together;
+  onLeave(id: string): void {
+    this.pullers.delete(id);
+  }
+
+  private begin(who: string): void {
+    const merged = this.peal.open(this.time);
+    this.peal.strike(who, this.time);
     if (this.pulling === null) {
-      this.pulling = 0;
-      this.ringOnHit = true;
-    } else if (!this.ringOnHit && together) {
-      // 이미 종에 닿은 뒤에 함께 친 것으로 밝혀지면 바로 한 번 더 크게 울린다.
-      this.hit();
+      this.swing();
+      return;
     }
+    if (!merged) {
+      this.again = true;
+      return;
+    }
+    // 이미 종에 닿은 뒤에 함께 친 것이면 바로 한 번 더 크게 울린다.
+    if (!this.ringOnHit) this.hit();
   }
 
-  /** 종과 두 사람을 옆에서 담는다. 계단 쪽에서 보면 기둥에 가리지 않고 등 뒤로 바다가 보인다. */
+  private swing(): void {
+    this.pulling = 0;
+    this.pulledFrom = this.shift;
+    this.ringOnHit = true;
+    this.again = false;
+  }
+
+  /** 종과 모인 사람들을 옆에서 담는다. 계단 쪽에서 보면 기둥에 가리지 않고 등 뒤로 바다가 보인다. */
   private watchBell(): void {
-    const { rig, engine, world } = this.stage;
+    const { rig, engine, world, family } = this.stage;
     const { along, center, posts } = this;
     const side = along.z > 0 ? -1 : 1;
-    const floor = world.terrain.heightAt(posts[0].x, posts[0].z);
+    const floor = posts.length > 0 ? world.terrain.heightAt(posts[0].x, posts[0].z) : this.standAt.y;
     const narrow = engine.camera.aspect < 1;
-    const back = narrow ? 6.2 : 5.1;
-    const target = center.clone().addScaledVector(along, narrow ? -1.1 : -0.8).setY(floor + (narrow ? 1.15 : 1.3));
+    const crowd = family.filter(({ player }) => flatDistance(player.position, this.standAt) < 3).length;
+    // 가로 화면에서는 기둥 바로 바깥에서 기둥 사이로 들여다보고, 세로 화면에서는 멀리서 가운데만 담는다.
+    const back = narrow ? 6.6 : 3.9;
+    // 여럿이 서면 앞사람에 가려지지 않도록 조금 높은 곳에서 본다.
+    const eye = 1.35 + Math.min(0.7, crowd * 0.2);
+    const target = center.clone().addScaledVector(along, narrow ? -1.35 : -1.2).setY(floor + (narrow ? 1.15 : 1.05));
+    // 종 쪽에 서서 사람들을 비스듬히 본다. 그래야 모두 담기고 기둥이 가장자리로 밀려난다.
+    const lead = 0.6;
     this.shot = {
-      position: new Vector3(target.x + along.z * side * back - along.x * 0.3, floor + 1.35, target.z - along.x * side * back - along.z * 0.3),
+      position: new Vector3(target.x + along.z * side * back + along.x * lead, floor + eye, target.z - along.x * side * back + along.z * lead),
       target,
     };
     this.watch = WATCH_SECONDS;
@@ -206,71 +267,114 @@ export class Bell implements Activity {
   }
 
   private hit(): void {
-    const { motion, sound, world, float, partner, say } = this.stage;
+    const { motion, sound, world, float, say } = this.stage;
     const distance = this.center.distanceTo(motion.position);
-    sound.bell(1 / (1 + (distance / 70) ** 2), this.grand);
-    this.spin += this.grand ? 0.5 : 0.28;
+    const { size } = this.peal;
+    const power = powerOf(size);
+    sound.bell(1 / (1 + (distance / 70) ** 2), power);
+    this.spin += 0.28 + 0.26 * power;
     this.look.clock.value = 0;
-    this.look.power.value = this.grand ? 1 : 0;
+    this.look.power.value = power;
     const count = this.strokes;
-    if (distance < 30 && count > 0) float(`${((count - 1) % GOAL) + 1}번째 종소리`, this.center);
-    if (this.grand) {
-      world.flash('#ffc870', 0.35);
-      if (partner && distance < 30) {
-        world.hearts.emit(this.standAt, 1.7);
-        say('두 사람의 종소리가 하나로 울려요.');
+    if (distance < 30 && count > 0) float(`${countInRound(count)}번째 종소리`, this.center);
+    if (size > 1) {
+      world.flash('#ffc870', 0.1 + 0.12 * power);
+      if (distance < 30) {
+        twinkle(world, this.standAt, 1.7);
+        if (size > 2) say(`${size}명의 종소리가 하나로 울려요.`);
       }
     }
-    if (count > 0 && count % GOAL === 0 && distance < 60) say('서른세 번의 종소리가 모두 울렸어요. 새해에는 좋은 일만 가득할 거예요.');
-    this.grand = false;
+    const rounds = roundsOf(count);
+    if (rounds > this.rounds) this.celebrate(distance);
+    this.rounds = Math.max(this.rounds, rounds);
+  }
+
+  /** 서른세 번을 모두 채우면 종각에 금빛이 내리고 바다 위로 금빛 불꽃이 이어진다. */
+  private celebrate(distance: number): void {
+    const { sound, say, world } = this.stage;
+    this.finale = FINALE;
+    this.look.power.value = 1;
+    sound.bell(0.9, 1);
+    sound.applause(0.7);
+    world.flash('#ffd38a', 0.6);
+    say(`${GOAL}번의 종소리가 모두 울렸어요. 우리 가족 모두 새해 복 많이 받으세요.`);
+    const { stage } = map;
+    for (let i = 0; i < 11; i++) {
+      this.sky.set(stage.x - 30 + ((i * 37) % 50), 58 + ((i * 23) % 34), stage.z + (((i * 7) % 11) - 5) * stage.width * 0.13);
+      this.fireworks.launch(i % 5 === 4 ? 'palm' : i % 2 ? 'chrysanthemum' : 'willow', this.sky, 3300 + i, true, 0.6 + i * 0.62);
+    }
+    if (distance < 40) twinkle(world, this.center, 0.6);
   }
 
   update(dt: number): void {
+    const { stage } = this;
+    this.time += dt;
     this.sinceMine += dt;
-    this.sinceTheirs += dt;
     this.look.clock.value += dt;
     this.look.ring.visible = this.look.clock.value < 6;
-    if (this.look.clock.value < 2.5) {
-      const light = Math.exp(-this.look.clock.value * 1.6) * (this.look.power.value > 0 ? 14 : 4);
-      this.stage.world.light('bell', this.center, '#ffc060', light, 16);
-    } else this.stage.world.light('bell', this.center, '#ffc060', 0, 16);
+    const { value: age } = this.look.clock;
+    stage.world.light('bell', this.center, '#ffc060', this.finale > 0 ? 12 : age < 2.5 ? Math.exp(-age * 1.6) * (4 + this.look.power.value * 10) : 0, 16);
     if (this.shot) {
       this.watch -= dt;
-      if (this.watch <= 0 || this.stage.motion.speed > 0.6) this.drop();
+      if (this.watch <= 0 || stage.motion.speed > 0.6) this.drop();
     }
     this.stepIn(dt);
     this.moveStriker(dt);
+    this.shine(dt);
+    for (const [id, since] of this.pullers) {
+      if (since > HOLD) this.pullers.delete(id);
+      else this.pullers.set(id, since + dt);
+    }
     if (this.striker) {
-      this.hand.copy(this.grip).addScaledVector(this.along, this.shift);
-      if (this.sinceMine < HOLD) this.grasp(this.stage.me);
-      if (this.stage.partner && this.sinceTheirs < HOLD) this.grasp(this.stage.partner.avatar);
+      if (this.sinceMine < HOLD) this.grasp(stage.me);
+      for (const { id, avatar } of stage.family) if (this.pullers.has(id)) this.grasp(avatar);
     }
     this.spin += (-5.2 * this.angle - 0.5 * this.spin) * dt;
     this.angle += this.spin * dt;
     if (this.bell) this.bell.rotation.x = this.angle * 0.12;
   }
 
+  /** 서른세 번째 종이 울린 뒤 처마에서 금빛이 흩날린다. */
+  private shine(dt: number): void {
+    if (this.finale <= 0) return;
+    const before = this.finale;
+    this.finale -= dt;
+    if (Math.floor(before * 12) === Math.floor(this.finale * 12)) return;
+    const angle = Math.random() * Math.PI * 2;
+    const away = 1 + Math.random() * 2.6;
+    this.petals.at.set(this.center.x + Math.cos(angle) * away, this.center.y + 1.1, this.center.z + Math.sin(angle) * away);
+    this.stage.world.particles.emit(this.petals);
+  }
+
   /** 당목 옆으로 다가서며 종을 바라본다. */
   private stepIn(dt: number): void {
-    if (this.stepped >= 1) return;
-    const { motion, world, sync } = this.stage;
+    const { motion, world } = this.stage;
+    if (this.stepped >= 1) {
+      // 같은 자리에 두 사람이 섰으면 한 사람이 옆으로 옮긴다.
+      if (this.sinceMine > HOLD || !this.post || !yieldsHere(this.stage)) return;
+      this.from.copy(motion.position);
+      this.post = this.freePost();
+      this.stepped = 0;
+    }
     this.stepped = Math.min(1, this.stepped + dt / 0.5);
     const t = this.stepped * this.stepped * (3 - 2 * this.stepped);
-    if (this.striker) {
-      const post = this.posts[sync.me.who === 'a' ? 0 : 1];
-      const x = this.from.x + (post.x - this.from.x) * t;
-      const z = this.from.z + (post.z - this.from.z) * t;
+    if (this.striker && this.post) {
+      const x = this.from.x + (this.post.x - this.from.x) * t;
+      const z = this.from.z + (this.post.z - this.from.z) * t;
       motion.position.set(x, world.terrain.heightAt(x, z), z);
       motion.heading += wrapAngle(Math.atan2(this.along.x, this.along.z) - motion.heading) * t;
     } else motion.heading = Math.atan2(this.center.x - motion.position.x, this.center.z - motion.position.z);
   }
 
-  /** 가까운 쪽 손으로 당목을 잡고 종을 바라본다. */
+  /** 가까운 쪽 손으로 당목을 잡고 종을 바라본다. 서 있는 곳에서 가장 가까운 자리를 잡는다. */
   private grasp(avatar: Avatar): void {
     const { position } = avatar.group;
-    if (flatDistance(position, this.hand) > 1.3) return;
-    const left = (this.hand.x - position.x) * this.along.z - (this.hand.z - position.z) * this.along.x > 0;
-    avatar.reach(left ? 'left' : 'right', this.hand);
+    const { along, grip, hand, reach } = this;
+    const row = Math.max(-reach.far, Math.min(reach.near, (position.x - grip.x) * along.x + (position.z - grip.z) * along.z));
+    hand.copy(grip).addScaledVector(along, this.shift + row + 0.12);
+    if (flatDistance(position, hand) > 1.3) return;
+    const left = (hand.x - position.x) * along.z - (hand.z - position.z) * along.x > 0;
+    avatar.reach(left ? 'left' : 'right', hand);
     avatar.lookAt(this.center);
   }
 
@@ -279,16 +383,18 @@ export class Bell implements Activity {
     if (this.pulling === null) return;
     this.pulling += dt;
     const t = this.pulling;
+    const back = -0.42;
     let shift: number;
-    if (t < PULL) shift = -0.42 * Math.sin((t / PULL) * (Math.PI / 2));
-    else if (t < PULL + SWING) shift = -0.42 + 0.64 * ((t - PULL) / SWING) ** 2;
+    if (t < PULL) shift = this.pulledFrom + (back - this.pulledFrom) * Math.sin((t / PULL) * (Math.PI / 2));
+    else if (t < PULL + SWING) shift = back + 0.64 * ((t - PULL) / SWING) ** 2;
     else shift = 0.22 * Math.exp(-(t - PULL - SWING) * 2.2) * Math.cos((t - PULL - SWING) * 5);
     this.shear(shift);
     if (this.ringOnHit && t >= PULL + SWING) {
       this.ringOnHit = false;
       this.hit();
     }
-    if (t > REST) {
+    if (this.again && t > PULL + SWING + BREATH) this.swing();
+    else if (t > REST) {
       this.pulling = null;
       this.shear(0);
     }
@@ -299,8 +405,8 @@ export class Bell implements Activity {
     this.shift = shift;
     if (!this.striker) return;
     const { elements } = this.striker.matrix;
-    elements[4] = (-this.toward.x * shift) / this.hang;
-    elements[6] = (-this.toward.z * shift) / this.hang;
+    elements[4] = (-this.direction.x * shift) / this.hang;
+    elements[6] = (-this.direction.z * shift) / this.hang;
     this.striker.matrixWorldNeedsUpdate = true;
   }
 }

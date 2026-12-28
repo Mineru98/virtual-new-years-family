@@ -1,0 +1,12 @@
+partdown 3
+part "경적 단추" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#f3e6cb"
+  made by form
+  frame button_seat = place(origin: [500 mm, -1876.51 mm, 1088.71 mm], z: [0, 0.564642, -0.825336], x: [-1, 0, 0])
+  sketch button_half on button_seat { half = path([0, 0], line([33 mm, 0]), spline([[24 mm, 9 mm], [0, 14 mm]])) }
+  button = revolve(button_half, axis: y)
+  frame wheel_axis = place(origin: [500 mm, -1860 mm, 1100 mm], z: [0, 0.825336, 0.564642], x: [1, 0, 0])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

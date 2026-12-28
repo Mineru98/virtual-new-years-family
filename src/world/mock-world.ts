@@ -16,27 +16,60 @@ import {
   type Object3D,
   type Scene,
 } from 'three';
-import { SUN_AZIMUTH, pouchSpots, ROAD_HALF_WIDTH, roadLoop, spots, WORLD_HALF, type SpotName } from './layout';
+import { map, SUN_AZIMUTH, pouchSpots, ROAD_HALF_WIDTH, spots, WORLD_HALF, type SpotName } from './layout';
+import { currentMap } from './map-choice';
+import { vehicles, type VehicleSpec } from '../player/vehicles';
 import type { Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
 
 /**
  * 진짜 월드가 없어도 게임을 실행하고 시험하기 위한 간단한 세상.
- * x가 150보다 작거나 등대곶이면 높이 3 m의 평평한 땅이고, 나머지는 바다이다.
+ * 해안선 안쪽과 도로, 놀거리가 있는 자리는 평평한 땅이고, 도로는 지도에 적힌 높이를 따라가며, 나머지는 바다이다.
  */
 
-const LAND = 3;
-const isLand = (x: number, z: number): boolean => x < 150 || (z > 190 && x < 430) || (Math.abs(z + 210) < 9 && x < 210) || (x < 170 && z < -180);
+const LAND = currentMap() === 'gwangalli' ? 5 : 3;
+/** 바다 위를 지나는 다리의 폭의 절반과, 땅 위의 도로 곁에 있는 땅의 폭(m) */
+const DECK = 5;
+const VERGE = 14;
+const SEABED = -2;
+const afloat: readonly SpotName[] = ['boatA', 'boatB', 'boatC', 'candleRock'];
+const dry = (Object.keys(spots) as SpotName[]).filter((name) => !afloat.includes(name)).map((name) => spots[name]);
 
-const nearRoad = (x: number, z: number): number => {
-  let least = Infinity;
-  for (let i = 0; i < roadLoop.length; i++) {
-    const [ax, az] = roadLoop[i];
-    const [bx, bz] = roadLoop[(i + 1) % roadLoop.length];
+const insideShore = (x: number, z: number): boolean =>
+  currentMap() === 'gwangalli' ? x < (Math.abs(z) < 230 ? 60 + 90 * (z / 215) ** 2 : 160) : x < 150 || (z > 190 && x < 430) || (Math.abs(z + 210) < 9 && x < 210) || (x < 170 && z < -180);
+
+interface RoadPoint {
+  gap: number;
+  x: number;
+  z: number;
+  y: number;
+}
+
+/** 도로의 가운데 선에서 가장 가까운 자리 */
+function nearRoad(x: number, z: number): RoadPoint {
+  const { road } = map;
+  const best = { gap: Infinity, x: 0, z: 0, y: 0 };
+  for (let i = 0; i < road.length; i++) {
+    const [ax, az, ay] = road[i];
+    const [bx, bz, by] = road[(i + 1) % road.length];
     const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
-    least = Math.min(least, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t));
+    const px = ax + (bx - ax) * t;
+    const pz = az + (bz - az) * t;
+    const gap = Math.hypot(x - px, z - pz);
+    if (gap < best.gap) Object.assign(best, { gap, x: px, z: pz, y: ay + (by - ay) * t });
   }
-  return least;
-};
+  return best;
+}
+
+const onBridge = ({ x, z }: RoadPoint): boolean => map.bridge !== null && x > 300 && z > map.bridge.landings[0] && z < map.bridge.landings[1];
+
+function groundAt(x: number, z: number): number {
+  const road = nearRoad(x, z);
+  if (onBridge(road)) return road.gap < DECK ? road.y : insideShore(x, z) ? LAND : SEABED;
+  if (road.gap < VERGE) return Math.max(LAND, road.y);
+  return insideShore(x, z) || dry.some((spot) => Math.hypot(x - spot.x, z - spot.z) < VERGE) || pouchSpots.some((spot) => Math.hypot(x - spot.x, z - spot.z) < VERGE) ? LAND : SEABED;
+}
+
+const isLand = (x: number, z: number): boolean => groundAt(x, z) > 0;
 
 /** 돌린 상자를 기준으로 한 좌표 */
 const inBox = ({ x, z, angle }: { x: number; z: number; angle: number }, px: number, pz: number): [number, number] => {
@@ -51,7 +84,7 @@ export class MockTerrain implements Terrain {
   constructor(private readonly colliders: Collider[] = []) {}
 
   heightAt(x: number, z: number): number {
-    let height = isLand(x, z) ? LAND : -2;
+    let height = groundAt(x, z);
     for (const platform of this.platforms) {
       const [u, v] = inBox(platform, x, z);
       if (Math.abs(u) <= platform.half[0] && Math.abs(v) <= platform.half[1]) height = Math.max(height, platform.y);
@@ -66,10 +99,11 @@ export class MockTerrain implements Terrain {
   }
   surfaceAt(x: number, z: number): Surface {
     if (!isLand(x, z)) return 'water';
-    return this.roadAt(x, z) > 0.5 ? 'road' : x > 118 && x < 150 ? 'sand' : 'grass';
+    if (this.roadAt(x, z) > 0.5) return 'road';
+    return insideShore(x, z) && !insideShore(x + 30, z) ? 'sand' : 'grass';
   }
   roadAt(x: number, z: number): number {
-    return Math.max(0, Math.min(1, ROAD_HALF_WIDTH + 1.5 - nearRoad(x, z)));
+    return Math.max(0, Math.min(1, ROAD_HALF_WIDTH + 1.5 - nearRoad(x, z).gap));
   }
   resolve(position: Vector3, radius: number): boolean {
     let hit = false;
@@ -94,8 +128,15 @@ export class MockTerrain implements Terrain {
       hit = true;
     }
     if (!isLand(position.x, position.z)) {
-      if (isLand(149.9, position.z)) position.x = 149.9;
-      else position.z = Math.max(190.1, position.z);
+      // 가장 가까운 도로 쪽으로 조금씩 물러나면 땅이 나온다.
+      const road = nearRoad(position.x, position.z);
+      const steps = Math.ceil(road.gap / 0.1);
+      const dx = (road.x - position.x) / steps;
+      const dz = (road.z - position.z) / steps;
+      for (let i = 0; i < steps && !isLand(position.x, position.z); i++) {
+        position.x += dx;
+        position.z += dz;
+      }
       hit = true;
     }
     return hit;
@@ -139,7 +180,7 @@ export class MockWorld implements WorldApi {
   readonly pouches: Vector3[];
   readonly emitted = { count: 0, hearts: 0, flashes: 0, prints: 0 };
   readonly lights = new Map<string, number>();
-  readonly carLights = { on: false, brake: 0 };
+  readonly carLights = [{ on: false, brake: 0 }, { on: false, brake: 0 }];
   private readonly parts = new Map<string, Object3D>();
   private readonly points: Points;
   private readonly live: { velocity: Vector3; life: number; gravity: number }[] = [];
@@ -165,13 +206,12 @@ export class MockWorld implements WorldApi {
     this.headings = Object.fromEntries(names.map((name) => [name, spots[name].heading])) as Record<SpotName, number>;
     this.pouches = pouchSpots.map(({ x, z }) => place(x, z));
 
-    const land = new Mesh(new PlaneGeometry(660, 1024).rotateX(-Math.PI / 2), paint('#b9a37f'));
-    land.position.set(-180, LAND, 0);
-    const cape = new Mesh(new PlaneGeometry(280, 300).rotateX(-Math.PI / 2), paint('#9a9a72'));
-    cape.position.set(290, LAND, 340);
+    const edge = currentMap() === 'gwangalli' ? 60 : 150;
+    const land = new Mesh(new PlaneGeometry(WORLD_HALF + edge, WORLD_HALF * 2).rotateX(-Math.PI / 2), paint('#b9a37f'));
+    land.position.set((edge - WORLD_HALF) / 2, LAND, 0);
     const sea = new Mesh(new PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), paint('#31507a'));
-    this.group.add(land, cape, sea);
-    if (!this.place('car', 'car')) this.buildCar();
+    this.group.add(land, sea);
+    for (const spec of vehicles) if (!this.place(spec.model, spec.model)) this.buildVehicle(spec);
     if (!this.place('bell', 'bell')) this.buildBell();
     if (!this.place('swing', 'swing')) this.buildSwing();
     if (!this.place('telescope', 'telescope')) this.buildTelescope();
@@ -202,7 +242,7 @@ export class MockWorld implements WorldApi {
     object.position.copy(this.spots[spot]);
     object.rotation.y = this.headings[spot];
     object.traverse((node) => node !== object && node.name && this.parts.set(`${model}.${node.name}`, node));
-    if (model === 'car') this.parts.set('car', object);
+    if (model === 'car' || model === 'bus') this.parts.set(model, object);
     this.group.add(object);
     return true;
   }
@@ -213,22 +253,22 @@ export class MockWorld implements WorldApi {
     return object;
   }
 
-  private buildCar(): void {
+  private buildVehicle({ model, halfWidth, halfLength, track, wheelBase, wheelRadius, steeringWheel }: VehicleSpec): void {
     const car = new Group();
-    car.position.copy(this.spots.car);
-    car.rotation.y = this.headings.car;
-    this.parts.set('car', car);
-    const body = this.put('car.body', new Group());
-    body.add(box('floor', [1.6, 0.5, 3.6], [0, 0.45, 0], '#e8c9a0'));
+    car.position.copy(this.spots[model]);
+    car.rotation.y = this.headings[model];
+    this.parts.set(model, car);
+    const body = this.put(`${model}.body`, new Group());
+    body.add(box('floor', [halfWidth * 1.9, 0.5, halfLength * 1.95], [0, 0.45, 0], '#e8c9a0'));
     car.add(body);
-    for (const [name, x, z] of [['fl', 0.68, 1.1], ['fr', -0.68, 1.1], ['rl', 0.68, -1.1], ['rr', -0.68, -1.1]] as const) {
-      const wheel = this.put(`car.wheel-${name}`, new Group());
-      wheel.add(new Mesh(new CylinderGeometry(0.3, 0.3, 0.2, 12).rotateZ(Math.PI / 2), paint('#222222')));
-      wheel.position.set(x, 0.3, z);
+    for (const [name, x, z] of [['fl', 1, 1], ['fr', -1, 1], ['rl', 1, -1], ['rr', -1, -1]] as const) {
+      const wheel = this.put(`${model}.wheel-${name}`, new Group());
+      wheel.add(new Mesh(new CylinderGeometry(wheelRadius, wheelRadius, 0.2, 12).rotateZ(Math.PI / 2), paint('#222222')));
+      wheel.position.set((x * track) / 2, wheelRadius, (z * wheelBase) / 2);
       car.add(wheel);
     }
-    const steering = this.put('car.steering', new Group());
-    steering.position.set(0.4, 0.86, 0.36);
+    const steering = this.put(`${model}.steering`, new Group());
+    steering.position.set(...steeringWheel.at);
     body.add(steering);
     this.group.add(car);
   }
@@ -311,8 +351,8 @@ export class MockWorld implements WorldApi {
   flash(): void {
     this.emitted.flashes++;
   }
-  setCarLights(on: boolean, brake: number): void {
-    Object.assign(this.carLights, { on, brake });
+  setCarLights(vehicle: number, on: boolean, brake: number): void {
+    Object.assign(this.carLights[vehicle], { on, brake });
   }
 
   update(dt: number): void {

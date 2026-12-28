@@ -1,8 +1,8 @@
 import { Quaternion, Vector3, type Object3D } from 'three';
 import type { GameEvent } from '../net/messages';
-import { SEAT_SURFACE } from '../player/car-config';
+import type { Avatar } from '../player/avatar';
 import { flatDistance, type Action, type Activity, type Prompt, type Quit, type Stage } from './activity';
-import type { Hands } from './hands';
+import type { Gestures } from './gestures';
 import { PLACE } from './seats';
 
 /** 그네의 치수(m). 부품의 원점은 줄이 매달린 위쪽 회전축이다. */
@@ -13,6 +13,8 @@ export const swingShape = {
   gap: 0.42,
   /** 앉는 면의 앞뒤 위치 */
   ahead: 0,
+  /** 땅에서 앉는 면까지의 높이. 모델이 없을 때만 쓴다. */
+  high: 0.42,
 } as const;
 
 const REACH = 2.4;
@@ -20,7 +22,7 @@ const GRAVITY = 9.8;
 const MOST = 0.62;
 const PUSH = 0.62;
 
-/** 두 사람이 나란히 앉는 흔들그네. 어느 쪽이든 발을 구르면 함께 흔들린다. */
+/** 두 사람이 나란히 앉는 흔들그네. 어느 쪽이든 발을 구르면 함께 흔들린다. 다른 가족의 화면에서도 똑같이 흔들린다. */
 export class Swing implements Activity {
   angle = 0;
   private velocity = 0;
@@ -35,18 +37,21 @@ export class Swing implements Activity {
   private readonly found: Prompt[];
   private readonly leaving: Quit = { label: '그네에서 내리기', act: () => this.stage.stand() };
   private readonly push: Action = { id: 'swing', label: '발 구르기', short: '구르기', icon: 'push', act: () => this.kick() };
-  private readonly alone: readonly Action[] = [this.push];
-  private readonly together: readonly Action[];
+  private readonly buttons: readonly Action[];
 
   constructor(
     private readonly stage: Stage,
-    private readonly hands: Hands,
+    gestures: Gestures,
   ) {
-    this.together = [this.push, hands.toggle];
+    this.buttons = [
+      this.push,
+      { id: 'cheer', label: '만세', icon: 'cheer', act: () => gestures.play('cheer') },
+      { id: 'wave', label: '손 흔들기', short: '인사', icon: 'wave', act: () => gestures.play('wave') },
+    ];
     const { world, seats } = stage;
     const spot = world.spots.swing;
     this.part = world.part('swing.seat');
-    this.pivot.copy(spot).setY(spot.y + swingShape.drop + SEAT_SURFACE);
+    this.pivot.copy(spot).setY(spot.y + swingShape.drop + swingShape.high);
     this.turn.setFromAxisAngle(new Vector3(0, 1, 0), world.headings.swing);
     if (this.part) {
       this.part.updateWorldMatrix(true, false);
@@ -56,7 +61,7 @@ export class Swing implements Activity {
     for (const side of [0, 1] as const) {
       seats.add(PLACE.swing + side, ({ at, turn }) => {
         turn.copy(this.turn).multiply(this.tilt.setFromAxisAngle(this.axis, this.angle));
-        at.set(side === 0 ? swingShape.gap : -swingShape.gap, -swingShape.drop - SEAT_SURFACE, swingShape.ahead).applyQuaternion(turn).add(this.pivot);
+        at.set(side === 0 ? swingShape.gap : -swingShape.gap, -swingShape.drop, swingShape.ahead).applyQuaternion(turn).add(this.pivot);
       });
     }
     this.prompt = { label: '그네 타기', at: spot.clone().setY(spot.y + 1.3), distance: 0, act: () => this.sit() };
@@ -78,13 +83,15 @@ export class Swing implements Activity {
   }
 
   actions(): readonly Action[] | null {
-    if (!this.seated) return null;
-    return this.hands.actions() ? this.together : this.alone;
+    return this.seated ? this.buttons : null;
   }
 
   private sit(): void {
     const { stage } = this;
-    if (!stage.sit(PLACE.swing)) stage.sit(PLACE.swing + 1);
+    if (!stage.sit(PLACE.swing) && !stage.sit(PLACE.swing + 1)) {
+      stage.say('그네에 두 명이 타고 있어요. 조금만 기다려 주세요.');
+      return;
+    }
     stage.rig.face(stage.world.headings.swing - 0.3, -0.1);
   }
 
@@ -107,14 +114,9 @@ export class Swing implements Activity {
     this.angle += (event.angle - this.angle) * 0.5;
   }
 
-  private get partnerSeated(): boolean {
-    const place = this.stage.partner?.place ?? PLACE.ground;
-    return place === PLACE.swing || place === PLACE.swing + 1;
-  }
-
   move(dt: number, time: number): void {
     this.wait -= dt;
-    const busy = this.seated || this.partnerSeated;
+    const busy = this.seated || this.stage.sitter(PLACE.swing) !== null || this.stage.sitter(PLACE.swing + 1) !== null;
     this.breeze = Math.sin(time * 0.9) * 0.012;
     this.velocity += (-(GRAVITY / swingShape.drop) * Math.sin(this.angle) - (busy ? 0.16 : 0.5) * this.velocity + this.breeze) * dt;
     this.angle += this.velocity * dt;
@@ -125,10 +127,17 @@ export class Swing implements Activity {
     if (this.part) this.part.rotation.x = this.angle;
   }
 
-  /** 바깥쪽 손으로 줄을 잡는다. 안쪽 손은 상대의 손을 잡을 수 있게 비워 둔다. */
+  /** 바깥쪽 손으로 줄을 잡는다. 안쪽 손은 옆 사람의 손을 잡을 수 있게 비워 둔다. */
   update(): void {
-    const { me, partner, place } = this.stage;
-    if (this.seated) me.reachLocal(place === PLACE.swing ? 'left' : 'right', 0.36, 1, 0.12);
-    if (partner && this.partnerSeated) partner.avatar.reachLocal(partner.place === PLACE.swing ? 'left' : 'right', 0.36, 1, 0.12);
+    const { me, place } = this.stage;
+    this.grip(me, place);
+    for (const side of [0, 1]) {
+      const rider = this.stage.sitter(PLACE.swing + side);
+      if (rider) this.grip(rider.avatar, rider.player.place);
+    }
+  }
+
+  private grip(avatar: Avatar, place: number): void {
+    if (place === PLACE.swing || place === PLACE.swing + 1) avatar.reachLocal(place === PLACE.swing ? 'left' : 'right', 0.36, 1, 0.12);
   }
 }

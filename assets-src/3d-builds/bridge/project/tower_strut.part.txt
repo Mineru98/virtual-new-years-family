@@ -1,0 +1,37 @@
+partdown 3
+part "주탑 가로보" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#e3e8eb"
+  made by weld then coat
+
+  // 상판 아래에서 트러스를 받치는 보
+  sketch low_view on xz {
+    low = path([-8.2 m, 14.5 m], line([-8.2 m, 9 m]), line([-6.7 m, 9 m]), arc([-3.2 m, 12.1 m], radius: 3.4 m, way: cw), line([3.2 m, 12.1 m]), arc([6.7 m, 9 m], radius: 3.4 m, way: cw), line([8.2 m, 9 m]), line([8.2 m, 14.5 m]))
+  }
+  low_strut = extrude(low_view, 3 m, both: true)
+
+  // 차가 지나는 문. 모서리를 크게 둥글려 기둥과 하나로 이어진다
+  sketch gate_view on xz {
+    gate = path([-7.1 m, 36.1 m], line([-7.1 m, 29.6 m]), line([-6.2 m, 29.6 m]), arc([-2.6 m, 33.3 m], radius: 3.7 m, way: cw), line([2.6 m, 33.3 m]), arc([6.2 m, 29.6 m], radius: 3.7 m, way: cw), line([7.1 m, 29.6 m]), line([7.1 m, 36.1 m]), arc([0, 36.6 m], radius: 50 m, way: ccw), arc([-7.1 m, 36.1 m], radius: 50 m, way: ccw))
+  }
+  gate = extrude(gate_view, 2.2 m, both: true)
+
+  // 꼭대기를 묶는 보
+  sketch crown_view on xz {
+    crown = path([-6.3 m, 58.4 m], line([-6.3 m, 51.2 m]), line([-5.5 m, 51.2 m]), arc([-1.9 m, 55.1 m], radius: 3.9 m, way: cw), line([1.9 m, 55.1 m]), arc([5.5 m, 51.2 m], radius: 3.9 m, way: cw), line([6.3 m, 51.2 m]), line([6.3 m, 58.4 m]), arc([0, 58.95 m], radius: 40 m, way: ccw), arc([-6.3 m, 58.4 m], radius: 40 m, way: ccw))
+  }
+  crown = extrude(crown_view, 1.9 m, both: true)
+
+  // 앞뒤 면을 따라 얕게 들어간 판
+  sketch gate_panel_view on xz(1.1 m) { panel = rect(9.2 m, 1.5 m, center: [0, 35.05 m], corner: 0.3 m) }
+  gate_panel = cut(gate_panel_view, depth: 0.14 m)
+  sketch crown_panel_view on xz(0.95 m) { panel = rect(7.8 m, 1.7 m, center: [0, 56.95 m], corner: 0.3 m) }
+  crown_panel = cut(crown_panel_view, depth: 0.14 m)
+  back_panels = mirror(gate_panel + crown_panel, across: xz)
+
+  // 트러스가 얹히는 받침
+  sketch bearing_plan on xy(14.4 m) { pads = rect(1.1 m, 1.5 m, center: [5.5 m, 0]) + rect(1.1 m, 1.5 m, center: [-5.5 m, 0]) }
+  bearings = extrude(bearing_plan, 1.75 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

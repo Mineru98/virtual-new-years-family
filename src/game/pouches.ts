@@ -3,28 +3,32 @@ import type { Shared } from '../net/messages';
 import { POUCHES } from '../net/validate';
 import { pouchReader } from '../ui/sheets';
 import type { ParticleOptions, WorldApi } from '../world/api';
+import { map } from '../world/layout';
 import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
 import type { FireworkShow } from './firework-show';
 import { createProp, mainMesh, setMoving } from './props';
+import { twinkle } from './twinkle';
 
 const REACH = 2.2;
 /** 이보다 멀리 있는 복주머니는 그리지 않는다(m). */
 const SEEN = 130;
+/** 복주머니에서 이 거리 안에 있는 사람이 찾은 사람이다(m). */
+const FINDER = 4;
 
 /** 십이지 순서대로 넣어 둔 새해 인사. 모두 이 앱을 위해 새로 쓴 글이다. */
 export const pouchNotes: readonly { animal: string; text: string }[] = [
-  { animal: '쥐', text: '작은 것도 함께 나누면 커져요. 올해도 맛있는 건 꼭 반씩 나눠 먹어요.' },
-  { animal: '소', text: '서두르지 않아도 괜찮아요. 천천히, 같은 속도로 오래 걸어가요.' },
-  { animal: '호랑이', text: '겁나는 날에는 서로의 이름을 불러요. 둘이면 호랑이보다 씩씩해요.' },
+  { animal: '쥐', text: '작은 것도 함께 나누면 커져요. 맛있는 건 온 가족이 둘러앉아 나눠 먹어요.' },
+  { animal: '소', text: '서두르지 않아도 괜찮아요. 천천히, 꾸준히 걸으면 어느새 멀리 와 있을 거예요.' },
+  { animal: '호랑이', text: '겁나는 날에는 가족의 이름을 불러요. 함께라면 호랑이보다 씩씩해요.' },
   { animal: '토끼', text: '귀를 쫑긋 세우고 들어 줄게요. 올해는 서로의 이야기를 더 많이 들어요.' },
-  { animal: '용', text: '오래 미뤄 둔 꿈 하나를 꺼내 봐요. 옆에서 제일 크게 응원할게요.' },
+  { animal: '용', text: '오래 미뤄 둔 꿈 하나를 꺼내 봐요. 온 가족이 제일 크게 응원할게요.' },
   { animal: '뱀', text: '묵은 걱정은 허물처럼 벗어 두고, 가벼운 마음으로 새해를 맞아요.' },
-  { animal: '말', text: '떠나고 싶은 날에는 바로 떠나요. 목적지는 달라도 옆자리는 언제나 서로예요.' },
-  { animal: '양', text: '포근한 말을 아끼지 않기. 고마워, 보고 싶어, 사랑해를 자주 말해요.' },
-  { animal: '원숭이', text: '하루에 한 번은 꼭 웃겨 줄게요. 웃음이 많은 한 해가 될 거예요.' },
-  { animal: '닭', text: '새벽을 가장 먼저 여는 두 사람이에요. 올해의 첫 해처럼 매일이 새로울 거예요.' },
-  { animal: '개', text: '기다려 주는 사람이 있다는 건 큰 복이에요. 돌아오면 가장 먼저 안아 줘요.' },
-  { animal: '돼지', text: '복은 두 배로, 웃음은 세 배로. 올해 우리에게 올 좋은 일을 미리 축하해요.' },
+  { animal: '말', text: '떠나고 싶은 날에는 다 함께 떠나요. 길을 헤매도 웃을 일이 더 많을 거예요.' },
+  { animal: '양', text: '올해는 양의 해예요. 포근한 말을 아끼지 않고 고마워, 보고 싶었어를 자주 말해요.' },
+  { animal: '원숭이', text: '하루에 한 번은 꼭 가족을 웃겨 주기. 웃음소리가 끊이지 않는 집이 될 거예요.' },
+  { animal: '닭', text: '새벽을 가장 먼저 여는 부지런한 한 해. 매일이 첫 해처럼 새로울 거예요.' },
+  { animal: '개', text: '집에서 기다려 주는 가족이 있다는 건 큰 복이에요. 돌아오면 꼭 안아 줘요.' },
+  { animal: '돼지', text: '복은 두 배로, 웃음은 세 배로. 올해 우리 가족에게 올 좋은 일을 미리 축하해요.' },
 ];
 
 export const countFound = (mask: number): number => {
@@ -33,7 +37,7 @@ export const countFound = (mask: number): number => {
   return count;
 };
 
-/** 물속이나 장애물 안에 놓인 복주머니를 걸어서 갈 수 있는 가장 가까운 땅으로 옮긴다. 두 화면의 지형이 같으므로 결과도 같다. */
+/** 물속이나 장애물 안에 놓인 복주머니를 걸어서 갈 수 있는 가장 가까운 땅으로 옮긴다. 모든 화면의 지형이 같으므로 결과도 같다. */
 export function settlePouches({ pouches, terrain }: Pick<WorldApi, 'pouches' | 'terrain'>): void {
   const probe = new Vector3();
   const free = (x: number, z: number): boolean => {
@@ -54,7 +58,7 @@ export function settlePouches({ pouches, terrain }: Pick<WorldApi, 'pouches' | '
   }
 }
 
-/** 온 마을에 숨어 있는 복주머니 12개. 한 사람이 찾으면 두 사람 모두 찾은 것이 된다. */
+/** 곳곳에 숨어 있는 복주머니 12개. 한 사람이 찾으면 가족 모두가 찾은 것이 된다. */
 export class Pouches implements Activity {
   private readonly mesh: InstancedMesh;
   private readonly helper = new Object3D();
@@ -65,6 +69,8 @@ export class Pouches implements Activity {
   private mask: number;
   private nearest = -1;
   private sinceGlint = 0;
+  /** 방금 내가 연 복주머니 */
+  private mineAt = -1;
 
   constructor(
     private readonly stage: Stage,
@@ -116,6 +122,7 @@ export class Pouches implements Activity {
     if (nearest < 0 || this.isFound(nearest)) return;
     stage.me.playOnce('reach');
     stage.sound.sparkle();
+    this.mineAt = nearest;
     stage.sync.update({ pouches: stage.sync.shared.pouches | (1 << nearest) });
     this.read(nearest);
   }
@@ -134,18 +141,25 @@ export class Pouches implements Activity {
     const count = countFound(pouches);
     const index = Math.log2(added & -added);
     const at = stage.world.pouches[index];
-    if (at) stage.world.hearts.emit(at, 0.6);
-    if (count === POUCHES) this.celebrate();
-    else stage.say(`${pouchNotes[index]?.animal ?? ''}띠 복주머니를 찾았어요. ${count} / ${POUCHES}`);
+    if (at) twinkle(stage.world, at, 0.6);
+    if (count === POUCHES) {
+      this.celebrate();
+      return;
+    }
+    const finder = at && index !== this.mineAt ? stage.nearest(at, FINDER) : null;
+    this.mineAt = -1;
+    stage.say(`${finder ? `${finder.name} 님이 ` : ''}${pouchNotes[index]?.animal ?? ''}띠 복주머니를 찾았어요. ${count} / ${POUCHES}`);
   }
 
   /** 열두 개를 모두 찾으면 금빛 불꽃이 바다 위로 이어진다. */
   private celebrate(): void {
-    this.stage.say('복주머니 열두 개를 모두 찾았어요. 새해 복이 가득 찼어요!');
+    this.stage.say('복주머니 열두 개를 모두 찾았어요. 우리 가족의 새해 복이 가득 찼어요!');
     this.stage.sound.sparkle();
+    this.stage.sound.applause(0.5);
+    const { stage } = map;
     for (let i = 0; i < 9; i++) {
-      this.sky.set(250 + ((i * 31) % 40), 72 + ((i * 17) % 34), -60 + i * 19);
-      this.show.launch(i % 4 === 3 ? 'heart' : i % 2 ? 'willow' : 'chrysanthemum', this.sky, 1200 + i, true, 1.2 + i * 0.75);
+      this.sky.set(stage.x - 40 + ((i * 31) % 40), 62 + ((i * 17) % 34), stage.z + (i - 4) * 19);
+      this.show.launch(i % 4 === 3 ? 'ring' : i % 2 ? 'willow' : 'chrysanthemum', this.sky, 1200 + i, true, 1.2 + i * 0.75);
     }
   }
 

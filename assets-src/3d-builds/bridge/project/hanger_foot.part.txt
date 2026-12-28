@@ -1,0 +1,17 @@
+partdown 3
+part "행어 받침" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#cfd6db"
+  made by laser then weld then coat
+
+  param x = 6.3 m "행어가 걸리는 자리"
+
+  // 윗현재에서 뻗어 나온 브래킷
+  sketch bracket_view on xz { bracket = polygon([[5.66 m, -0.95 m], [5.66 m, -0.45 m], [6.1 m, -0.12 m], [6.44 m, -0.12 m], [6.44 m, -0.42 m], [6.05 m, -0.95 m]]) }
+  bracket = extrude(bracket_view, 0.5 m, both: true)
+  // 행어 두 가닥을 붙잡는 소켓
+  sketch socket_plan on xy(-0.2 m) { sockets = circle(d: 0.19 m, center: [x, 0.16 m]) + circle(d: 0.19 m, center: [x, -0.16 m]) }
+  sockets = extrude(socket_plan, 0.62 m, draft: 2 deg)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

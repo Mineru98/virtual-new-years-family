@@ -1,0 +1,34 @@
+partdown 3
+part "볼트와 이음판" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#c9d0d6"
+  made by laser then drill then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param side = 5.5 m "트러스 가운데까지의 거리"
+
+  // 현재를 잇는 이음판
+  sketch splice_plan on yz(side + 0.21 m) {
+    splices = rect(1.1 m, 0.36 m, center: [half / 2, -0.7 m]) + rect(1.1 m, 0.34 m, center: [0, -4.625 m])
+  }
+  splice = extrude(splice_plan, 0.03 m)
+  // 이음판과 연결판의 볼트 머리
+  sketch bolt_plan on yz(side + 0.23 m) {
+    bolts = repeat(ngon(6, across: 0.075 m), at: grid(center: [half / 2, -0.7 m], count: [7, 2], step: [0.15 m, 0.2 m])) + repeat(ngon(6, across: 0.075 m), at: grid(center: [0, -4.625 m], count: [7, 2], step: [0.15 m, 0.19 m]))
+  }
+  bolts = extrude(bolt_plan, 0.045 m)
+  sketch plate_bolt_plan on yz(side + 0.25 m) {
+    plate_bolts = repeat(ngon(6, across: 0.075 m), at: grid(center: [half / 2, -4.02 m], count: [5, 3], step: [0.17 m, 0.15 m])) + repeat(ngon(6, across: 0.075 m), at: grid(center: [-half / 2, -4.02 m], count: [5, 3], step: [0.17 m, 0.15 m])) + repeat(ngon(6, across: 0.075 m), at: grid(center: [0, -1.34 m], count: [5, 3], step: [0.17 m, 0.15 m]))
+  }
+  plate_bolts = extrude(plate_bolt_plan, 0.045 m)
+  // 옆 보의 보강판
+  sketch stiffener_plan on xz(-half + 0.48 m) { fin = polygon([[5.1 m, -0.46 m], [5.38 m, -0.1 m], [5.46 m, -0.1 m], [5.46 m, -0.46 m]]) }
+  stiffener = extrude(stiffener_plan, 0.03 m)
+  stiffeners = repeat(stiffener, count: 12, by: [0, -0.9583 m, 0])
+  other_side = mirror(splice + bolts + plate_bolts + stiffener + stiffeners, across: yz)
+
+  // 빗물받이 관
+  drain = tube(along: [[4.7 m, 1.2 m, -0.3 m], [4.7 m, 1.2 m, -1.5 m]], d: 0.16 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

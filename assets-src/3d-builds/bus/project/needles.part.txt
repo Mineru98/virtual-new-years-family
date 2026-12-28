@@ -1,0 +1,37 @@
+partdown 3
+part "계기 바늘과 눈금" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#7c2416"
+  made by form
+  frame needle_0_seat = place(origin: [500 mm, -2149.5 mm, 1086 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch needle_0_plan on needle_0_seat {
+    hand = polygon([[-11.18 mm, 8.3 mm], [-13.55 mm, 3.23 mm], [44.53 mm, -21.87 mm], [45.38 mm, -20.06 mm]])
+    cap = ngon(8, across: 14.88 mm)
+    marks = turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 225 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 180 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 135 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 90 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 45 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), 0 deg) + turn(rect(10.54 mm, 3.41 mm, center: [52.08 mm, 0]), -45 deg)
+  }
+  needle_0 = extrude(needle_0_plan, 2 mm)
+  frame needle_1_seat = place(origin: [350 mm, -2149.5 mm, 1080 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch needle_1_plan on needle_1_seat {
+    hand = polygon([[6.38 mm, 5.46 mm], [1.54 mm, 8.26 mm], [-15.27 mm, -24.44 mm], [-13.53 mm, -25.44 mm]])
+    cap = ngon(8, across: 8.64 mm)
+    marks = turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 225 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 157.5 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 90 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 22.5 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), -45 deg)
+  }
+  needle_1 = extrude(needle_1_plan, 2 mm)
+  frame needle_2_seat = place(origin: [650 mm, -2149.5 mm, 1080 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch needle_2_plan on needle_2_seat {
+    hand = polygon([[-1.54 mm, 8.26 mm], [-6.38 mm, 5.46 mm], [13.53 mm, -25.44 mm], [15.27 mm, -24.44 mm]])
+    cap = ngon(8, across: 8.64 mm)
+    marks = turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 225 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 157.5 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 90 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), 22.5 deg) + turn(rect(6.12 mm, 1.98 mm, center: [30.24 mm, 0]), -45 deg)
+  }
+  needle_2 = extrude(needle_2_plan, 2 mm)
+  frame needle_3_seat = place(origin: [0, -2149.5 mm, 1080 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch needle_3_plan on needle_3_seat {
+    hand = polygon([[2.86 mm, -10.55 mm], [7.7 mm, -7.75 mm], [-18.33 mm, 33.76 mm], [-20.07 mm, 32.76 mm]])
+    hour = polygon([[-3 mm, -4 mm], [3 mm, -4 mm], [1.4 mm, 24 mm], [-1.4 mm, 24 mm]])
+    cap = ngon(8, across: 11.52 mm)
+    marks = turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 0 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 30 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 60 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 90 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 120 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 150 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 180 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 210 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 240 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 270 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 300 deg) + turn(rect(8.16 mm, 2.64 mm, center: [40.32 mm, 0]), 330 deg)
+  }
+  needle_3 = extrude(needle_3_plan, 2 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

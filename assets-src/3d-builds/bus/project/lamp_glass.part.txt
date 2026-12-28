@@ -1,0 +1,14 @@
+partdown 3
+part "헤드램프 유리" {
+  material "borosilicate" (density: 2230 kg/m3)
+  color "#dfeaec"
+  made by form
+  frame dome_left_seat = place(origin: [800 mm, -2934 mm, 712 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch dome_left_half on dome_left_seat { half = path([0, 12 mm], line([149 mm, 12 mm]), spline([[124 mm, 36 mm], [70 mm, 52 mm], [0, 58 mm]])) }
+  dome_left = revolve(dome_left_half, axis: y)
+  frame dome_right_seat = place(origin: [-800 mm, -2934 mm, 712 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch dome_right_half on dome_right_seat { half = path([0, 12 mm], line([149 mm, 12 mm]), spline([[124 mm, 36 mm], [70 mm, 52 mm], [0, 58 mm]])) }
+  dome_right = revolve(dome_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Sound } from '../src/core/sound';
 import { Instruments, MusicPlayer } from '../src/core/music';
+import { Orchestra, ScorePlayer } from '../src/core/orchestra';
+import { writeScore } from '../src/core/score';
 import { auldLangSyne, coastRoad, dawnSea, firstLight, frequency, stations, type Song } from '../src/core/songs';
 
 class FakeBuffer {
@@ -11,6 +13,9 @@ class FakeBuffer {
     readonly sampleRate: number,
   ) {
     this.data = new Float32Array(length);
+  }
+  get duration(): number {
+    return this.data.length / this.sampleRate;
   }
   getChannelData(): Float32Array {
     return this.data;
@@ -158,13 +163,16 @@ function strictContext() {
       if (ease < 0) throw new RangeError('시간이 음수입니다');
       this.current = value;
     }
+    cancelScheduledValues(at: number) {
+      finite(at);
+    }
   }
   const made: { started: number; kind: string }[] = [];
   const node = (kind: string) => {
     const self = {
       kind,
       started: 0,
-      gain: new Param(), frequency: new Param(), Q: new Param(), threshold: new Param(), ratio: new Param(),
+      gain: new Param(), frequency: new Param(), Q: new Param(), threshold: new Param(), ratio: new Param(), playbackRate: new Param(), pan: new Param(),
       buffer: null, loop: false, type: '', onended: null,
       connect(next: unknown) {
         if (!next) throw new TypeError('이을 곳이 없습니다');
@@ -186,7 +194,7 @@ function strictContext() {
   const context = {
     state: 'running', currentTime: 1, sampleRate: 48000, destination: node('destination'), made,
     createGain: () => node('gain'), createBiquadFilter: () => node('filter'), createOscillator: () => node('tone'), createBufferSource: () => node('source'),
-    createConvolver: () => node('reverb'), createDynamicsCompressor: () => node('limiter'),
+    createStereoPanner: () => node('pan'), createConvolver: () => node('reverb'), createDynamicsCompressor: () => node('limiter'),
     createBuffer: (channels: number, length: number, rate: number) => new FakeBuffer(channels, length, rate),
     resume: vi.fn(async () => {}), suspend: vi.fn(async () => {}),
   };
@@ -219,10 +227,16 @@ describe('소리', () => {
       sound.setSparkler(near);
       sound.bell(near, near > 0.5);
       sound.horn(near > 0, near);
-      for (const speed of [-6, 0, 4.2, 8.4, 13, 19.5, 40]) {
-        sound.setEngine(near > 0, speed, near, near);
-        sound.setTyres(speed, near > 0.5, near * 6, near);
+      for (const vehicle of [0, 1]) {
+        sound.horn(near > 0, near, vehicle);
+        for (const speed of [-6, 0, 4.2, 8.4, 13, 19.5, 40]) {
+          sound.setEngine(near > 0, speed, near, near, vehicle);
+          sound.setTyres(speed, near > 0.5, near * 6, near, vehicle);
+        }
       }
+      sound.bell(near, near);
+      sound.clack(near);
+      sound.applause(near);
       for (const surface of surfaces) sound.footstep(surface, near);
       sound.thump(near * 12);
     }
@@ -230,20 +244,60 @@ describe('소리', () => {
       sound.whistle(distance);
       sound.boom(distance, distance > 100);
     }
-    for (const name of ['sparkle', 'pop', 'click', 'whoosh', 'stone', 'slurp', 'door'] as const) sound[name]();
+    for (const name of ['sparkle', 'pop', 'click', 'whoosh', 'stone', 'slurp', 'door', 'paper', 'shutter'] as const) sound[name]();
     for (let left = 10; left > 0; left--) sound.tick(left);
     for (const station of [1, 2, 3, 0]) {
-      sound.setRadio(station, 1, true);
+      sound.setRadio(station, 1, true, 0);
+      sound.setRadio(stations.length - 1 - station, 0.4, false, 1);
       for (let i = 0; i < 40; i++) {
         context.currentTime += 0.2;
         vi.advanceTimersByTime(200);
       }
     }
-    sound.setMorning(true);
+    // 저녁부터 아침까지 하늘이 흐르는 동안 부른다. 쇼의 가운데로 건너뛰거나 되돌려도 괜찮다.
+    for (const clock of [-1.45, -1.2, -1, -0.9, -0.95, -0.6, -0.2, 0.4, 1, 1.4, -1.1]) {
+      sound.setSky(clock);
+      context.currentTime += 0.5;
+      vi.advanceTimersByTime(500);
+      sound.setSky(clock + 1e-4, false);
+      vi.advanceTimersByTime(200);
+    }
     sound.muted = true;
     sound.muted = false;
     vi.advanceTimersByTime(4000);
     expect(context.made.filter(({ kind, started }) => kind === 'source' && started).length).toBeGreaterThan(60);
     expect(context.resume).toHaveBeenCalled();
+  });
+
+  it('드론쇼 음악은 중간에 들어와도 그 자리부터 이어지고, 어긋나면 다시 맞춘다', () => {
+    const context = strictContext();
+    const audio = context as unknown as AudioContext;
+    const orchestra = new Orchestra(audio, new Instruments(audio));
+    const player = new ScorePlayer(audio, orchestra, context.destination as unknown as AudioNode, writeScore());
+    const sources = () => context.made.filter(({ kind, started }) => kind === 'source' && started).length;
+    while (!player.prepare());
+    const play = (from: number, seconds: number) => {
+      for (let t = 0; t < seconds; t += 0.2) {
+        player.step(from + t);
+        context.currentTime += 0.2;
+      }
+    };
+    play(90, 4);
+    expect(player.playing).toBe(true);
+    const begun = sources();
+    expect(begun).toBeGreaterThan(20);
+    // 같은 자리를 계속 듣고 있으면 이미 낸 음을 다시 내지 않는다.
+    play(94, 0.2);
+    expect(sources() - begun).toBeLessThan(20);
+    // 다른 사람이 시간을 옮기면 새 자리에서 다시 시작한다.
+    const before = sources();
+    play(148, 4);
+    expect(sources()).toBeGreaterThan(before + 20);
+    player.step(null);
+    expect(player.playing).toBe(false);
+    const stopped = sources();
+    context.currentTime += 5;
+    player.step(null);
+    expect(sources()).toBe(stopped);
   });
 });

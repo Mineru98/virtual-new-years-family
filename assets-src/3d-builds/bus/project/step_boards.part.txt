@@ -1,0 +1,20 @@
+partdown 3
+part "나무 발판" {
+  material "Oak" (density: 700 kg/m3)
+  color "#a98055"
+  made by form
+  sketch slat_left_0_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [980 mm, 0]) }
+  slat_left_0 = extrude(slat_left_0_plan, 18 mm)
+  sketch slat_left_1_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [1021 mm, 0]) }
+  slat_left_1 = extrude(slat_left_1_plan, 18 mm)
+  sketch slat_left_2_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [1062 mm, 0]) }
+  slat_left_2 = extrude(slat_left_2_plan, 18 mm)
+  sketch slat_right_0_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [-980 mm, 0]) }
+  slat_right_0 = extrude(slat_right_0_plan, 18 mm)
+  sketch slat_right_1_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [-1021 mm, 0]) }
+  slat_right_1 = extrude(slat_right_1_plan, 18 mm)
+  sketch slat_right_2_plan on xy(352 mm) { area = rect(36 mm, 2344 mm, center: [-1062 mm, 0]) }
+  slat_right_2 = extrude(slat_right_2_plan, 18 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

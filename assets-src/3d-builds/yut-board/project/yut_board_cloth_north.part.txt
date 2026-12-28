@@ -1,0 +1,10 @@
+partdown 3
+part "천 바탕" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#bfd6cc"
+  made by form
+  sketch cloth_plan on xy(18 mm) { area = polygon([[0, 0], [711.5 mm, 711.5 mm], [-711.5 mm, 711.5 mm]]) & rect(1423 mm, 1423 mm, corner: 46 mm) }
+  cloth = extrude(cloth_plan, 4.5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

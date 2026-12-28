@@ -12,7 +12,8 @@ export async function decorate(image: Blob, { names, date }: PhotoCaption): Prom
   const picture = await createImageBitmap(image);
   const unit = Math.min(picture.width, picture.height) / 100;
   const side = Math.round(unit * 4.5);
-  const foot = Math.round(unit * 23);
+  const crowd = names.length > 4;
+  const foot = Math.round(unit * (crowd ? 28 : 23));
   const canvas = document.createElement('canvas');
   canvas.width = picture.width + side * 2;
   canvas.height = picture.height + side + foot;
@@ -63,21 +64,24 @@ export async function decorate(image: Blob, { names, date }: PhotoCaption): Prom
   context.textAlign = 'left';
   const left = side + unit * 1.5;
   const room = sunX - unit * 11 - left;
-  let size = unit * 10.5;
-  do {
-    context.font = `${size}px ${HAND}`;
-    size *= 0.95;
-  } while (context.measureText('새해 복 많이 받으세요').width > room && size > unit * 3);
-  context.fillText('새해 복 많이 받으세요', left, side + picture.height + foot * 0.4);
+  /** 폭에 맞을 때까지 글씨를 줄여서 한 줄을 쓴다. */
+  const write = (text: string, y: number, largest: number) => {
+    let size = largest;
+    do {
+      context.font = `${size}px ${HAND}`;
+      size *= 0.95;
+    } while (context.measureText(text).width > room && size > unit * 2);
+    context.fillText(text, left, side + picture.height + foot * y);
+  };
+  write('새해 복 많이 받으세요', crowd ? 0.28 : 0.4, unit * 10.5);
   const day = `${date.getFullYear()}. ${date.getMonth() + 1}. ${date.getDate()}.`;
   context.fillStyle = '#5d5f7d';
-  size = unit * 5.6;
-  const line = [names.join(' 그리고 '), day].filter(Boolean).join('   ');
-  do {
-    context.font = `${size}px ${HAND}`;
-    size *= 0.95;
-  } while (context.measureText(line).width > room && size > unit * 2);
-  context.fillText(line, left, side + picture.height + foot * 0.74);
+  if (crowd) {
+    // 식구가 많으면 이름을 두 줄로 나누어 적는다.
+    const half = Math.ceil(names.length / 2);
+    write(names.slice(0, half).join(', '), 0.58, unit * 5.6);
+    write([names.slice(half).join(', '), day].join('   '), 0.82, unit * 5.6);
+  } else write([names.join(', '), day].filter(Boolean).join('   '), 0.74, unit * 5.6);
   picture.close();
   return new Promise((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('액자를 만들지 못했습니다'))), 'image/jpeg', 0.92));
 }

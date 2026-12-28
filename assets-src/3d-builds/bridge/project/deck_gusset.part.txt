@@ -1,0 +1,22 @@
+partdown 3
+part "연결판" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#d5dbe0"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param side = 5.5 m "트러스 가운데까지의 거리"
+  param top = 0.7 m "윗현재 가운데의 깊이"
+  param bottom = 4.625 m "아랫현재 가운데의 깊이"
+
+  // 사재가 만나는 자리마다 덧댄 판. 토막의 양 끝에는 반쪽씩 있다
+  sketch gusset_plan on yz(side + 0.21 m) {
+    low = polygon([[-0.95 m, -bottom - 0.2 m], [0.95 m, -bottom - 0.2 m], [0.95 m, -bottom + 0.22 m], [0.52 m, -bottom + 0.9 m], [-0.52 m, -bottom + 0.9 m], [-0.95 m, -bottom + 0.22 m]])
+    high = polygon([[-0.95 m, -top + 0.22 m], [-0.95 m, -top - 0.22 m], [-0.52 m, -top - 0.95 m], [0.52 m, -top - 0.95 m], [0.95 m, -top - 0.22 m], [0.95 m, -top + 0.22 m]])
+    plates = move(low, by: [half / 2, 0]) + move(low, by: [-half / 2, 0]) + high + (move(high, by: [half, 0]) & rect(2 * half, 6 m, center: [0, -3 m])) + (move(high, by: [-half, 0]) & rect(2 * half, 6 m, center: [0, -3 m]))
+  }
+  right_gusset = extrude(gusset_plan, 0.05 m)
+  left_gusset = mirror(right_gusset, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

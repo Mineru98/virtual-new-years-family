@@ -1,0 +1,15 @@
+partdown 3
+part "엠블럼의 해" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#d4622a"
+  made by form
+  frame nose_seat = place(origin: [0, -2942.05 mm, 806.93 mm], z: [0, -0.972599, 0.23249], x: [1, 0, 0])
+  sketch nose_plan on nose_seat {
+    sun = circle(r: 23.52 mm) & rect(100.8 mm, 33.6 mm, center: [0, 10.08 mm])
+    rays = turn(rect(19.04 mm, 6.72 mm, center: [42.56 mm, 0]), 18 deg) + turn(rect(19.04 mm, 6.72 mm, center: [42.56 mm, 0]), 54 deg) + turn(rect(19.04 mm, 6.72 mm, center: [42.56 mm, 0]), 90 deg) + turn(rect(19.04 mm, 6.72 mm, center: [42.56 mm, 0]), 126 deg) + turn(rect(19.04 mm, 6.72 mm, center: [42.56 mm, 0]), 162 deg)
+    sea = rect(96.32 mm, 6.72 mm, center: [0, -17.92 mm]) + rect(62.72 mm, 6.72 mm, center: [0, -32.48 mm])
+  }
+  nose_sunrise = extrude(nose_plan, 3 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 3
+part "현판의 바탕" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#254f55"
+  made by form
+  sketch panel_plan on xz(46 mm) { area = path([-1095 mm, 1750 mm], spline([[-912.5 mm, 1759.78 mm], [-730 mm, 1767.78 mm], [-547.5 mm, 1774 mm], [-365 mm, 1778.44 mm], [-182.5 mm, 1781.11 mm], [0, 1782 mm], [182.5 mm, 1781.11 mm], [365 mm, 1778.44 mm], [547.5 mm, 1774 mm], [730 mm, 1767.78 mm], [912.5 mm, 1759.78 mm], [1095 mm, 1750 mm]]), line([1095 mm, 1962 mm]), spline([[912.5 mm, 1989.5 mm], [730 mm, 2012 mm], [547.5 mm, 2029.5 mm], [365 mm, 2042 mm], [182.5 mm, 2049.5 mm], [0, 2052 mm], [-182.5 mm, 2049.5 mm], [-365 mm, 2042 mm], [-547.5 mm, 2029.5 mm], [-730 mm, 2012 mm], [-912.5 mm, 1989.5 mm], [-1095 mm, 1962 mm]])) }
+  panel = extrude(panel_plan, 5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

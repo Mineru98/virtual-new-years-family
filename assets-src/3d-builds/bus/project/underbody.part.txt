@@ -1,0 +1,10 @@
+partdown 3
+part "차축과 배기관" {
+  material "1018 steel"
+  color "#4a4845"
+  made by form
+  axle_front = tube(along: [[-830 mm, -1750 mm, 380 mm], [830 mm, -1750 mm, 380 mm]], d: 70 mm, bend: 0)
+  axle_rear = tube(along: [[-830 mm, 1750 mm, 380 mm], [830 mm, 1750 mm, 380 mm]], d: 70 mm, bend: 0)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

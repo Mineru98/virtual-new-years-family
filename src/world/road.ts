@@ -1,5 +1,5 @@
-import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial } from 'three';
-import { groundChunk, groundUniforms } from './ground';
+import { BufferAttribute, BufferGeometry, Group, Mesh, ShaderMaterial } from 'three';
+import { beamChunk, groundChunk, groundUniforms } from './ground';
 import type { Land } from './land';
 import { ROAD_HALF_WIDTH } from './layout';
 import { airChunk, light, litChunk, outputChunk, panoChunk, shadowChunk } from './light';
@@ -15,15 +15,18 @@ const PROFILE: [number, number][] = [
   [ROAD_HALF_WIDTH + 0.75, 0.2],
 ];
 
+/** 한 토막에 넣는 도로의 점(2 m 간격)의 수. 화면 밖의 토막은 그리지 않는다. */
+const PART = 172;
+
 /** 해안 도로. 낡은 아스팔트와 차선, 새벽 이슬에 젖어 번들거리는 자리를 그린다. */
-export function createRoad(land: Land, shadows: boolean): Mesh {
+export function createRoad(land: Land, shadows: boolean): Group {
   const { road } = land.data;
   const count = road.length;
   const width = PROFILE.length;
   const positions = new Float32Array((count + 1) * width * 3);
   const normals = new Float32Array((count + 1) * width * 3);
   const track = new Float32Array((count + 1) * width * 2);
-  const index: number[] = [];
+  const parts: number[][] = [];
   let along = 0;
   for (let i = 0; i <= count; i++) {
     const p = road[i % count];
@@ -41,15 +44,13 @@ export function createRoad(land: Land, shadows: boolean): Mesh {
       normals.set([n[0] / l, n[1] / l, n[2] / l], v * 3);
       track.set([across, along], v * 2);
       if (i === count || k === width - 1) return;
-      index.push(v, v + 1, v + width, v + 1, v + width + 1, v + width);
+      (parts[Math.floor(i / PART)] ??= []).push(v, v + 1, v + width, v + 1, v + width + 1, v + width);
     });
     along += Math.hypot(b[0] - p[0], b[1] - p[1]);
   }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
-  geometry.setAttribute('track', new BufferAttribute(track, 2));
-  geometry.setIndex(index);
+  const position = new BufferAttribute(positions, 3);
+  const normal = new BufferAttribute(normals, 3);
+  const tracks = new BufferAttribute(track, 2);
   const material = new ShaderMaterial({
     transparent: true,
     defines: shadows ? { USE_DYNAMIC_SHADOW: '' } : {},
@@ -82,6 +83,7 @@ ${panoChunk}
 ${litChunk}
 ${shadowChunk}
 ${groundChunk}
+${beamChunk}
 float band(float x, float center, float half_, float soft) { return smoothstep(half_ + soft, half_ - soft, abs(x - center)); }
 void main() {
   vec3 toEye = cameraPosition - vAt;
@@ -118,9 +120,12 @@ void main() {
   albedo = mix(albedo, vec3(0.5, 0.56, 0.66), frost);
 
   vec3 M = normalize(N + vec3(bump.x, 0.0, bump.y) * mix(0.55, 0.12, damp));
-  float ao = texture2D(uLand, worldUv(vAt.xz)).w;
-  float seen = sunVisible(vAt.xz, 0.0, uSunAngle) * dynamicShadow(vAt, N);
-  vec3 lit = ambient(M) * ao * (0.7 + 0.5 * bump.z) + uSun * max(dot(M, uSunDir) + 0.01, 0.0) * seen + lampLight(vAt, M, 0.1);
+  vec4 land = texture2D(uLand, worldUv(vAt.xz));
+  // 바다 위의 다리에서는 아래쪽 땅의 그늘을 받지 않는다.
+  float lift = max(vAt.y - max(land.z, 0.0) - 0.5, 0.0);
+  float ao = mix(land.w, 1.0, min(lift, 1.0));
+  float seen = sunVisible(vAt.xz, lift, uSunAngle) * dynamicShadow(vAt, N);
+  vec3 lit = ambient(M) * ao * (0.7 + 0.5 * bump.z) + uSun * max(dot(M, uSunDir) + 0.01, 0.0) * seen + lampLight(vAt, M, 0.1) + headBeam(vAt) * (0.7 + 0.6 * bump.z);
   vec3 color = albedo * lit;
   float f = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 R = reflect(-V, normalize(mix(M, N, 0.75)));
@@ -133,9 +138,20 @@ void main() {
   ${outputChunk}
 }`,
   });
-  const mesh = new Mesh(geometry, material);
-  mesh.name = 'road';
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 55;
-  return mesh;
+  const group = new Group();
+  parts.forEach((index, i) => {
+    const geometry = new BufferGeometry();
+    const from = i * PART * width;
+    const size = Math.min(PART + 1, count + 1 - i * PART) * width;
+    const cut = ({ array, itemSize }: BufferAttribute) => new BufferAttribute(array.slice(from * itemSize, (from + size) * itemSize), itemSize);
+    geometry.setAttribute('position', cut(position));
+    geometry.setAttribute('normal', cut(normal));
+    geometry.setAttribute('track', cut(tracks));
+    geometry.setIndex(index.map((v) => v - from));
+    const mesh = new Mesh(geometry, material);
+    mesh.name = 'road';
+    mesh.renderOrder = 55;
+    group.add(mesh);
+  });
+  return group;
 }

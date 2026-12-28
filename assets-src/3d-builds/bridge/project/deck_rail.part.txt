@@ -1,0 +1,19 @@
+partdown 3
+part "난간 가로대" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#eef1f3"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param height = 1.16 m "손스침의 높이"
+
+  // 넓적한 손스침과 가로대 세 줄
+  sketch rail_section on xz {
+    handrail = polygon([[4.985 m, height - 0.02 m], [5.015 m, height - 0.04 m], [5.085 m, height - 0.04 m], [5.115 m, height - 0.02 m], [5.115 m, height + 0.015 m], [5.085 m, height + 0.035 m], [5.015 m, height + 0.035 m], [4.985 m, height + 0.015 m]])
+    bars = repeat(ngon(6, across: 0.05 m), at: [[5.08 m, 0.89 m], [5.105 m, 0.64 m], [5.13 m, 0.39 m]])
+  }
+  rails = extrude(rail_section, 2 * half, both: true)
+  other_side = mirror(rails, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

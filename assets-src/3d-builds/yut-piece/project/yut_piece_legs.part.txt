@@ -1,0 +1,20 @@
+partdown 3
+part "다리" {
+  material "Birch" (density: 640 kg/m3)
+  color "#e2bd92"
+  made by form
+  frame leg_0_seat = place(origin: [15 mm, -18 mm, 18 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch leg_0_half on leg_0_seat { half = polygon([[0, 0], [6.4 mm, 0], [6 mm, 12 mm], [8 mm, 26 mm], [0, 26 mm]]) }
+  leg_0 = revolve(leg_0_half, axis: y)
+  frame leg_1_seat = place(origin: [-15 mm, -18 mm, 18 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch leg_1_half on leg_1_seat { half = polygon([[0, 0], [6.4 mm, 0], [6 mm, 12 mm], [8 mm, 26 mm], [0, 26 mm]]) }
+  leg_1 = revolve(leg_1_half, axis: y)
+  frame leg_2_seat = place(origin: [15 mm, 27 mm, 18 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch leg_2_half on leg_2_seat { half = polygon([[0, 0], [6.4 mm, 0], [6 mm, 12 mm], [8 mm, 26 mm], [0, 26 mm]]) }
+  leg_2 = revolve(leg_2_half, axis: y)
+  frame leg_3_seat = place(origin: [-15 mm, 27 mm, 18 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch leg_3_half on leg_3_seat { half = polygon([[0, 0], [6.4 mm, 0], [6 mm, 12 mm], [8 mm, 26 mm], [0, 26 mm]]) }
+  leg_3 = revolve(leg_3_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,50 @@
+partdown 3
+part "나무 바닥" {
+  material "Oak" (density: 700 kg/m3)
+  color "#a98055"
+  made by form
+  sketch deck_0_plan on xy(530 mm) {
+    b0 = rect(200.33 mm, 1048 mm, center: [-518.33 mm, -1724 mm])
+    b1 = rect(200.33 mm, 1048 mm, center: [-311 mm, -1724 mm])
+    b2 = rect(200.33 mm, 1048 mm, center: [-103.67 mm, -1724 mm])
+    b3 = rect(200.33 mm, 1048 mm, center: [103.67 mm, -1724 mm])
+    b4 = rect(200.33 mm, 1048 mm, center: [311 mm, -1724 mm])
+    b5 = rect(200.33 mm, 1048 mm, center: [518.33 mm, -1724 mm])
+  }
+  deck_0 = extrude(deck_0_plan, 12 mm)
+  sketch deck_1_plan on xy(630 mm) {
+    b0 = rect(228 mm, 1030 mm, center: [-822.5 mm, -635 mm])
+    b1 = rect(228 mm, 1030 mm, center: [-587.5 mm, -635 mm])
+    b2 = rect(228 mm, 1030 mm, center: [-352.5 mm, -635 mm])
+    b3 = rect(228 mm, 1030 mm, center: [-117.5 mm, -635 mm])
+    b4 = rect(228 mm, 1030 mm, center: [117.5 mm, -635 mm])
+    b5 = rect(228 mm, 1030 mm, center: [352.5 mm, -635 mm])
+    b6 = rect(228 mm, 1030 mm, center: [587.5 mm, -635 mm])
+    b7 = rect(228 mm, 1030 mm, center: [822.5 mm, -635 mm])
+  }
+  deck_1 = extrude(deck_1_plan, 12 mm)
+  sketch deck_2_plan on xy(730 mm) {
+    b0 = rect(228 mm, 1030 mm, center: [-822.5 mm, 445 mm])
+    b1 = rect(228 mm, 1030 mm, center: [-587.5 mm, 445 mm])
+    b2 = rect(228 mm, 1030 mm, center: [-352.5 mm, 445 mm])
+    b3 = rect(228 mm, 1030 mm, center: [-117.5 mm, 445 mm])
+    b4 = rect(228 mm, 1030 mm, center: [117.5 mm, 445 mm])
+    b5 = rect(228 mm, 1030 mm, center: [352.5 mm, 445 mm])
+    b6 = rect(228 mm, 1030 mm, center: [587.5 mm, 445 mm])
+    b7 = rect(228 mm, 1030 mm, center: [822.5 mm, 445 mm])
+  }
+  deck_2 = extrude(deck_2_plan, 12 mm)
+  sketch deck_3_plan on xy(830 mm) {
+    b0 = rect(228 mm, 1046 mm, center: [-822.5 mm, 1533 mm])
+    b1 = rect(228 mm, 1046 mm, center: [-587.5 mm, 1533 mm])
+    b2 = rect(228 mm, 1046 mm, center: [-352.5 mm, 1533 mm])
+    b3 = rect(228 mm, 1046 mm, center: [-117.5 mm, 1533 mm])
+    b4 = rect(228 mm, 1046 mm, center: [117.5 mm, 1533 mm])
+    b5 = rect(228 mm, 1046 mm, center: [352.5 mm, 1533 mm])
+    b6 = rect(228 mm, 1046 mm, center: [587.5 mm, 1533 mm])
+    b7 = rect(228 mm, 1046 mm, center: [822.5 mm, 1533 mm])
+  }
+  deck_3 = extrude(deck_3_plan, 12 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

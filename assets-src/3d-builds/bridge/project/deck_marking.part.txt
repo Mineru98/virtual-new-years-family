@@ -1,0 +1,20 @@
+partdown 3
+part "차선" {
+  material "Road paint" (density: 1900 kg/m3)
+  color "#f1f1ec"
+  made by "paving" then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+
+  // 가장자리의 흰 실선 두 줄
+  sketch white_plan on xy(-0.01 m) {
+    white = rect(0.12 m, 2 * half, center: [3.08 m, 0]) + rect(0.12 m, 2 * half, center: [-3.08 m, 0])
+  }
+  white_line = extrude(white_plan, 0.022 m)
+  // 가운데의 노란 점선
+  sketch yellow_plan on xy(0.02 m) { yellow = rect(0.13 m, 5.6 m) }
+  yellow_line = extrude(yellow_plan, 0.018 m)
+  color yellow_line "#e0a52e"
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

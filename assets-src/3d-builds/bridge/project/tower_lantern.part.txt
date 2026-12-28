@@ -1,0 +1,12 @@
+partdown 3
+part "문 위의 등" {
+  material "Polycarbonate" (density: 1200 kg/m3)
+  color "#ffd9a0"
+  made by mold
+
+  // 차양 아래에 달린 작은 등
+  sketch plan on xy(6.02 m) { lamp = rect(0.5 m, 0.14 m, center: [8.62 m, -3.5 m]) + rect(0.5 m, 0.14 m, center: [8.62 m, 3.5 m]) + rect(0.5 m, 0.14 m, center: [-8.62 m, -3.5 m]) + rect(0.5 m, 0.14 m, center: [-8.62 m, 3.5 m]) }
+  lamp = extrude(plan, 0.14 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

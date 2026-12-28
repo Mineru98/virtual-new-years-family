@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "world": "node scripts/world/build-terrain.mjs gwangalli && node scripts/world/build-terrain.mjs village && node scripts/world/far-models.mjs && node scripts/world/manifest.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

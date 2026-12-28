@@ -1,0 +1,16 @@
+partdown 3
+part "앵커리지 몸체" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#a9a79f"
+  made by cast
+
+  // 바닷속까지 내려가는 기초
+  sketch base_plan on xy(-7 m) { outline = rect(22 m, 36 m, center: [0, -0.9 m], corner: 3 m) }
+  footing = extrude(base_plan, 9 m)
+  footing_rim = chamfer(edges(footing.top, footing.sides), 0.5 m)
+  // 두 벽을 묶고 아래층 도로를 받치는 몸체
+  sketch core_view on yz(-6 m) { core = polygon([[12.4 m, 1.8 m], [8.7 m, 14.95 m], [-12.6 m, 14.95 m], [-15.4 m, 1.8 m]]) }
+  core = extrude(core_view, 12 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

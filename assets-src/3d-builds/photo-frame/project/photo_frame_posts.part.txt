@@ -1,0 +1,30 @@
+partdown 3
+part "나무 기둥" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#83522b"
+  made by form
+  frame post_left_seat = place(origin: [1212 mm, 45 mm, 60 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch post_left_plan on post_left_seat { area = rect(150 mm, 1700 mm, center: [0, 850 mm]) }
+  post_left = extrude(post_left_plan, 90 mm)
+  post_left_edge = chamfer(edges(post_left.end), 9 mm)
+  sketch foot_left_plan on xy(0) { area = rect(190 mm, 540 mm, center: [1212 mm, 60 mm], corner: 26 mm) }
+  foot_left = extrude(foot_left_plan, 92 mm)
+  foot_left_edge = chamfer(edges(foot_left.top), 14 mm)
+  brace_left = sew([
+    [[[1186 mm, 303.32 mm, 88.02 mm], [1238 mm, 303.32 mm, 88.02 mm], [1238 mm, 303.32 mm, 88.02 mm], [1238 mm, 266.68 mm, 71.98 mm], [1238 mm, 266.68 mm, 71.98 mm], [1186 mm, 266.68 mm, 71.98 mm], [1186 mm, 266.68 mm, 71.98 mm], [1186 mm, 303.32 mm, 88.02 mm]],
+     [[1186 mm, 58.32 mm, 648.02 mm], [1238 mm, 58.32 mm, 648.02 mm], [1238 mm, 58.32 mm, 648.02 mm], [1238 mm, 21.68 mm, 631.98 mm], [1238 mm, 21.68 mm, 631.98 mm], [1186 mm, 21.68 mm, 631.98 mm], [1186 mm, 21.68 mm, 631.98 mm], [1186 mm, 58.32 mm, 648.02 mm]]]
+  ])
+  frame post_right_seat = place(origin: [-1212 mm, 45 mm, 60 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch post_right_plan on post_right_seat { area = rect(150 mm, 1700 mm, center: [0, 850 mm]) }
+  post_right = extrude(post_right_plan, 90 mm)
+  post_right_edge = chamfer(edges(post_right.end), 9 mm)
+  sketch foot_right_plan on xy(0) { area = rect(190 mm, 540 mm, center: [-1212 mm, 60 mm], corner: 26 mm) }
+  foot_right = extrude(foot_right_plan, 92 mm)
+  foot_right_edge = chamfer(edges(foot_right.top), 14 mm)
+  brace_right = sew([
+    [[[-1238 mm, 303.32 mm, 88.02 mm], [-1186 mm, 303.32 mm, 88.02 mm], [-1186 mm, 303.32 mm, 88.02 mm], [-1186 mm, 266.68 mm, 71.98 mm], [-1186 mm, 266.68 mm, 71.98 mm], [-1238 mm, 266.68 mm, 71.98 mm], [-1238 mm, 266.68 mm, 71.98 mm], [-1238 mm, 303.32 mm, 88.02 mm]],
+     [[-1238 mm, 58.32 mm, 648.02 mm], [-1186 mm, 58.32 mm, 648.02 mm], [-1186 mm, 58.32 mm, 648.02 mm], [-1186 mm, 21.68 mm, 631.98 mm], [-1186 mm, 21.68 mm, 631.98 mm], [-1238 mm, 21.68 mm, 631.98 mm], [-1238 mm, 21.68 mm, 631.98 mm], [-1238 mm, 58.32 mm, 648.02 mm]]]
+  ])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "눈과 코" {
+  material "Birch" (density: 640 kg/m3)
+  color "#2f211a"
+  made by form
+  frame eye_left_seat = place(origin: [9.2 mm, -52.6 mm, 92 mm], z: [0.050394, -0.091625, -0.994518], x: [0.876216, 0.481919, 0])
+  sketch eye_left_half on eye_left_seat { half = path([0, 0], line([2.6 mm, 0]), spline([[2 mm, 1.4 mm], [0, 2 mm]])) }
+  eye_left = revolve(eye_left_half, axis: y)
+  frame eye_right_seat = place(origin: [-9.2 mm, -52.6 mm, 92 mm], z: [-0.050394, -0.091625, -0.994518], x: [0.876216, -0.481919, 0])
+  sketch eye_right_half on eye_right_seat { half = path([0, 0], line([2.6 mm, 0]), spline([[2 mm, 1.4 mm], [0, 2 mm]])) }
+  eye_right = revolve(eye_right_half, axis: y)
+  frame nose_seat = place(origin: [0, -61.4 mm, 84.5 mm], z: [0, -0.242536, -0.970143], x: [1, 0, 0])
+  sketch nose_half on nose_seat { half = path([0, 0], line([3.2 mm, 0]), spline([[2.4 mm, 1.4 mm], [0, 2 mm]])) }
+  nose = revolve(nose_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

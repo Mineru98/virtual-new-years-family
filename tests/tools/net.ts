@@ -1,7 +1,9 @@
 import { vi } from 'vitest';
 import { Emitter } from '../../src/core/emitter';
-import type { LinkStatus, Message } from '../../src/net/messages';
-import type { Transport, TransportEvents } from '../../src/net/transport';
+import type { Message, Profile } from '../../src/net/messages';
+import type { Page } from '../../src/net/page';
+import type { RoomState, Transport, TransportEvents } from '../../src/net/transport';
+import { isId, isMessage } from '../../src/net/validate';
 
 export class MemoryStorage {
   readonly data = new Map<string, string>();
@@ -13,101 +15,129 @@ export class MemoryStorage {
   }
 }
 
-const copy = (message: Message): Message => JSON.parse(JSON.stringify(message)) as Message;
+export const profile = (name: string, change: Partial<Profile> = {}): Profile => ({ name, figure: 'dad', tint: 0, key: `key-${name.codePointAt(0)}`, away: false, ...change });
 
-/** 두 통로를 메모리에서 잇는다. 메시지는 쌓아 두었다가 deliver를 부를 때 실제 통신처럼 JSON으로 바꿔 전달한다. */
-export class Wire {
-  readonly sent: Message[] = [];
-  private readonly queue: (() => void)[] = [];
-  private online = false;
-  readonly left: Transport;
-  readonly right: Transport;
+/** Hub에 들어온 한 사람의 통로 */
+export class HubLine implements Transport {
+  readonly events = new Emitter<TransportEvents>();
+  inside = false;
+  order = 0;
+  private creator = false;
 
-  constructor() {
-    const make = (): Transport => ({ events: new Emitter<TransportEvents>(), send: () => {}, close: () => {} });
-    this.left = make();
-    this.right = make();
-    this.left.send = (message) => this.push(message, this.right);
-    this.right.send = (message) => this.push(message, this.left);
+  constructor(
+    private readonly hub: Hub,
+    readonly id: string,
+  ) {}
+
+  get rank(): number {
+    return (this.creator ? 1 : 0) + 0.5 - this.order / 1000;
+  }
+  open({ creator }: { creator: boolean }): void {
+    this.creator = creator;
+    this.hub.enter(this);
+  }
+  rename(): void {}
+  earlier(id: string): boolean {
+    const other = this.hub.lines.find((line) => line.id === id);
+    return other !== undefined && other.order < this.order;
+  }
+  send(message: Message, to?: readonly string[]): void {
+    this.hub.push(this, message, to);
+  }
+  close(): void {
+    this.hub.leave(this);
+  }
+  state(state: RoomState): void {
+    this.events.emit('state', state);
+  }
+}
+
+/**
+ * 여러 사람의 Sync를 메모리에서 잇는 방. 통신 없이 게임과 상태 맞추기만 시험할 때 쓴다.
+ *   const hub = new Hub();
+ *   const a = new Sync(hub.line('a'), 'room', true, profile('가'), new MemoryStorage());
+ * 메시지는 쌓아 두었다가 deliver를 부를 때 실제 통신처럼 JSON으로 바꿔 전달한다. 게임의 시험에서는 매 프레임 부르면 된다.
+ * Sync는 인사를 타이머로 조금 늦게 보내므로, 가짜 시계를 쓰면 0.3초쯤 흘려보낸 뒤에 서로 만난다. (settle이 대신해 준다)
+ */
+export class Hub {
+  readonly lines: HubLine[] = [];
+  readonly sent: { from: string; message: Message }[] = [];
+  private queue: { from: HubLine; to: HubLine; text: string }[] = [];
+  private entered = 0;
+
+  /** id는 영어 글자와 숫자로만 짓는다. */
+  line(id: string): HubLine {
+    if (!isId(id)) throw new Error(`id로 쓸 수 없습니다: ${id}`);
+    const line = new HubLine(this, id);
+    this.lines.push(line);
+    return line;
   }
 
-  private push(message: Message, to: Transport): void {
-    if (!this.online) return;
-    this.sent.push(message);
-    this.queue.push(() => to.events.emit('message', copy(message)));
+  enter(line: HubLine): void {
+    if (line.inside) return;
+    line.inside = true;
+    line.order = ++this.entered;
+    for (const other of this.lines) {
+      if (other === line || !other.inside) continue;
+      other.events.emit('join', line.id);
+      line.events.emit('join', other.id);
+    }
+  }
+
+  leave(line: HubLine): void {
+    if (!line.inside) return;
+    line.inside = false;
+    this.queue = this.queue.filter(({ from, to }) => from !== line && to !== line);
+    for (const other of this.lines) {
+      if (other === line || !other.inside) continue;
+      other.events.emit('leave', line.id);
+      line.events.emit('leave', other.id);
+    }
+  }
+
+  push(from: HubLine, message: Message, to?: readonly string[]): void {
+    if (!from.inside) return;
+    this.sent.push({ from: from.id, message });
+    const text = JSON.stringify(message);
+    for (const line of this.lines) if (line !== from && line.inside && (!to || to.includes(line.id))) this.queue.push({ from, to: line, text });
   }
 
   deliver(): void {
-    while (this.queue.length) this.queue.shift()?.();
+    for (let next = this.queue.shift(); next; next = this.queue.shift()) {
+      const message = JSON.parse(next.text) as unknown;
+      if (!isMessage(message)) throw new Error(`모양이 틀린 메시지입니다: ${next.text}`);
+      if (next.to.inside) next.to.events.emit('message', { from: next.from.id, message });
+    }
   }
 
-  setStatus(status: LinkStatus): void {
-    this.online = status === 'connected';
-    if (!this.online) this.queue.length = 0;
-    this.left.events.emit('status', status);
-    this.right.events.emit('status', status);
-    this.deliver();
-  }
-}
-
-/** 받은 메시지를 구독자 모두에게 돌려주는 가짜 MQTT 서버 */
-export class FakeSocket {
-  static readonly OPEN = 1;
-  static all: FakeSocket[] = [];
-  static down = false;
-  readyState = 0;
-  frozen = false;
-  binaryType = '';
-  onopen: () => void = () => {};
-  onmessage: (event: { data: ArrayBuffer }) => void = () => {};
-  onclose: () => void = () => {};
-
-  constructor() {
-    FakeSocket.all.push(this);
-    setTimeout(() => {
-      if (FakeSocket.down) {
-        this.close();
-        return;
-      }
-      this.readyState = 1;
-      this.onopen();
-    }, 10);
-  }
-
-  send(packet: Uint8Array): void {
-    if (this.frozen) return;
-    const reply = (...bytes: number[]) => this.receive(Uint8Array.from(bytes));
-    const type = packet[0] >> 4;
-    if (type === 1) reply(0x20, 2, 0, 0);
-    if (type === 8) reply(0x90, 3, 0, 1, 0);
-    if (type === 3) for (const socket of FakeSocket.all) if (socket.readyState === 1 && !socket.frozen) socket.receive(packet);
-  }
-
-  receive(bytes: Uint8Array): void {
-    this.onmessage({ data: Uint8Array.from(bytes).buffer });
-  }
-
-  close(): void {
-    this.readyState = 3;
-    // 멈춘 소켓은 닫아 달라고 해도 알림이 오지 않을 수 있다.
-    if (!this.frozen) this.onclose();
+  /** 가짜 시계를 흘려보내면서 메시지를 전달한다. */
+  settle(ms = 400): void {
+    for (let t = 0; t < ms; t += 20) {
+      vi.advanceTimersByTime(20);
+      this.deliver();
+    }
   }
 }
 
-/** 화면이 없는 환경에서 쓰는 window와 document. 이벤트를 직접 일으킬 수 있다. */
-export function fakePage() {
-  const listeners = new Map<string, Set<() => void>>();
-  const target = {
-    addEventListener: (type: string, listener: () => void) => void (listeners.get(type) ?? listeners.set(type, new Set()).get(type))?.add(listener),
-    removeEventListener: (type: string, listener: () => void) => void listeners.get(type)?.delete(listener),
-  };
-  const page = {
-    hidden: false,
-    fire: (type: string) => listeners.get(type)?.forEach((listener) => listener()),
-  };
-  vi.stubGlobal('window', target);
-  vi.stubGlobal('document', Object.defineProperty({ ...target }, 'hidden', { get: () => page.hidden }));
-  return page;
+/** 한 사람의 창. 이벤트를 직접 일으킬 수 있다. */
+export class FakePage implements Page {
+  hidden = false;
+  private readonly listeners = new Map<string, Set<() => void>>();
+
+  on(type: string, listener: () => void): () => void {
+    const set = this.listeners.get(type) ?? new Set();
+    this.listeners.set(type, set.add(listener));
+    return () => void set.delete(listener);
+  }
+
+  fire(type: string): void {
+    for (const listener of [...(this.listeners.get(type) ?? [])]) listener();
+  }
+
+  show(visible: boolean): void {
+    this.hidden = !visible;
+    this.fire('visibilitychange');
+  }
 }
 
 export const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });

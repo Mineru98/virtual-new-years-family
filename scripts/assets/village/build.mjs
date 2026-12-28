@@ -14,7 +14,7 @@ import { PROPS } from './props.mjs';
 import { bridgeRoad, coast } from './coast.mjs';
 import { place } from './placements.mjs';
 import { loadTerrain } from './terrain.mjs';
-import { roadLoop } from '../../../src/world/layout.ts';
+import { roadLoop } from './map.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const args = process.argv.slice(2);
@@ -49,7 +49,7 @@ if (wants('village')) await save(make(VILLAGE), 'village.glb', { separate: true,
 const terrain = await loadTerrain(root);
 if (wants('coast')) await save(make(coast(bridgeRoad(terrain?.road, roadLoop))), 'coast.glb', { separate: true, samples: 64, distance: 2.6, floor: -5, strength: 0.9 });
 if (wants('placements')) {
-  const { data, notes } = place(terrain), file = path.join(root, 'public/models/village.json');
+  const { data, notes } = place(terrain), file = path.join(root, 'public/world/village/village.json');
   await writeFile(file, JSON.stringify(data));
   console.log(`village.json: ${Object.entries(data).filter(([, v]) => Array.isArray(v)).map(([k, v]) => `${k} ${v.length}`).join(', ')}, ${(JSON.stringify(data).length / 1024).toFixed(1)} KB`);
   for (const n of notes) console.log(`확인: ${n}`);

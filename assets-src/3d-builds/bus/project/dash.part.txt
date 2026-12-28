@@ -1,0 +1,14 @@
+partdown 3
+part "나무 계기판" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#8c4f28"
+  made by form
+  sketch plank_plan on xz(2242 mm) { board = rect(1860 mm, 196 mm, center: [0, 1070 mm], corner: 52 mm) }
+  plank = extrude(plank_plan, 90 mm, down: true)
+  plank_edge = fillet(edges(plank.start), 9 mm)
+  sketch glove_plan on plank.end { line = rect(420 mm, 128 mm, center: [-500 mm, 1078 mm], corner: 16 mm) - rect(412 mm, 120 mm, center: [-500 mm, 1078 mm], corner: 12 mm) }
+  glove_gap = cut(glove_plan, depth: 6 mm)
+  color glove_gap "#3a2010"
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

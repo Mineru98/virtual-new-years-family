@@ -42,7 +42,8 @@ export async function boot({ nogl = false, query = '', hash = '', relay = '', ..
     get debug() {
       return game.debug;
     },
-    enter(name) {
+    /** 이름을 쓰지 않으면 고른 모습이 이름이 된다. */
+    enter(name = '') {
       find('.enter input').value = name;
       find('form').dispatchEvent(new env.window.Event('submit', { cancelable: true }));
     },

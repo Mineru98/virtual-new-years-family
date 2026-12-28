@@ -15,8 +15,8 @@ out vec4 outColor;
 uniform sampler2D uT, uM;
 uniform vec3 uSunDir, uCloudAmbient;
 uniform vec2 uSunAz, uDrift;
-uniform float uExposure, uCurve, uKey, uDawn;
-uniform vec3 uFloor, uTint;
+uniform float uExposure, uCurve, uKey, uDawn, uDusk, uGleam, uNorth;
+uniform vec3 uFloor, uTint, uGlow, uHaze;
 const float PI = 3.14159265, RG = 6360.0, RT = 6460.0;
 const vec3 BR = vec3(5.802e-3, 13.558e-3, 33.1e-3);
 const float BM = 5.3946e-3, AM = 5.94e-4;
@@ -153,8 +153,8 @@ void main() {
   vec3 color = sky;
   float seen = 1.0;
   vec2 heading = dir.xz / max(ce, 1e-4);
-  // 해가 떠오르는 자리는 비워 둔다.
-  float toward = exp(-az * az / 0.055) * exp(-el * el / 0.012);
+  // 해가 떠오르는 자리는 비워 둔다. 한밤에는 어느 쪽이 해 쪽인지 드러나지 않아야 한다.
+  float toward = exp(-az * az / 0.055) * exp(-el * el / 0.012) * uGleam;
   {
     float h = 9.0, t = -r0 * mu + sqrt(r0 * r0 * (mu * mu - 1.0) + (RG + h) * (RG + h));
     vec2 p = dir.xz * t + uDrift * 60.0;
@@ -166,7 +166,7 @@ void main() {
     float h = 3.6, t = -r0 * mu + sqrt(r0 * r0 * (mu * mu - 1.0) + (RG + h) * (RG + h));
     vec2 p = dir.xz * t + uDrift * 34.0;
     // 북쪽 하늘에 구름이 많고, 해 쪽 낮은 하늘은 트여 있다.
-    float open = toward * 0.7 - 0.10 * sin(az * 1.0 + 0.6) + 0.10 + smoothstep(0.5, 1.4, el) * 0.12;
+    float open = toward * 0.7 - 0.10 * sin(az + uNorth + 0.6) + 0.10 + smoothstep(0.5, 1.4, el) * 0.12;
     float d = middle(p, open) * smoothstep(190.0, 90.0, t);
     if (d > 0.0) {
       float shade = 0.0;
@@ -189,6 +189,20 @@ void main() {
   // 첫 여명의 띠는 붉은색보다 호박색에 가깝다.
   color *= mix(vec3(1.0), vec3(0.82, 1.22, 1.35), uDawn * smoothstep(0.3, 0.0, el));
   color *= mix(vec3(1.0), uTint, smoothstep(0.03, 0.42, el));
-  outColor = vec4(shape(color * uExposure) + uFloor * (0.6 + 0.4 * dir.y), seen);
+  vec3 shaped = shape(color * uExposure);
+  if (uDusk > 0.0) {
+    // 해가 진 뒤 반대쪽 바다 위로 푸른 지구의 그림자가 떠오르고, 그 위에 분홍빛 띠가 걸린다. 해가 내려갈수록 띠는 높아지며 옅어진다.
+    float behind = uDusk * smoothstep(0.55, -0.6, cos(az)) * seen;
+    float belt = 0.05 - 1.9 * uSunDir.y;
+    float rose = smoothstep(-0.135, -0.05, uSunDir.y);
+    vec3 shadow = vec3(0.105, 0.128, 0.225), blush = mix(vec3(0.15, 0.135, 0.235), vec3(0.34, 0.19, 0.245), rose), upper = vec3(0.15, 0.155, 0.31);
+    vec3 band = mix(shadow, blush, smoothstep(0.0, belt, el));
+    band = mix(band, upper, smoothstep(belt, belt + 0.42, el)) * uKey * 4.9;
+    shaped = mix(shaped, band, behind * 0.82 * smoothstep(1.2, 0.5, el));
+  }
+  // 도시의 불빛은 육지(-x) 쪽 낮은 하늘과 구름의 배에 번진다.
+  float landward = 0.5 - 0.5 * heading.x;
+  vec3 town = uGlow * (exp(-el * 5.5) * (0.2 + 0.8 * landward * landward) + (1.0 - seen) * exp(-el * 1.4) * (0.25 + 0.45 * landward));
+  outColor = vec4(shaped * uGleam + uFloor * (0.6 + 0.4 * dir.y) + uHaze * exp(-el * 4.5) + town, seen);
 }`,
 };

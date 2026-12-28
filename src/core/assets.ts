@@ -2,6 +2,7 @@ import type { WebGLRenderer } from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { isForeign } from '../world/map-files';
 
 const base = import.meta.env.BASE_URL;
 
@@ -29,7 +30,8 @@ export class Assets {
 
   async init(): Promise<void> {
     try {
-      this.manifest = await this.json<Record<string, number>>('manifest.json');
+      const all = await this.json<Record<string, number>>('manifest.json');
+      this.manifest = Object.fromEntries(Object.entries(all).filter(([path]) => !isForeign(path)));
     } catch {
       this.manifest = {};
     }

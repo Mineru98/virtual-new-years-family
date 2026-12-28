@@ -1,0 +1,118 @@
+{
+ "parts": {
+  "stick-1": {
+   "pivot": [
+    -0.09,
+    0.009,
+    0
+   ]
+  },
+  "stick-2": {
+   "pivot": [
+    -0.03,
+    0.009,
+    0
+   ]
+  },
+  "stick-3": {
+   "pivot": [
+    0.03,
+    0.009,
+    0
+   ]
+  },
+  "stick-4": {
+   "pivot": [
+    0.09,
+    0.009,
+    0
+   ]
+  }
+ },
+ "bodies": [
+  {
+   "match": "stick_1",
+   "part": "stick-1",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.0005
+  },
+  {
+   "match": "burn_back_1",
+   "part": "stick-1",
+   "rough": 0.7,
+   "tol": 0.0006
+  },
+  {
+   "match": "stick_2",
+   "part": "stick-2",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.0005
+  },
+  {
+   "match": "burn_back_2",
+   "part": "stick-2",
+   "rough": 0.7,
+   "tol": 0.0006
+  },
+  {
+   "match": "stick_3",
+   "part": "stick-3",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.0005
+  },
+  {
+   "match": "burn_back_3",
+   "part": "stick-3",
+   "rough": 0.7,
+   "tol": 0.0006
+  },
+  {
+   "match": "stick_4",
+   "part": "stick-4",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.0005
+  },
+  {
+   "match": "burn_back_4",
+   "part": "stick-4",
+   "rough": 0.7,
+   "tol": 0.0006
+  },
+  {
+   "match": "burn_front_1",
+   "part": "stick-2",
+   "rough": 0.7,
+   "tol": 0.0002
+  },
+  {
+   "match": "burn_front_2",
+   "part": "stick-3",
+   "rough": 0.7,
+   "tol": 0.0002
+  },
+  {
+   "match": "burn_front_3",
+   "part": "stick-4",
+   "rough": 0.7,
+   "tol": 0.0002
+  },
+  {
+   "match": "mark",
+   "part": "stick-1",
+   "rough": 0.6,
+   "tol": 0.0002
+  }
+ ],
+ "wholeTol": true,
+ "ao": {
+  "distance": 0.05,
+  "samples": 64,
+  "strength": 0.6,
+  "separate": true,
+  "floor": null
+ }
+}

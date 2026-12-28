@@ -1,0 +1,11 @@
+partdown 3
+part "푸른 방석" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#2c4869"
+  made by form
+  frame pad_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch pad_half on pad_seat { half = path([0, 0], line([215 mm, 0]), spline([[246 mm, 16 mm], [250 mm, 38 mm], [236 mm, 62 mm], [170 mm, 80 mm], [90 mm, 84 mm], [0, 78 mm]])) }
+  pad = revolve(pad_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

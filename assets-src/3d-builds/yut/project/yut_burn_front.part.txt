@@ -1,0 +1,21 @@
+partdown 3
+part "배의 무늬" {
+  material "Birch" (density: 640 kg/m3)
+  color "#4a2a18"
+  made by form
+  frame pattern_seat = place(origin: [0, 0, 8.75 mm], z: [0, 0, 1], x: [1, 0, 0])
+  sketch pattern_plan on pattern_seat {
+    s0 = rect(29 mm, 3 mm, center: [0, -126 mm])
+    s1 = rect(30 mm, 3 mm, center: [0, -118 mm])
+    s2 = rect(29 mm, 3 mm, center: [0, 126 mm])
+    s3 = rect(30 mm, 3 mm, center: [0, 118 mm])
+    s4 = polygon([[8 mm, -72 mm], [0, -61 mm], [-8 mm, -72 mm], [0, -83 mm]])
+    s5 = polygon([[5.5 mm, -36 mm], [0, -28 mm], [-5.5 mm, -36 mm], [0, -44 mm]])
+    s6 = (polygon([[11 mm, 0], [0, 16 mm], [-11 mm, 0], [0, -16 mm]]) - polygon([[6 mm, 0], [0, 9 mm], [-6 mm, 0], [0, -9 mm]]))
+    s7 = polygon([[5.5 mm, 36 mm], [0, 44 mm], [-5.5 mm, 36 mm], [0, 28 mm]])
+    s8 = polygon([[8 mm, 72 mm], [0, 83 mm], [-8 mm, 72 mm], [0, 61 mm]])
+  }
+  pattern = extrude(pattern_plan, 0.9 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

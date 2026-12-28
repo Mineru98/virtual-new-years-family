@@ -1,10 +1,41 @@
-import { CylinderGeometry, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
-import type { SpotName } from '../world/layout';
+import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, Vector3, type Object3D } from 'three';
+import { map, type SpotName } from '../world/layout';
 import type { WorldApi } from '../world/api';
 import { createProp } from './props';
 
-/** 모닥불에서 통나무 의자까지의 거리(m)와 두 자리 사이의 간격 */
-export const FIRE_SEAT = { back: 1.25, gap: 0.78 } as const;
+/** 통나무 네 개가 모닥불을 둘러싸고, 하나에 두 사람씩 앉는다. back은 불에서 통나무까지, gap은 두 자리 사이의 거리(m)이다. */
+const FIRE_SEAT = { back: 1.66, gap: 0.76, top: 0.42, length: 1.5 } as const;
+
+export interface SeatSpot {
+  x: number;
+  /** 앉는 면의 높이 */
+  y: number;
+  z: number;
+  heading: number;
+}
+
+/** 불에서 드론쇼와 해돋이가 보이는 쪽. 그쪽은 통나무를 놓지 않고 비워 둔다. */
+const viewFromFire = ({ x, z }: Vector3): number => Math.atan2(map.stage.x - x, map.stage.z - z);
+
+/** 통나무 네 개의 가운데와, 불을 바라보는 방향 */
+function fireLogs(world: WorldApi): { x: number; z: number; heading: number }[] {
+  const fire = world.spots.campfire;
+  const open = viewFromFire(fire);
+  return [-1.5, -0.5, 0.5, 1.5].map((turn) => {
+    const heading = open + turn;
+    return { x: fire.x - Math.sin(heading) * FIRE_SEAT.back, z: fire.z - Math.cos(heading) * FIRE_SEAT.back, heading };
+  });
+}
+
+/** 모닥불 앞의 여덟 자리. i번째가 PLACE.fire + i이고, 이어진 번호가 이웃한 자리이다. */
+export function fireSeats(world: WorldApi): SeatSpot[] {
+  return fireLogs(world).flatMap(({ x, z, heading }) =>
+    [-0.5, 0.5].map((side) => {
+      const at = { x: x + Math.cos(heading) * FIRE_SEAT.gap * side, z: z - Math.sin(heading) * FIRE_SEAT.gap * side };
+      return { ...at, y: world.terrain.heightAt(x, z) + FIRE_SEAT.top, heading };
+    }),
+  );
+}
 
 export const benchSpots = ['benchNorth', 'benchSouth', 'benchHill'] as const satisfies readonly SpotName[];
 
@@ -21,18 +52,29 @@ export function placeFurniture(world: WorldApi): void {
     const fire = spots.campfire;
     const pot = createProp(world, 'campfire-pot');
     put(pot, 'campfire');
-    // 통나무 의자가 육지 쪽(-x)에 오게 놓으면 불 너머로 바다가 보인다.
-    pot.rotation.y = 0;
     terrain.add({ type: 'circle', x: fire.x, z: fire.z, r: 0.5 });
-    const x = fire.x - FIRE_SEAT.back;
-    if (!pot.getObjectByName('logs')) {
-      const log = new Mesh(new CylinderGeometry(0.21, 0.215, 1.9, 18).rotateX(Math.PI / 2), new MeshStandardMaterial({ color: '#6a4a33', roughness: 0.95 }));
-      log.position.set(x, terrain.heightAt(x, fire.z) + 0.21, fire.z);
-      log.castShadow = true;
-      log.receiveShadow = true;
-      group.add(log);
+    // 모델에 들어 있는 통나무 하나를 네 군데에 나눠 놓는다. 없으면 간단한 통나무로 대신한다.
+    const model = pot.getObjectByName('logs');
+    model?.removeFromParent();
+    for (const { x, z, heading } of fireLogs(world)) {
+      const seat = new Group();
+      if (model) {
+        const log = model.clone();
+        log.position.set(0, log.position.y, 0);
+        seat.add(log);
+      } else {
+        const log = new Mesh(new CylinderGeometry(0.21, 0.215, FIRE_SEAT.length, 18).rotateX(Math.PI / 2), new MeshStandardMaterial({ color: '#6a4a33', roughness: 0.95 }));
+        log.position.y = 0.21;
+        log.castShadow = true;
+        log.receiveShadow = true;
+        seat.add(log);
+      }
+      seat.position.set(x, terrain.heightAt(x, z), z);
+      // 통나무는 z축을 따라 누워 있다.
+      seat.rotation.y = heading + Math.PI / 2;
+      group.add(seat);
+      terrain.add({ type: 'box', x, z, half: [FIRE_SEAT.length / 2 - 0.1, 0.2], angle: heading });
     }
-    terrain.add({ type: 'box', x, z: fire.z, half: [0.2, 0.8], angle: 0 });
   }
   if (missing('bench')) {
     for (const spot of benchSpots) {

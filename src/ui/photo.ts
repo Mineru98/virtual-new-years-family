@@ -9,11 +9,14 @@ const poses: [PhotoPose, string][] = [
   ['wave', '손 흔들기'],
   ['cheer', '만세'],
   ['point', '저기 봐'],
+  ['dance', '춤'],
 ];
 
 export interface PhotoActions {
   onPose: (pose: PhotoPose) => void;
   onShoot: () => void;
+  /** 가족을 모두 불러 모아 함께 찍는다. 사진 화면을 닫은 다음에 부른다. */
+  onGather?: () => void;
   onClose: () => void;
 }
 
@@ -41,7 +44,10 @@ export class PhotoView {
       h(
         'div',
         { class: 'photo-bar' },
-        h('div', { class: 'poses', attrs: { role: 'group', 'aria-label': '포즈' } }, ...poses.map(([pose, label]) => h('button', { type: 'button', class: 'chip', onclick: () => actions.onPose(pose) }, label))),
+        h('div', { class: 'poses', attrs: { role: 'group', 'aria-label': '포즈' } }, actions.onGather && h('button', { type: 'button', class: 'chip gather', onclick: () => {
+          actions.onClose();
+          actions.onGather?.();
+        } }, icon('family'), '모두 모이기'), ...poses.map(([pose, label]) => h('button', { type: 'button', class: 'chip', onclick: () => actions.onPose(pose) }, label))),
         this.shutter,
       ),
       this.flash,
@@ -58,7 +64,7 @@ export class PhotoView {
 
 /** 찍은 사진을 보여 준다. 새해 액자를 씌우거나 벗긴 모습 그대로 저장하고 공유한다. */
 export function photoResult(image: Blob, caption: PhotoCaption, onClose: () => void): HTMLElement {
-  const picture = h('img', { alt: '두 사람을 찍은 사진' });
+  const picture = h('img', { alt: '새해에 가족과 함께 찍은 사진' });
   const made = new Map<boolean, Promise<Blob>>([[false, Promise.resolve(image)]]);
   let url = '';
   let framed = true;
@@ -79,7 +85,7 @@ export function photoResult(image: Blob, caption: PhotoCaption, onClose: () => v
     onClose();
   };
   const save = async () => {
-    const file = new File([current], `sunrise-2027-${Date.now()}.jpg`, { type: current.type });
+    const file = new File([current], `family-2027-${Date.now()}.jpg`, { type: current.type });
     if (navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });

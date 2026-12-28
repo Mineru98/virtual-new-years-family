@@ -1,0 +1,14 @@
+partdown 3
+part "방향 지시등" {
+  material "PC" (density: 1200 kg/m3)
+  color "#f0a13a"
+  made by form
+  frame signal_left_seat = place(origin: [812 mm, -2890 mm, 486 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch signal_left_half on signal_left_seat { half = path([0, -10 mm], line([34.5 mm, -10 mm]), line([34.5 mm, 5 mm]), spline([[25 mm, 17 mm], [0, 24 mm]])) }
+  signal_left = revolve(signal_left_half, axis: y)
+  frame signal_right_seat = place(origin: [-812 mm, -2890 mm, 486 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch signal_right_half on signal_right_seat { half = path([0, -10 mm], line([34.5 mm, -10 mm]), line([34.5 mm, 5 mm]), spline([[25 mm, 17 mm], [0, 24 mm]])) }
+  signal_right = revolve(signal_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

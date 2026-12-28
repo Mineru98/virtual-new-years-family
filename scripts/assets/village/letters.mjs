@@ -27,6 +27,14 @@ const CONSONANT = {
   ㅎ: { lines: [[[0.28, 1.02], [0.72, 1.02]], [[0, 0.74], [1, 0.74]]], ring: [0.5, 0.25, 0.43, 0.27] },
 };
 for (const [twin, one] of Object.entries({ ㄲ: 'ㄱ', ㄸ: 'ㄷ', ㅃ: 'ㅂ', ㅆ: 'ㅅ', ㅉ: 'ㅈ' })) CONSONANT[twin] = { lines: [0, 0.57].flatMap((x0) => CONSONANT[one].lines.map((l) => l.map(([x, y]) => [x0 + x * 0.43, y]))) };
+/** 겹받침은 두 자음을 좌우로 나란히 놓는다. */
+for (const [pair, parts] of Object.entries({ ㄳ: 'ㄱㅅ', ㄵ: 'ㄴㅈ', ㄶ: 'ㄴㅎ', ㄺ: 'ㄹㄱ', ㄻ: 'ㄹㅁ', ㄼ: 'ㄹㅂ', ㄽ: 'ㄹㅅ', ㄾ: 'ㄹㅌ', ㄿ: 'ㄹㅍ', ㅀ: 'ㄹㅎ', ㅄ: 'ㅂㅅ' })) {
+  const ring = CONSONANT[parts[1]].ring;
+  CONSONANT[pair] = {
+    lines: [...parts].flatMap((one, i) => (CONSONANT[one].lines ?? []).map((l) => l.map(([x, y]) => [i * 0.57 + x * 0.43, y]))),
+    ...(ring ? { ring: [0.57 + ring[0] * 0.43, ring[1], ring[2] * 0.43, ring[3]] } : {}),
+  };
+}
 /** 세로 모음 옆에 오는 ㄱ, ㅋ은 왼쪽으로 휘어 내려온다. */
 const SLANTED = {
   ㄱ: { lines: [[[0, 1], [1, 1], [0.92, 0.55], [0.18, 0]]] },

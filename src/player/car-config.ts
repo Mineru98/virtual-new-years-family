@@ -1,47 +1,11 @@
-/**
- * 자동차의 치수와 성격. 길이는 m, 각도는 라디안, 속도는 m/s이다.
- * 자리는 차체의 원점(바닥 가운데)을 기준으로 하며, 차가 +z를 볼 때 +x가 차의 왼쪽(운전석)이다.
- */
-export const carSeats = {
-  /** 앉는 면의 가운데 [x, y, z] */
-  driver: [0.4, 0.42, -0.3],
-  passenger: [-0.4, 0.42, -0.3],
-  /** 등받이에 기대는 각도 */
-  recline: 0.1,
-  /** 발을 올려놓는 자리. 앉은 자리에서 옆, 바닥에서 위, 앉은 자리에서 앞으로 떨어진 거리이다. */
-  foot: [0.09, 0.25, 0.5],
-} as const;
-
-/** 핸들의 가운데 [x, y, z], 반지름, 앞으로 기운 각도. 손을 올려놓을 자리를 계산할 때 쓴다. */
-export const steeringWheel = { at: [0.4, 0.695, 0.015], radius: 0.165, tilt: 0.43 } as const;
-
-/** 캐릭터 모델에서 앉는 면의 높이. sit 동작에서 원점은 발바닥이다. */
-export const SEAT_SURFACE = 0.42;
-
-export const carShape = {
-  halfWidth: 0.85,
-  halfLength: 1.85,
-  /** 부딪힘을 검사하는 원 두 개의 자리(앞뒤)와 반지름 */
-  probe: 1.0,
-  probeRadius: 0.92,
-  wheelBase: 2.25,
-  track: 1.44,
-  wheelRadius: 0.3,
-  /** 내렸을 때 서는 자리(차의 가운데에서 옆으로) */
-  doorStep: 1.55,
-} as const;
-
+/** 두 차가 함께 쓰는 성격. 차마다 다른 치수와 속도는 vehicles.ts에 있다. 길이는 m, 각도는 라디안, 속도는 m/s이다. */
 export const carTuning = {
-  /** 도로에서 낼 수 있는 가장 빠른 속도. 약 70 km/h */
-  topSpeed: 19.5,
   reverseSpeed: 5,
-  acceleration: 4.6,
   brake: 9.5,
   handbrake: 6.5,
   /** 가속 페달에서 발을 뗐을 때 줄어드는 빠르기 */
   coast: 0.55,
-  /** 가장 많이 꺾은 앞바퀴의 각도. 빠를수록 fastSteer에 가까워진다. */
-  slowSteer: 0.58,
+  /** 빠르게 달릴 때 가장 많이 꺾은 앞바퀴의 각도. 느릴 때의 각도는 차마다 다르다(slowSteer). */
   fastSteer: 0.075,
   /** 핸들이 돌아가는 빠르기 */
   steerIn: 3.2,

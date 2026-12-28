@@ -1,0 +1,47 @@
+{
+ "parts": {
+  "envelope": {}
+ },
+ "bodies": [
+  {
+   "match": "paper",
+   "part": "envelope",
+   "rough": 0.92,
+   "pattern": "fabric",
+   "tol": 0.0004
+  },
+  {
+   "match": "flap",
+   "part": "envelope",
+   "rough": 0.92,
+   "pattern": "fabric",
+   "tol": 0.0004
+  },
+  {
+   "match": "gold",
+   "part": "envelope",
+   "rough": 0.3,
+   "metal": 0.8,
+   "tol": 0.0004
+  },
+  {
+   "match": "words",
+   "part": "envelope",
+   "rough": 0.7,
+   "tol": 0.0002
+  },
+  {
+   "match": "*",
+   "part": "envelope",
+   "rough": 0.45,
+   "tol": 0.0006
+  }
+ ],
+ "wholeTol": true,
+ "ao": {
+  "distance": 0.03,
+  "samples": 96,
+  "strength": 0.8,
+  "floor": null
+ }
+}

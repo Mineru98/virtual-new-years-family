@@ -1,0 +1,62 @@
+partdown 3
+part "가장자리 바느질" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#6d4520"
+  made by form
+  sketch st_x_a_plan on xy(31 mm) {
+    s0 = polygon([[-1699 mm, 1555 mm], [-1688 mm, 1555 mm], [-1681 mm, 1597 mm], [-1692 mm, 1597 mm]])
+    s1 = polygon([[-1361 mm, 1555 mm], [-1350 mm, 1555 mm], [-1343 mm, 1597 mm], [-1354 mm, 1597 mm]])
+    s2 = polygon([[-1023 mm, 1555 mm], [-1012 mm, 1555 mm], [-1005 mm, 1597 mm], [-1016 mm, 1597 mm]])
+    s3 = polygon([[-685 mm, 1555 mm], [-674 mm, 1555 mm], [-667 mm, 1597 mm], [-678 mm, 1597 mm]])
+    s4 = polygon([[-347 mm, 1555 mm], [-336 mm, 1555 mm], [-329 mm, 1597 mm], [-340 mm, 1597 mm]])
+    s5 = polygon([[-9 mm, 1555 mm], [2 mm, 1555 mm], [9 mm, 1597 mm], [-2 mm, 1597 mm]])
+    s6 = polygon([[329 mm, 1555 mm], [340 mm, 1555 mm], [347 mm, 1597 mm], [336 mm, 1597 mm]])
+    s7 = polygon([[667 mm, 1555 mm], [678 mm, 1555 mm], [685 mm, 1597 mm], [674 mm, 1597 mm]])
+    s8 = polygon([[1005 mm, 1555 mm], [1016 mm, 1555 mm], [1023 mm, 1597 mm], [1012 mm, 1597 mm]])
+    s9 = polygon([[1343 mm, 1555 mm], [1354 mm, 1555 mm], [1361 mm, 1597 mm], [1350 mm, 1597 mm]])
+    s10 = polygon([[1681 mm, 1555 mm], [1692 mm, 1555 mm], [1699 mm, 1597 mm], [1688 mm, 1597 mm]])
+  }
+  st_x_a = extrude(st_x_a_plan, 3.6 mm)
+  sketch st_x_b_plan on xy(31 mm) {
+    s0 = polygon([[-1699 mm, -1597 mm], [-1688 mm, -1597 mm], [-1681 mm, -1555 mm], [-1692 mm, -1555 mm]])
+    s1 = polygon([[-1361 mm, -1597 mm], [-1350 mm, -1597 mm], [-1343 mm, -1555 mm], [-1354 mm, -1555 mm]])
+    s2 = polygon([[-1023 mm, -1597 mm], [-1012 mm, -1597 mm], [-1005 mm, -1555 mm], [-1016 mm, -1555 mm]])
+    s3 = polygon([[-685 mm, -1597 mm], [-674 mm, -1597 mm], [-667 mm, -1555 mm], [-678 mm, -1555 mm]])
+    s4 = polygon([[-347 mm, -1597 mm], [-336 mm, -1597 mm], [-329 mm, -1555 mm], [-340 mm, -1555 mm]])
+    s5 = polygon([[-9 mm, -1597 mm], [2 mm, -1597 mm], [9 mm, -1555 mm], [-2 mm, -1555 mm]])
+    s6 = polygon([[329 mm, -1597 mm], [340 mm, -1597 mm], [347 mm, -1555 mm], [336 mm, -1555 mm]])
+    s7 = polygon([[667 mm, -1597 mm], [678 mm, -1597 mm], [685 mm, -1555 mm], [674 mm, -1555 mm]])
+    s8 = polygon([[1005 mm, -1597 mm], [1016 mm, -1597 mm], [1023 mm, -1555 mm], [1012 mm, -1555 mm]])
+    s9 = polygon([[1343 mm, -1597 mm], [1354 mm, -1597 mm], [1361 mm, -1555 mm], [1350 mm, -1555 mm]])
+    s10 = polygon([[1681 mm, -1597 mm], [1692 mm, -1597 mm], [1699 mm, -1555 mm], [1688 mm, -1555 mm]])
+  }
+  st_x_b = extrude(st_x_b_plan, 3.6 mm)
+  sketch st_y_a_plan on xy(31 mm) {
+    s0 = polygon([[1755 mm, -1499 mm], [1797 mm, -1492 mm], [1797 mm, -1481 mm], [1755 mm, -1488 mm]])
+    s1 = polygon([[1755 mm, -1167.89 mm], [1797 mm, -1160.89 mm], [1797 mm, -1149.89 mm], [1755 mm, -1156.89 mm]])
+    s2 = polygon([[1755 mm, -836.78 mm], [1797 mm, -829.78 mm], [1797 mm, -818.78 mm], [1755 mm, -825.78 mm]])
+    s3 = polygon([[1755 mm, -505.67 mm], [1797 mm, -498.67 mm], [1797 mm, -487.67 mm], [1755 mm, -494.67 mm]])
+    s4 = polygon([[1755 mm, -174.56 mm], [1797 mm, -167.56 mm], [1797 mm, -156.56 mm], [1755 mm, -163.56 mm]])
+    s5 = polygon([[1755 mm, 156.56 mm], [1797 mm, 163.56 mm], [1797 mm, 174.56 mm], [1755 mm, 167.56 mm]])
+    s6 = polygon([[1755 mm, 487.67 mm], [1797 mm, 494.67 mm], [1797 mm, 505.67 mm], [1755 mm, 498.67 mm]])
+    s7 = polygon([[1755 mm, 818.78 mm], [1797 mm, 825.78 mm], [1797 mm, 836.78 mm], [1755 mm, 829.78 mm]])
+    s8 = polygon([[1755 mm, 1149.89 mm], [1797 mm, 1156.89 mm], [1797 mm, 1167.89 mm], [1755 mm, 1160.89 mm]])
+    s9 = polygon([[1755 mm, 1481 mm], [1797 mm, 1488 mm], [1797 mm, 1499 mm], [1755 mm, 1492 mm]])
+  }
+  st_y_a = extrude(st_y_a_plan, 3.6 mm)
+  sketch st_y_b_plan on xy(31 mm) {
+    s0 = polygon([[-1797 mm, -1499 mm], [-1755 mm, -1492 mm], [-1755 mm, -1481 mm], [-1797 mm, -1488 mm]])
+    s1 = polygon([[-1797 mm, -1167.89 mm], [-1755 mm, -1160.89 mm], [-1755 mm, -1149.89 mm], [-1797 mm, -1156.89 mm]])
+    s2 = polygon([[-1797 mm, -836.78 mm], [-1755 mm, -829.78 mm], [-1755 mm, -818.78 mm], [-1797 mm, -825.78 mm]])
+    s3 = polygon([[-1797 mm, -505.67 mm], [-1755 mm, -498.67 mm], [-1755 mm, -487.67 mm], [-1797 mm, -494.67 mm]])
+    s4 = polygon([[-1797 mm, -174.56 mm], [-1755 mm, -167.56 mm], [-1755 mm, -156.56 mm], [-1797 mm, -163.56 mm]])
+    s5 = polygon([[-1797 mm, 156.56 mm], [-1755 mm, 163.56 mm], [-1755 mm, 174.56 mm], [-1797 mm, 167.56 mm]])
+    s6 = polygon([[-1797 mm, 487.67 mm], [-1755 mm, 494.67 mm], [-1755 mm, 505.67 mm], [-1797 mm, 498.67 mm]])
+    s7 = polygon([[-1797 mm, 818.78 mm], [-1755 mm, 825.78 mm], [-1755 mm, 836.78 mm], [-1797 mm, 829.78 mm]])
+    s8 = polygon([[-1797 mm, 1149.89 mm], [-1755 mm, 1156.89 mm], [-1755 mm, 1167.89 mm], [-1797 mm, 1160.89 mm]])
+    s9 = polygon([[-1797 mm, 1481 mm], [-1755 mm, 1488 mm], [-1755 mm, 1499 mm], [-1797 mm, 1492 mm]])
+  }
+  st_y_b = extrude(st_y_b_plan, 3.6 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

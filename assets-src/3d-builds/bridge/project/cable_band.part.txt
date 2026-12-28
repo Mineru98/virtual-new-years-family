@@ -1,0 +1,14 @@
+partdown 3
+part "케이블 밴드" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#cfd6db"
+  made by cast then machine then coat
+
+  // 행어를 매다는 두 쪽짜리 고리. 축은 y이다
+  sketch ring_view on xz { ring = circle(d: 0.72 m) }
+  ring = extrude(ring_view, 0.8 m, both: true)
+  sketch flange_view on xz { flange = rect(0.98 m, 0.2 m) }
+  flange = extrude(flange_view, 0.8 m, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

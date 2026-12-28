@@ -1,0 +1,26 @@
+partdown 3
+part "나무 손잡이" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#5f3217"
+  made by form
+  frame knob_0_seat = place(origin: [180 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch knob_0_half on knob_0_seat { half = polygon([[0, 0], [13 mm, 0], [15 mm, 17 mm], [11 mm, 23 mm], [0, 23 mm]]) }
+  knob_0 = revolve(knob_0_half, axis: y)
+  frame knob_1_seat = place(origin: [110 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch knob_1_half on knob_1_seat { half = polygon([[0, 0], [13 mm, 0], [15 mm, 17 mm], [11 mm, 23 mm], [0, 23 mm]]) }
+  knob_1 = revolve(knob_1_half, axis: y)
+  frame knob_2_seat = place(origin: [-110 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch knob_2_half on knob_2_seat { half = polygon([[0, 0], [13 mm, 0], [15 mm, 17 mm], [11 mm, 23 mm], [0, 23 mm]]) }
+  knob_2 = revolve(knob_2_half, axis: y)
+  frame knob_3_seat = place(origin: [-180 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch knob_3_half on knob_3_seat { half = polygon([[0, 0], [13 mm, 0], [15 mm, 17 mm], [11 mm, 23 mm], [0, 23 mm]]) }
+  knob_3 = revolve(knob_3_half, axis: y)
+  frame glove_knob_seat = place(origin: [-500 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch glove_knob_half on glove_knob_seat { half = polygon([[0, 0], [11 mm, 0], [14 mm, 16 mm], [9 mm, 22 mm], [0, 22 mm]]) }
+  glove_knob = revolve(glove_knob_half, axis: y)
+  frame shift_knob_seat = place(origin: [334 mm, -1907.87 mm, 1067.25 mm], z: [-0.170442, 0.034088, -0.984778], x: [-0.196116, -0.980581, 0])
+  sketch shift_knob_half on shift_knob_seat { half = path([0, 0], line([8 mm, 0]), spline([[17 mm, 14 mm], [15 mm, 30 mm], [0, 38 mm]])) }
+  shift_knob = revolve(shift_knob_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

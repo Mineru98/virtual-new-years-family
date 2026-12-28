@@ -1,0 +1,19 @@
+partdown 3
+assembly "새해 봉투" {
+  use paper = part("envelope_paper.part")
+  use flap = part("envelope_flap.part")
+  use cord = part("envelope_cord.part")
+  use gold = part("envelope_gold.part")
+  use words = part("envelope_words.part")
+
+  frame at_paper = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint fix_paper = fixed(at_paper, paper.origin, same_way: true)
+  frame at_flap = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint fix_flap = fixed(at_flap, flap.origin, same_way: true)
+  frame at_cord = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint fix_cord = fixed(at_cord, cord.origin, same_way: true)
+  frame at_gold = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint fix_gold = fixed(at_gold, gold.origin, same_way: true)
+  frame at_words = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint fix_words = fixed(at_words, words.origin, same_way: true)
+}

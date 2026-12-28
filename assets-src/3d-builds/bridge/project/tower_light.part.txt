@@ -1,0 +1,19 @@
+partdown 3
+part "주탑 불빛" {
+  material "Acrylic" (density: 1190 kg/m3)
+  color "#f4f8ff"
+  made by "extrusion"
+
+  // 기둥의 홈 안쪽에서 은은하게 비치는 조명판
+  sketch g1 on xy(23.75 m) { panel = rect(0.16 m, 0.5 m, center: [8.55 m, 0]) }
+  sketch g2 on xy(40 m) { panel = rect(0.16 m, 0.42 m, center: [7.73 m, 0]) }
+  sketch g3 on xy(57.25 m) { panel = rect(0.16 m, 0.36 m, center: [7.06 m, 0]) }
+  outer_panel = loft([g1, g2, g3])
+  sketch f1 on xy(24.5 m) { panel = rect(0.3 m, 0.14 m, center: [7.555 m, 1.72 m]) }
+  sketch f2 on xy(40 m) { panel = rect(0.26 m, 0.14 m, center: [6.935 m, 1.48 m]) }
+  sketch f3 on xy(56.9 m) { panel = rect(0.22 m, 0.14 m, center: [6.38 m, 1.285 m]) }
+  back_panel = loft([f1, f2, f3])
+  front_panel = mirror(back_panel, across: xz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,18 @@
+partdown 3
+part "가로보" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#d5dbe0"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param side = 5.29 m "트러스 안쪽 면까지의 거리"
+
+  // 위층과 아래층 바닥을 받치는 보
+  sketch floor_beam_section on yz {
+    upper = rect(0.32 m, 0.61 m, center: [0, -0.645 m]) + rect(0.32 m, 0.61 m, center: [half - 0.16 m, -0.645 m])
+    lower = rect(0.28 m, 0.32 m, center: [half / 2, -4.61 m]) + rect(0.28 m, 0.32 m, center: [-half / 2, -4.61 m])
+  }
+  floor_beam = extrude(floor_beam_section, 2 * side, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

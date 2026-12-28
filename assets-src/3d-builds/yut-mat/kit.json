@@ -1,0 +1,50 @@
+{
+ "parts": {
+  "mat": {}
+ },
+ "bodies": [
+  {
+   "match": "cushion_*",
+   "part": "mat",
+   "rough": 0.92,
+   "pattern": "fabric",
+   "tol": 0.0034
+  },
+  {
+   "match": "trim_*",
+   "part": "mat",
+   "rough": 0.92,
+   "pattern": "fabric",
+   "tol": 0.0056
+  },
+  {
+   "match": "stitches",
+   "part": "mat",
+   "rough": 0.95,
+   "tol": 0.001
+  },
+  {
+   "match": "rib_*",
+   "part": "mat",
+   "rough": 0.95,
+   "pattern": "rope",
+   "tol": 0.0014,
+   "maxEdge": 1.8
+  },
+  {
+   "match": "*",
+   "part": "mat",
+   "rough": 0.95,
+   "pattern": "rope",
+   "tol": 0.003
+  }
+ ],
+ "wholeTol": true,
+ "cull": true,
+ "ao": {
+  "distance": 0.25,
+  "samples": 96,
+  "strength": 0.9,
+  "floor": null
+ }
+}

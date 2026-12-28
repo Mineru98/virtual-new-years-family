@@ -1,0 +1,22 @@
+partdown 3
+part "의자 받침" {
+  material "1018 steel"
+  color "#4f9792"
+  made by form
+  sketch base_0_plan on xy(526 mm) { area = rect(1700 mm, 355 mm, center: [0, -1522.5 mm]) }
+  base_0 = extrude(base_0_plan, 174 mm)
+  sketch base_1_plan on xy(626 mm) { area = rect(1700 mm, 355 mm, center: [0, -442.5 mm]) }
+  base_1 = extrude(base_1_plan, 174 mm)
+  sketch base_2_plan on xy(726 mm) { area = rect(1700 mm, 355 mm, center: [0, 637.5 mm]) }
+  base_2 = extrude(base_2_plan, 174 mm)
+  sketch base_3_plan on xy(826 mm) { area = rect(1700 mm, 355 mm, center: [0, 1717.5 mm]) }
+  base_3 = extrude(base_3_plan, 174 mm)
+  frame wheel_space_left_seat = place(origin: [1200 mm, -1750 mm, 384 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch wheel_space_left_plan on wheel_space_left_seat { area = circle(r: 403 mm) }
+  wheel_space_left = cut(wheel_space_left_plan, depth: 570 mm)
+  frame wheel_space_right_seat = place(origin: [-1200 mm, -1750 mm, 384 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch wheel_space_right_plan on wheel_space_right_seat { area = circle(r: 403 mm) }
+  wheel_space_right = cut(wheel_space_right_plan, depth: 570 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

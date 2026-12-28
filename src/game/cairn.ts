@@ -4,6 +4,7 @@ import { STONES } from '../net/validate';
 import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
 import { createProp, mainMesh, setMoving } from './props';
 import { seeded } from './random';
+import { twinkle } from './twinkle';
 
 const REACH = 2.3;
 /** 돌이 떨어지기 시작하는 높이(m) */
@@ -14,7 +15,7 @@ const SETTLE_SECONDS = 1.5;
 const radiusAt = (i: number): number => 0.36 * 0.86 ** i + 0.045;
 const heightAt = (i: number): number => radiusAt(i) * (0.62 + ((i * 7) % 5) * 0.05);
 
-/** 소원을 담아 돌을 하나씩 올린다. 둘이 함께 있으면 번갈아 쌓는다. */
+/** 소원을 담아 돌을 하나씩 올린다. 누구나 아무 때나 올릴 수 있고, 열두 개를 올리면 돌탑이 완성된다. */
 export class Cairn implements Activity {
   private readonly mesh: InstancedMesh;
   private readonly base: number;
@@ -25,7 +26,6 @@ export class Cairn implements Activity {
   private stones: Stone[] = [];
   /** 마지막 돌을 올린 뒤 지난 시간 */
   private age = 100;
-  private lastByMe = false;
   private round = 0;
   /** 돌 모양의 크기를 1로 맞추는 비율 */
   private readonly unit = new Vector3(1, 1, 1);
@@ -57,31 +57,27 @@ export class Cairn implements Activity {
   prompts(player: Vector3): Prompt[] {
     this.prompt.distance = flatDistance(player, this.at);
     if (this.prompt.distance > REACH || this.age < 1.2) return [];
-    this.prompt.label = this.stones.length >= STONES ? '새 돌탑 쌓기' : this.stones.length === 0 ? '첫 번째 돌 놓기' : '돌 올리기';
+    const count = this.stones.length;
+    this.prompt.label = count >= STONES ? '새 돌탑 쌓기' : count === 0 ? '첫 번째 돌 놓기' : `${count + 1}번째 돌 올리기`;
     return this.found;
   }
 
   private act(): void {
-    const { sync, me, partner, partnerName, say } = this.stage;
+    const { sync, me, motion, say } = this.stage;
     const { round, stones } = sync.shared.cairn;
     if (stones.length >= STONES) {
       sync.update({ cairn: { round: round + 1, stones: [] } });
       say('새 돌탑을 시작해요.');
       return;
     }
-    if (this.lastByMe && partner && flatDistance(partner.position, this.at) < 5) {
-      say(`이번에는 ${partnerName} 님 차례예요.`);
-      return;
-    }
+    motion.heading = Math.atan2(this.at.x - motion.position.x, this.at.z - motion.position.z);
     me.playOnce('reach');
     const random = seeded(Date.now());
     const wobble = 0.05 * radiusAt(stones.length) * 2;
-    // 0을 더해서 -0이 되지 않게 한다. JSON으로 보내면 0이 되어 두 화면의 값이 달라진다.
+    // 0을 더해서 -0이 되지 않게 한다. JSON으로 보내면 0이 되어 화면마다 값이 달라진다.
     const round3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
     const stone: Stone = [Math.floor(random() * 5), round3((random() - 0.5) * 2 * wobble), round3((random() - 0.5) * 2 * wobble), round3(random() * 6.28)];
     sync.update({ cairn: { round, stones: [...stones, stone] } });
-    // update가 onShared를 바로 부르므로, 내가 올렸다는 표시는 그다음에 남긴다.
-    this.lastByMe = true;
   }
 
   onShared({ cairn }: Shared, first: boolean): void {
@@ -89,7 +85,6 @@ export class Cairn implements Activity {
     if (cairn.round === this.round && cairn.stones.length === this.stones.length) return;
     this.round = cairn.round;
     this.stones = cairn.stones;
-    this.lastByMe = false;
     this.age = first ? 100 : 0;
     this.mesh.count = this.stones.length;
     this.arrange();
@@ -98,9 +93,9 @@ export class Cairn implements Activity {
     if (!near) return;
     window.setTimeout(() => this.stage.sound.stone(), 330);
     if (this.stones.length < STONES) return;
-    this.stage.world.hearts.emit(this.at, 1.6);
+    twinkle(this.stage.world, this.at, 1.6);
     this.stage.sound.sparkle();
-    this.stage.say('돌탑을 다 쌓았어요. 두 사람의 소원이 꼭 이루어질 거예요.');
+    this.stage.say('돌탑을 다 쌓았어요. 우리 가족의 소원이 꼭 이루어질 거예요.');
   }
 
   update(dt: number): void {

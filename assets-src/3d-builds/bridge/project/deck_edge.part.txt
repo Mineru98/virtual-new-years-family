@@ -1,0 +1,17 @@
+partdown 3
+part "옆 보" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#e6eaed"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+
+  // 난간을 받치는 옆 보. 바깥쪽 코를 비스듬히 깎아 날렵하게 보인다
+  sketch edge_section on xz {
+    right_edge = polygon([[4.92 m, 0.17 m], [5.2 m, 0.17 m], [5.42 m, 0.02 m], [5.42 m, -0.12 m], [5.12 m, -0.5 m], [4.92 m, -0.5 m]])
+    both_edges = right_edge + mirror(right_edge, across: y)
+  }
+  edge_beam = extrude(edge_section, 2 * half, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

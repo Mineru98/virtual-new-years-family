@@ -12,7 +12,7 @@ const kindOf = (mesh: Mesh): KitKind => {
 export class Dresser {
   private readonly shared = new Map<string, Material>();
 
-  constructor(private readonly shadows: boolean, private readonly coverage: boolean) {}
+  constructor(readonly shadows: boolean, private readonly coverage: boolean) {}
 
   material(kind: KitKind, options: KitOptions = {}): Material {
     const key = `${kind}/${JSON.stringify({ ...options, glow: undefined })}`;

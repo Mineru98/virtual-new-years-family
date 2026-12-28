@@ -1,0 +1,32 @@
+partdown 3
+part "동백 꽃술" {
+  material "Silk" (density: 500 kg/m3)
+  color "#e9b64a"
+  made by form
+  frame stamen_0_seat = place(origin: [-1239.62 mm, -68.14 mm, 1801.62 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_0_half on stamen_0_seat { half = polygon([[0, 0], [17.68 mm, 0], [22.88 mm, 41.6 mm], [12.48 mm, 46.8 mm], [0, 41.6 mm]]) }
+  stamen_0 = revolve(stamen_0_half, axis: y)
+  frame stamen_1_seat = place(origin: [-1088.69 mm, -66.19 mm, 1691.31 mm], z: [0.024655, -0.154095, -0.987748], x: [0.987441, 0.157991, 0])
+  sketch stamen_1_half on stamen_1_seat { half = polygon([[0, 0], [14.28 mm, 0], [18.48 mm, 33.6 mm], [10.08 mm, 37.8 mm], [0, 33.6 mm]]) }
+  stamen_1 = revolve(stamen_1_half, axis: y)
+  frame stamen_2_seat = place(origin: [-1247.15 mm, -65.22 mm, 1611.15 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_2_half on stamen_2_seat { half = polygon([[0, 0], [12.58 mm, 0], [16.28 mm, 29.6 mm], [8.88 mm, 33.3 mm], [0, 29.6 mm]]) }
+  stamen_2 = revolve(stamen_2_half, axis: y)
+  frame stamen_3_seat = place(origin: [1236.38 mm, -68.14 mm, 1801.62 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_3_half on stamen_3_seat { half = polygon([[0, 0], [17.68 mm, 0], [22.88 mm, 41.6 mm], [12.48 mm, 46.8 mm], [0, 41.6 mm]]) }
+  stamen_3 = revolve(stamen_3_half, axis: y)
+  frame stamen_4_seat = place(origin: [1091.31 mm, -66.19 mm, 1691.31 mm], z: [0.024655, -0.154095, -0.987748], x: [0.987441, 0.157991, 0])
+  sketch stamen_4_half on stamen_4_seat { half = polygon([[0, 0], [14.28 mm, 0], [18.48 mm, 33.6 mm], [10.08 mm, 37.8 mm], [0, 33.6 mm]]) }
+  stamen_4 = revolve(stamen_4_half, axis: y)
+  frame stamen_5_seat = place(origin: [1244.85 mm, -65.22 mm, 1611.15 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_5_half on stamen_5_seat { half = polygon([[0, 0], [12.58 mm, 0], [16.28 mm, 29.6 mm], [8.88 mm, 33.3 mm], [0, 29.6 mm]]) }
+  stamen_5 = revolve(stamen_5_half, axis: y)
+  frame stamen_6_seat = place(origin: [-1231.44 mm, -80.97 mm, 301.44 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_6_half on stamen_6_seat { half = polygon([[0, 0], [15.64 mm, 0], [20.24 mm, 36.8 mm], [11.04 mm, 41.4 mm], [0, 36.8 mm]]) }
+  stamen_6 = revolve(stamen_6_half, axis: y)
+  frame stamen_7_seat = place(origin: [1228.56 mm, -80.97 mm, 301.44 mm], z: [-0.024655, -0.154095, -0.987748], x: [0.987441, -0.157991, 0])
+  sketch stamen_7_half on stamen_7_seat { half = polygon([[0, 0], [15.64 mm, 0], [20.24 mm, 36.8 mm], [11.04 mm, 41.4 mm], [0, 36.8 mm]]) }
+  stamen_7 = revolve(stamen_7_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

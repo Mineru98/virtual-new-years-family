@@ -1,0 +1,14 @@
+partdown 3
+part "아스팔트 포장" {
+  material "Asphalt" (density: 2300 kg/m3)
+  color "#3b3d42"
+  made by "paving"
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+
+  // 빗물이 흐르도록 가운데가 살짝 높은 포장
+  sketch section on xz { pavement = polygon([[-3.46 m, -0.06 m], [3.46 m, -0.06 m], [3.46 m, -0.02 m], [0, 0.03 m], [-3.46 m, -0.02 m]]) }
+  pavement = extrude(section, 2 * half, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

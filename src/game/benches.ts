@@ -36,7 +36,8 @@ export class Benches implements Activity {
   }
 
   private get seated(): boolean {
-    return this.stage.place >= PLACE.bench;
+    const { place } = this.stage;
+    return place >= PLACE.bench && place < PLACE.bench + this.benches.length * 2;
   }
 
   prompts(player: Vector3): Prompt[] {
@@ -55,7 +56,10 @@ export class Benches implements Activity {
 
   private sit(place: number, heading: number): void {
     const { stage } = this;
-    if (!stage.sit(place)) stage.sit(place + 1);
+    if (!stage.sit(place) && !stage.sit(place + 1)) {
+      stage.say('벤치에 두 명이 앉아 있어요.');
+      return;
+    }
     stage.rig.face(heading - 0.2, -0.12);
   }
 

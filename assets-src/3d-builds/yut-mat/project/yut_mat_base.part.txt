@@ -1,0 +1,10 @@
+partdown 3
+part "멍석의 바닥" {
+  material "Straw" (density: 250 kg/m3)
+  color "#b58b48"
+  made by form
+  sketch base_plan on xy(0) { area = rect(3560 mm, 3160 mm, center: [0, 0], corner: 40 mm) }
+  base = extrude(base_plan, 22 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

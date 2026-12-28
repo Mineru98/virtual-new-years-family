@@ -1,0 +1,19 @@
+partdown 3
+part "트러스 현재" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#dfe4e8"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param side = 5.5 m "트러스 가운데까지의 거리"
+  param top = 0.7 m "윗현재 가운데의 깊이"
+  param bottom = 4.625 m "아랫현재 가운데의 깊이"
+
+  // 트러스의 위아래를 곧게 잇는 상자 모양 보 네 줄
+  sketch chord_section on xz {
+    chords = rect(0.42 m, 0.5 m, center: [side, -top]) + rect(0.42 m, 0.5 m, center: [-side, -top]) + rect(0.42 m, 0.45 m, center: [side, -bottom]) + rect(0.42 m, 0.45 m, center: [-side, -bottom])
+  }
+  chords = extrude(chord_section, 2 * half, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

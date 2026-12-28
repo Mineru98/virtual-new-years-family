@@ -1,7 +1,8 @@
 import { skyScenes, type SkyScene } from '../game/sun-clock';
 import type { Letter } from '../net/messages';
 import { LETTER_LIMIT, POUCHES, WISH_LIMIT } from '../net/validate';
-import { h, hasKeyboard, icon } from './dom';
+import { h, hasKeyboard, icon, type IconName } from './dom';
+import { badge } from './people';
 
 interface SheetOptions {
   title: string;
@@ -9,11 +10,13 @@ interface SheetOptions {
   class?: string;
   /** 아래쪽 버튼. 없으면 닫기만 표시한다. */
   action?: { label: string; run: () => void };
+  /** action 옆에 두는 두 번째 버튼 */
+  extra?: HTMLButtonElement;
   onClose: () => void;
 }
 
 /** 위쪽에서 해가 떠오르는 한지 한 장 */
-export function sheet({ title, body, action, onClose, class: name = '' }: SheetOptions): HTMLElement {
+export function sheet({ title, body, action, extra, onClose, class: name = '' }: SheetOptions): HTMLElement {
   const element = h(
     'div',
     { class: `sheet ${name}`.trim(), attrs: { role: 'dialog', 'aria-modal': 'true', 'aria-label': title } },
@@ -21,6 +24,7 @@ export function sheet({ title, body, action, onClose, class: name = '' }: SheetO
     h(
       'div',
       { class: 'sheet-actions' },
+      extra,
       action && h('button', { type: 'button', class: 'primary', onclick: action.run }, action.label),
       h('button', { type: 'button', class: 'round', onclick: onClose, attrs: { 'aria-label': '닫기' } }, icon('close')),
     ),
@@ -32,7 +36,6 @@ export function sheet({ title, body, action, onClose, class: name = '' }: SheetO
 }
 
 interface ReaderOptions {
-  name: string;
   letters: readonly Letter[];
   /** 처음에 펼칠 편지의 순서 */
   start: number;
@@ -42,16 +45,19 @@ interface ReaderOptions {
 }
 
 /** 받은 편지를 펼친다. 두 통 이상이면 아래쪽에서 앞뒤로 넘긴다. */
-export function letterReader({ name, letters, start, onShow, onReply, onClose }: ReaderOptions): HTMLElement {
+export function letterReader({ letters, start, onShow, onReply, onClose }: ReaderOptions): HTMLElement {
   const text = h('p', { class: 'handwriting', tabIndex: 0, attrs: { 'aria-live': 'polite' } });
   const count = h('span');
+  const from = h('p', { class: 'from' });
   const turn = (step: number, label: string, name: 'back' | 'next') => h('button', { type: 'button', onclick: () => show(at + step), attrs: { 'aria-label': label } }, icon(name));
   const previous = turn(-1, '이전 편지', 'back');
   const next = turn(1, '다음 편지', 'next');
   let at = start;
   const show = (index: number) => {
     at = index;
+    const { name, tint } = letters[at];
     text.textContent = letters[at].text;
+    from.replaceChildren(badge(name, tint), h('span', {}, `${name} 님이 씀`));
     text.scrollTop = 0;
     count.textContent = `${at + 1} / ${letters.length}`;
     previous.disabled = at === 0;
@@ -59,19 +65,19 @@ export function letterReader({ name, letters, start, onShow, onReply, onClose }:
     onShow(letters[at]);
   };
   show(start);
-  const body = h('div', { class: 'letter' }, text, letters.length > 1 && h('div', { class: 'pager' }, previous, count, next));
-  return sheet({ title: `${name}에게서 온 편지`, body, action: { label: '답장 쓰기', run: onReply }, onClose });
+  const body = h('div', { class: 'letter' }, from, text, letters.length > 1 && h('div', { class: 'pager' }, previous, count, next));
+  return sheet({ title: '가족의 편지', body, action: { label: '편지 쓰기', run: onReply }, onClose });
 }
 
 /** onClose에는 쓰던 글을 넘겨서 다시 열었을 때 이어 쓸 수 있게 한다. */
-export function letterWriter(name: string, draft: string, onSend: (text: string) => void, onClose: (draft: string) => void): HTMLElement {
-  const input = h('textarea', { class: 'handwriting', maxLength: LETTER_LIMIT, value: draft, placeholder: '올해 함께하고 싶은 일을 적어 보세요', attrs: { 'aria-label': '편지 내용' } });
+export function letterWriter(draft: string, onSend: (text: string) => void, onClose: (draft: string) => void): HTMLElement {
+  const input = h('textarea', { class: 'handwriting', maxLength: LETTER_LIMIT, value: draft, placeholder: '새해에 전하고 싶은 말을 적어 보세요', attrs: { 'aria-label': '편지 내용' } });
   const send = () => {
     const text = input.value.trim();
     if (text) onSend(text);
     else input.focus();
   };
-  return sheet({ title: `${name}에게 쓰는 편지`, body: input, action: { label: '우체통에 넣기', run: send }, onClose: () => onClose(input.value) });
+  return sheet({ title: '가족에게 쓰는 편지', body: input, action: { label: '우체통에 넣기', run: send }, onClose: () => onClose(input.value) });
 }
 
 export function wishWriter(onRelease: (wish: string) => void, onClose: () => void): HTMLElement {
@@ -102,7 +108,7 @@ export function pouchList(animals: readonly string[], isFound: (index: number) =
   return sheet({ title: `복주머니 ${found} / ${animals.length}`, body: h('div', {}, h('ul', { class: 'pouch-list' }, ...items), h('p', { class: 'note' }, note)), onClose });
 }
 
-/** 하늘의 시간을 고른다. 두 사람의 하늘이 함께 바뀐다. */
+/** 하늘의 시간을 고른다. 모두의 하늘이 함께 바뀐다. */
 export function skySheet(held: boolean, onPick: (scene: SkyScene) => void, onHold: (held: boolean) => void, onClose: () => void): HTMLElement {
   const entries = Object.entries(skyScenes) as [SkyScene, (typeof skyScenes)[SkyScene]][];
   const scenes = entries.map(([scene, { label }]) =>
@@ -120,12 +126,39 @@ export function skySheet(held: boolean, onPick: (scene: SkyScene) => void, onHol
       label,
     ),
   );
-  const hold = h('input', { type: 'checkbox', checked: !held, onchange: () => onHold(!hold.checked) });
+  const hold = h('input', { type: 'checkbox', checked: held, onchange: () => onHold(hold.checked) });
   return sheet({
     title: '하늘 시간',
-    body: h('div', {}, h('div', { class: 'skies' }, ...scenes), h('label', { class: 'check' }, hold, h('span', {}, '시간이 흐르게 하기')), h('p', { class: 'note' }, '두 사람의 하늘이 함께 바뀌어요.')),
+    body: h('div', {}, h('div', { class: 'skies' }, ...scenes), h('label', { class: 'check' }, hold, h('span', {}, '시간 멈추기')), h('p', { class: 'note' }, '가족 모두의 하늘이 함께 바뀌어요.')),
     onClose,
   });
+}
+
+export interface CarChoice {
+  name: string;
+  note: string;
+  icon: IconName;
+  onPick: () => void;
+}
+
+/** 어느 차를 부를지 고른다. */
+export function carSheet(choices: readonly CarChoice[], onClose: () => void): HTMLElement {
+  const items = choices.map(({ name, note, icon: picture, onPick }) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: 'choice',
+        onclick: () => {
+          onClose();
+          onPick();
+        },
+      },
+      icon(picture),
+      h('span', {}, h('b', {}, name), h('small', {}, note)),
+    ),
+  );
+  return sheet({ title: '차 부르기', body: h('div', { class: 'choices' }, ...items), onClose });
 }
 
 /** 조작 방법. 지금 쓰는 기기에 맞는 것만 보여 준다. */
@@ -135,18 +168,20 @@ export function helpSheet(onClose: () => void): HTMLElement {
         ['WASD, 방향키', '걷기, 운전하기'],
         ['Shift', '달리기'],
         ['마우스 끌기', '둘러보기'],
+        ['가족 누르기', '손잡기, 인사, 세배'],
         ['E', '가까이 있는 버튼 누르기'],
         ['Q', '그만두기, 내리기'],
         ['Space', '차의 손 브레이크'],
         ['H, L, R', '경적, 전조등, 라디오'],
         ['V', '차 안에서 보기'],
-        ['M', '지도'],
+        ['M, F', '지도, 가족 목록'],
       ]
     : [
         ['왼쪽 아래 끌기', '걷기. 끝까지 밀면 달려요'],
         ['오른쪽 끌기', '둘러보기'],
         ['금색 버튼', '가까이 있는 것과 놀기'],
-        ['운전할 때', '조이스틱을 위로 밀면 출발, 아래로 당기면 멈춤'],
+        ['가족 누르기', '손잡기, 인사, 세배'],
+        ['운전할 때', '왼쪽 아래를 위로 밀면 출발, 아래로 당기면 멈춤'],
         ['자동 버튼', '해안도로를 알아서 달려요'],
       ];
   const list = h('dl', { class: 'keys' }, ...rows.flatMap(([key, what]) => [h('dt', {}, key), h('dd', {}, what)]));

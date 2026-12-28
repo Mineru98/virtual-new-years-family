@@ -1,0 +1,21 @@
+partdown 3
+part "짚으로 엮은 골" {
+  material "Straw" (density: 250 kg/m3)
+  color "#bf9851"
+  made by form
+  sketch rib_plan on yz {
+    r2 = path([-1366.75 mm, 20 mm], line([-1269.13 mm, 20 mm]), line([-1269.13 mm, 24 mm]), spline([[-1290.6 mm, 28.6 mm], [-1317.94 mm, 30 mm], [-1345.27 mm, 28.6 mm], [-1366.75 mm, 24 mm]]))
+    r6 = path([-976.25 mm, 20 mm], line([-878.63 mm, 20 mm]), line([-878.63 mm, 24 mm]), spline([[-900.1 mm, 28.6 mm], [-927.44 mm, 30 mm], [-954.77 mm, 28.6 mm], [-976.25 mm, 24 mm]]))
+    r9 = path([-683.38 mm, 20 mm], line([-585.75 mm, 20 mm]), line([-585.75 mm, 24 mm]), spline([[-607.23 mm, 28.6 mm], [-634.56 mm, 30 mm], [-661.9 mm, 28.6 mm], [-683.38 mm, 24 mm]]))
+    r10 = path([-585.75 mm, 20 mm], line([-488.13 mm, 20 mm]), line([-488.13 mm, 24 mm]), spline([[-509.6 mm, 28.6 mm], [-536.94 mm, 30 mm], [-564.27 mm, 28.6 mm], [-585.75 mm, 24 mm]]))
+    r13 = path([-292.88 mm, 20 mm], line([-195.25 mm, 20 mm]), line([-195.25 mm, 24 mm]), spline([[-216.73 mm, 28.6 mm], [-244.06 mm, 30 mm], [-271.4 mm, 28.6 mm], [-292.88 mm, 24 mm]]))
+    r17 = path([97.63 mm, 20 mm], line([195.25 mm, 20 mm]), line([195.25 mm, 24 mm]), spline([[173.77 mm, 28.6 mm], [146.44 mm, 30 mm], [119.1 mm, 28.6 mm], [97.63 mm, 24 mm]]))
+    r21 = path([488.13 mm, 20 mm], line([585.75 mm, 20 mm]), line([585.75 mm, 24 mm]), spline([[564.27 mm, 28.6 mm], [536.94 mm, 30 mm], [509.6 mm, 28.6 mm], [488.13 mm, 24 mm]]))
+    r24 = path([781 mm, 20 mm], line([878.63 mm, 20 mm]), line([878.63 mm, 24 mm]), spline([[857.15 mm, 28.6 mm], [829.81 mm, 30 mm], [802.48 mm, 28.6 mm], [781 mm, 24 mm]]))
+    r25 = path([878.63 mm, 20 mm], line([976.25 mm, 20 mm]), line([976.25 mm, 24 mm]), spline([[954.77 mm, 28.6 mm], [927.44 mm, 30 mm], [900.1 mm, 28.6 mm], [878.63 mm, 24 mm]]))
+    r28 = path([1171.5 mm, 20 mm], line([1269.13 mm, 20 mm]), line([1269.13 mm, 24 mm]), spline([[1247.65 mm, 28.6 mm], [1220.31 mm, 30 mm], [1192.98 mm, 28.6 mm], [1171.5 mm, 24 mm]]))
+  }
+  rib = extrude(rib_plan, 3532 mm, both: true)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

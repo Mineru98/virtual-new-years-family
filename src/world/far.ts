@@ -1,5 +1,6 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Mesh, Points, ShaderMaterial } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, Points, ShaderMaterial, Sphere, Vector3 } from 'three';
 import type { Land } from './land';
+import { currentMap } from './map-choice';
 import { airChunk, light, litChunk, outputChunk, panoChunk } from './light';
 
 const hash = (x: number, z: number): number => {
@@ -28,36 +29,102 @@ const smooth = (a: number, b: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/** 지도 바깥의 해안선. 곶이 겹겹이 바다로 뻗는다. */
-const coastAt = (z: number): number => {
-  const far = Math.max(0, Math.abs(z) - 512);
-  const reach = z < 0 ? 520 * smooth(500, 2600, far) + 420 * smooth(2900, 5200, far) : 260 * smooth(700, 2300, far) + 700 * smooth(2800, 5600, far);
-  return 118 + (noise(z / 420, 3.1) - 0.5) * 420 * smooth(0, 500, far) + (noise(z / 1500, 9.7) - 0.45) * 900 * smooth(400, 2500, far) + reach;
+/** 지도 바깥의 땅. 각도는 +x에서 +z 쪽으로 돌고, 바다만 있는 방향은 빼고 만든다. */
+interface Outland {
+  from: number;
+  to: number;
+  /** 해안선에서 육지 쪽으로 들어온 거리(m). 바다이면 음수이다. */
+  inland(x: number, z: number): number;
+  height(x: number, z: number, inland: number): number;
+  /** 수평선에 떠 있는 배의 불빛. [방위각(도), 거리(m), 밝기, 색조] */
+  boats: readonly [number, number, number, number][];
+  /** 멀리 지나가는 배. [방위각(도), 거리(m), 길이(m), 뱃머리의 방향(도), 종류(0 컨테이너선, 1 화물선, 2 여객선)] */
+  ships: readonly [number, number, number, number, 0 | 1 | 2][];
+}
+
+/** 오래 깎인 산이라 능선이 둥글다. */
+const rounded = (x: number, z: number): number => noise(x / 760 + 5, z / 760) * 0.55 + noise(x / 330, z / 330 + 9) * 0.28 + noise(x / 140 + 3, z / 140) * 0.12;
+
+/** 동해: 곶이 겹겹이 바다로 뻗고, 뒤에는 백두대간이 있다. */
+const eastSea: Outland = {
+  from: Math.PI * 0.36,
+  to: Math.PI * 1.64,
+  inland(x, z) {
+    const far = Math.max(0, Math.abs(z) - 512);
+    const reach = z < 0 ? 520 * smooth(500, 2600, far) + 420 * smooth(2900, 5200, far) : 260 * smooth(700, 2300, far) + 700 * smooth(2800, 5600, far);
+    return 118 + (noise(z / 420, 3.1) - 0.5) * 420 * smooth(0, 500, far) + (noise(z / 1500, 9.7) - 0.45) * 900 * smooth(400, 2500, far) + reach - x;
+  },
+  height(x, z, inland) {
+    const rise = smooth(0, 260, inland) * 46 + smooth(200, 1500, inland) * 150 + smooth(1200, 4200, inland) * 330;
+    return rise * (0.12 + 0.85 * rounded(x, z) + 0.55 * ridge(x / 1300 + 5, z / 1300)) + smooth(-30, 60, inland) * 22 * ridge(x / 160, z / 160) - 8;
+  },
+  boats: [[-34, 3100, 1, 0], [-31.6, 3500, 0.7, 0.2], [-19, 4200, 0.55, 0], [-9, 3700, 0.9, 0.1], [2.5, 4700, 0.5, 0.35], [33, 4300, 0.8, 0], [35.2, 3900, 0.45, 0.4], [47, 3300, 0.95, 0.05], [58, 4600, 0.5, 0.2]],
+  ships: [[-23, 3900, 150, 62, 1], [41, 4400, 210, 118, 0]],
 };
 
-function heightAt(land: Land, x: number, z: number): number {
+/** [x, z] 사이를 직선으로 이은 해안선 */
+const line = (points: readonly (readonly [number, number])[]) => (x: number): number => {
+  let i = 0;
+  while (i < points.length - 2 && points[i + 1][0] < x) i++;
+  const [ax, az] = points[i];
+  const [bx, bz] = points[i + 1];
+  return az + ((bz - az) * (x - ax)) / (bx - ax);
+};
+/** 북쪽 해안: 동백섬을 지나 해운대, 달맞이 언덕까지 */
+const northShore = line([[512, -372], [640, -404], [745, -452], [830, -560], [1050, -700], [1500, -860], [1950, -960], [2300, -1130], [2560, -1420], [2900, -2300], [6000, -5600], [9000, -9000]]);
+/** 남쪽 해안: 이기대의 절벽에서 신선대까지 */
+const southShore = line([[512, 372], [620, 396], [740, 470], [860, 610], [960, 820], [1010, 1150], [1100, 1700], [1700, 2900], [3000, 4600], [9000, 9500]]);
+
+/** 솟은 산 [x, z, 높이, 넓이]: 금련산과 황령산, 배산, 장산, 달맞이 언덕, 이기대의 장자산 */
+const peaks: readonly [number, number, number, number][] = [
+  [-900, -160, 270, 720], [-1650, 260, 330, 980], [-640, 640, 140, 520], [-1300, -1600, 200, 700], [-2800, -900, 380, 1700],
+  [1000, -2700, 470, 1250], [2050, -1560, 150, 520], [735, -520, 34, 120], [620, 660, 130, 400], [820, 1000, 140, 420], [-900, 2100, 220, 1100], [-3000, 2400, 300, 1900],
+];
+
+/** 부산: 도시가 앉은 낮은 땅 사이로 산이 솟아 있고, 남북의 곶이 만을 감싼다. */
+const busan: Outland = {
+  from: Math.PI * 0.14,
+  to: Math.PI * 1.88,
+  inland(x, z) {
+    const wobble = (noise(x / 160, z / 160) - 0.5) * 46;
+    return Math.max(northShore(Math.max(512, x)) - z + wobble, z - southShore(Math.max(512, x)) + wobble, -x - 200);
+  },
+  height(x, z, inland) {
+    // 산자락이 둥근 원뿔처럼 보이지 않게 자리를 비틀고 능선을 새긴다.
+    const u = x + (noise(x / 420, z / 420 + 4) - 0.5) * 460 + (noise(x / 170 + 8, z / 170) - 0.5) * 170;
+    const v = z + (noise(x / 420 + 7, z / 420) - 0.5) * 460 + (noise(x / 170, z / 170 + 3) - 0.5) * 170;
+    let hills = 0;
+    for (const [px, pz, height, reach] of peaks) hills = Math.max(hills, height * smooth(1.25, 0.05, Math.hypot(u - px, v - pz) / reach));
+    const rough = 0.4 + 0.5 * rounded(x, z) + 0.62 * ridge(x / 700 + 5, z / 700);
+    const cliff = z > 300 && x > 420 ? smooth(-10, 60, inland) * 30 : 0;
+    return Math.max(hills, cliff) * rough * smooth(-30, 130, inland) + smooth(-20, 50, inland) * 9 + smooth(1500, 5600, inland) * 190 * rough - 7;
+  },
+  boats: [[-21, 3600, 0.8, 0.1], [-16.5, 4300, 0.55, 0.3], [-6, 3900, 0.7, 0], [3, 4600, 0.45, 0.35], [14, 3400, 0.95, 0.05], [17.5, 4100, 0.6, 0.2], [26, 4500, 0.8, 0], [31, 3700, 0.5, 0.4]],
+  // 부산항을 드나드는 배들
+  ships: [[-12.5, 3300, 230, 74, 0], [8.5, 4700, 180, 101, 1], [21, 2900, 140, 66, 2], [29, 3900, 260, 112, 0]],
+};
+
+const outland = (): Outland => (currentMap() === 'village' ? eastSea : busan);
+
+function heightAt(land: Land, { inland, height }: Outland, x: number, z: number): number {
   const out = Math.max(Math.abs(x) - 508, Math.abs(z) - 508);
   const edge = land.groundAt(x, z);
   if (out < 0) return edge - 14;
-  const inland = coastAt(z) - x;
-  const rise = smooth(0, 260, inland) * 46 + smooth(200, 1500, inland) * 150 + smooth(1200, 4200, inland) * 330;
-  // 오래 깎인 산이라 능선이 둥글다.
-  const round = noise(x / 760 + 5, z / 760) * 0.55 + noise(x / 330, z / 330 + 9) * 0.28 + noise(x / 140 + 3, z / 140) * 0.12;
-  const body = rise * (0.12 + 0.85 * round + 0.55 * ridge(x / 1300 + 5, z / 1300)) + smooth(-30, 60, inland) * 22 * ridge(x / 160, z / 160) - 8;
-  const wild = inland < -40 ? -30 : body;
+  const deep = inland(x, z);
+  const wild = deep < -40 ? -30 : height(x, z, deep);
   return edge - 1.2 + (wild - edge) * smooth(0, 420, out);
 }
 
-/** 멀리 보이는 백두대간과 바다로 뻗은 곶. 대기에 잠겨 겹겹이 옅어진다. */
-function createMountains(land: Land): Mesh {
-  const around = 190;
-  const rings = 34;
+/** 멀리 보이는 산과 바다로 뻗은 곶. 대기에 잠겨 겹겹이 옅어진다. */
+function createMountains(land: Land, far: Outland, detail: number): Group {
+  const around = Math.round(42 * detail) * 5 + 1;
+  const rings = Math.round((far === eastSea ? 34 : 40) * detail);
   const positions = new Float32Array(around * rings * 3);
   const normals = new Float32Array(around * rings * 3);
   const tones = new Float32Array(around * rings * 2);
-  // 동쪽 바다를 뺀 나머지 방향만 만든다.
-  const from = Math.PI * 0.36;
-  const to = Math.PI * 1.64;
+  // 부산의 산에는 눈이 거의 쌓이지 않는다.
+  const snowy = far === eastSea ? 1 : 0.25;
+  const { from, to } = far;
   for (let r = 0; r < rings; r++) {
     const t = r / (rings - 1);
     for (let a = 0; a < around; a++) {
@@ -67,33 +134,24 @@ function createMountains(land: Land): Mesh {
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
       const e = 6 + radius * 0.012;
-      const h = heightAt(land, x, z);
-      const nx = heightAt(land, x - e, z) - heightAt(land, x + e, z);
-      const nz = heightAt(land, x, z - e) - heightAt(land, x, z + e);
+      const h = heightAt(land, far, x, z);
+      const nx = heightAt(land, far, x - e, z) - heightAt(land, far, x + e, z);
+      const nz = heightAt(land, far, x, z - e) - heightAt(land, far, x, z + e);
       const l = Math.hypot(nx, 2 * e, nz);
       const i = r * around + a;
       positions.set([x, h, z], i * 3);
       normals.set([nx / l, (2 * e) / l, nz / l], i * 3);
       const steep = 1 - (2 * e) / l;
-      tones.set([smooth(190, 520, h + 150 * noise(x / 130, z / 130)) * smooth(0.5, 0.2, steep), noise(x / 210, z / 210)], i * 2);
+      tones.set([snowy * smooth(190, 520, h + 150 * noise(x / 130, z / 130)) * smooth(0.5, 0.2, steep), noise(x / 210, z / 210)], i * 2);
     }
   }
-  const index: number[] = [];
-  for (let r = 0; r < rings - 1; r++) {
-    for (let a = 0; a < around - 1; a++) {
-      const i = r * around + a;
-      const drowned = [i, i + 1, i + around, i + around + 1].every((k) => positions[k * 3 + 1] < -6);
-      if (!drowned) index.push(i, i + 1, i + around, i + 1, i + around + 1, i + around);
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new BufferAttribute(normals, 3));
-  geometry.setAttribute('tone', new BufferAttribute(tones, 2));
-  geometry.setIndex(index);
-  const mesh = new Mesh(
-    geometry,
-    new ShaderMaterial({
+  // 화면 밖의 방향은 그리지 않도록 몇 조각으로 나눈다.
+  const sectors = 5;
+  const span = (around - 1) / sectors;
+  const position = new BufferAttribute(positions, 3);
+  const normal = new BufferAttribute(normals, 3);
+  const tone = new BufferAttribute(tones, 2);
+  const material = new ShaderMaterial({
       uniforms: light,
       vertexShader: /* glsl */ `
 attribute vec2 tone;
@@ -132,25 +190,133 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
   ${outputChunk}
 }`,
+  });
+  const group = new Group();
+  for (let k = 0; k < sectors; k++) {
+    const index: number[] = [];
+    for (let r = 0; r < rings - 1; r++) {
+      for (let a = Math.round(k * span); a < Math.round((k + 1) * span); a++) {
+        const i = r * around + a;
+        const drowned = [i, i + 1, i + around, i + around + 1].every((v) => positions[v * 3 + 1] < -6);
+        if (!drowned) index.push(i, i + 1, i + around, i + 1, i + around + 1, i + around);
+      }
+    }
+    if (index.length === 0) continue;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position', position);
+    geometry.setAttribute('normal', normal);
+    geometry.setAttribute('tone', tone);
+    geometry.setIndex(index);
+    geometry.boundingSphere = sphereOf(positions, index);
+    const mesh = new Mesh(geometry, material);
+    mesh.name = 'mountains';
+    mesh.renderOrder = 45;
+    group.add(mesh);
+  }
+  return group;
+}
+
+/** 쓰는 꼭짓점만 감싸는 공 */
+function sphereOf(positions: Float32Array, index: readonly number[]): Sphere {
+  const box = new Box3();
+  const point = new Vector3();
+  for (const i of index) box.expandByPoint(point.fromArray(positions, i * 3));
+  return box.getBoundingSphere(new Sphere());
+}
+
+/** 배 한 척을 상자로 쌓는다. [앞뒤 자리, 앞뒤 길이, 높이의 시작, 높이, 폭, 색] 길이는 배 길이에 대한 비율이다. */
+const HULLS: readonly (readonly [number, number, number, number, number, number])[][] = [
+  [[0, 0.96, 0, 0.06, 0.14, 0x2a3950], [0, 0.98, -0.02, 0.02, 0.14, 0x6a2a22], [0.12, 0.2, 0.06, 0.055, 0.13, 0x9a4a34], [0.33, 0.17, 0.06, 0.04, 0.13, 0x40607a], [-0.1, 0.2, 0.06, 0.066, 0.13, 0x4a7a6a], [-0.38, 0.08, 0.06, 0.03, 0.13, 0xa08a50], [-0.28, 0.06, 0.06, 0.105, 0.12, 0xd8d8d2], [-0.33, 0.025, 0.09, 0.09, 0.04, 0x8a3028]],
+  [[0, 0.96, 0, 0.055, 0.14, 0x5a2c26], [0.05, 0.62, 0.055, 0.014, 0.1, 0x8a8070], [-0.38, 0.09, 0.055, 0.1, 0.12, 0xd6d2c6], [-0.43, 0.03, 0.1, 0.08, 0.04, 0x30506a], [0.05, 0.008, 0.06, 0.1, 0.02, 0xb0a890], [0.3, 0.008, 0.06, 0.1, 0.02, 0xb0a890]],
+  [[0, 0.94, 0, 0.07, 0.15, 0xe0e2e2], [0.0, 0.8, 0.07, 0.035, 0.14, 0xf0f0ec], [0.03, 0.62, 0.105, 0.03, 0.13, 0xe8eaea], [0.26, 0.1, 0.135, 0.025, 0.12, 0xf2f2f0], [-0.2, 0.07, 0.135, 0.06, 0.06, 0x2a4a80]],
+];
+
+/** 수평선을 지나는 큰 배들의 실루엣 */
+function createShips(ships: Outland['ships']): Mesh {
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const normals: number[] = [];
+  const index: number[] = [];
+  for (const [degrees, distance, length, bow, kind] of ships) {
+    const a = (degrees * Math.PI) / 180;
+    const turn = (bow * Math.PI) / 180;
+    const [fx, fz] = [Math.cos(turn), Math.sin(turn)];
+    const [x, z] = [Math.cos(a) * distance, Math.sin(a) * distance];
+    HULLS[kind].forEach(([at, long, from, high, wide, color], part) => {
+      const tone = [16, 8, 0].map((shift) => (((color >> shift) & 255) / 255) ** 2.2);
+      const corner = (u: number, v: number, w: number) => {
+        // 뱃머리는 위로 갈수록 앞으로 내밀고 좁아진다.
+        const prow = part < 2 && u > 0;
+        const along = (at + (u * long) / 2 + (prow ? 0.035 * v : 0)) * length;
+        const across = ((w * wide) / 2) * length * (prow ? 0.12 : 1);
+        return [x + fx * along - fz * across, (from + high * v) * length, z + fz * along + fx * across];
+      };
+      const face = (quad: [number, number, number][], n: [number, number, number]) => {
+        const base = positions.length / 3;
+        for (const q of quad) positions.push(...corner(...q));
+        for (let i = 0; i < 4; i++) {
+          normals.push(n[0] * fx - n[2] * fz, n[1], n[0] * fz + n[2] * fx);
+          colors.push(...tone);
+        }
+        index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      };
+      face([[-1, 0, 1], [1, 0, 1], [1, 1, 1], [-1, 1, 1]], [0, 0, 1]);
+      face([[1, 0, -1], [-1, 0, -1], [-1, 1, -1], [1, 1, -1]], [0, 0, -1]);
+      face([[1, 0, 1], [1, 0, -1], [1, 1, -1], [1, 1, 1]], [1, 0, 0]);
+      face([[-1, 0, -1], [-1, 0, 1], [-1, 1, 1], [-1, 1, -1]], [-1, 0, 0]);
+      face([[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]], [0, 1, 0]);
+    });
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
+  geometry.setAttribute('tone', new BufferAttribute(new Float32Array(colors), 3));
+  geometry.setIndex(index);
+  const mesh = new Mesh(
+    geometry,
+    new ShaderMaterial({
+      side: DoubleSide,
+      uniforms: light,
+      vertexShader: /* glsl */ `
+attribute vec3 tone;
+varying vec3 vLit, vAir;
+varying float vFog, vHigh;
+${panoChunk}
+${airChunk}
+${litChunk}
+void main() {
+  vec3 to = position - cameraPosition;
+  vLit = tone * (ambient(normal) + uSun * max(dot(normal, uSunDir), 0.0));
+  vHigh = position.y;
+  // 멀리 있어도 실루엣은 알아볼 수 있게 안개를 덜 먹인다.
+  vFog = min(airAmount(cameraPosition, cameraPosition + to * 0.45), 0.66);
+  vAir = airColor(to);
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
+  gl_Position.z = min(gl_Position.z, gl_Position.w * 0.99985);
+}`,
+      fragmentShader: /* glsl */ `
+uniform float uNight;
+varying vec3 vLit, vAir;
+varying float vFog, vHigh;
+void main() {
+  // 밤에는 선실과 갑판에 불을 켠다.
+  vec3 color = vLit + vec3(1.0, 0.78, 0.5) * uNight * 0.22 * smoothstep(8.0, 16.0, vHigh);
+  gl_FragColor = vec4(mix(color, vAir, vFog), 1.0);
+  ${outputChunk}
+}`,
     }),
   );
-  mesh.frustumCulled = false;
-  mesh.name = 'mountains';
-  mesh.renderOrder = 45;
+  mesh.name = 'ships';
+  mesh.renderOrder = 46;
   return mesh;
 }
 
-/** 수평선에 떠 있는 오징어잡이배의 불빛. [방위각(도), 거리(m), 밝기, 색조] */
-const BOATS: [number, number, number, number][] = [
-  [-34, 3100, 1, 0], [-31.6, 3500, 0.7, 0.2], [-19, 4200, 0.55, 0], [-9, 3700, 0.9, 0.1], [2.5, 4700, 0.5, 0.35],
-  [33, 4300, 0.8, 0], [35.2, 3900, 0.45, 0.4], [47, 3300, 0.95, 0.05], [58, 4600, 0.5, 0.2],
-];
-
-function createFishingLights(pointScale: () => number): Points {
+/** 수평선에 떠 있는 오징어잡이배의 불빛 */
+function createFishingLights(boats: Outland['boats'], pointScale: () => number): Points {
   const geometry = new BufferGeometry();
   const positions: number[] = [];
   const kind: number[] = [];
-  for (const [degrees, distance, power, tint] of BOATS) {
+  for (const [degrees, distance, power, tint] of boats) {
     const a = (degrees * Math.PI) / 180;
     positions.push(Math.cos(a) * distance, 9, Math.sin(a) * distance);
     kind.push(power, tint);
@@ -182,12 +348,13 @@ void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
   float d = length(p);
   // 가운데 점과 둘레의 번짐, 물에 길게 비친 빛
-  float a = smoothstep(0.24, 0.08, d) * 1.6 + pow(max(1.0 - d, 0.0), 3.0) * 0.32 + smoothstep(0.16, 0.0, abs(p.x)) * smoothstep(1.0, 0.0, p.y) * step(0.0, p.y) * 0.28;
+  float a = (1.0 - smoothstep(0.08, 0.24, d)) * 1.6 + pow(max(1.0 - d, 0.0), 3.0) * 0.32 + (1.0 - smoothstep(0.0, 0.16, abs(p.x))) * (1.0 - smoothstep(0.0, 1.0, p.y)) * step(0.0, p.y) * 0.28;
   gl_FragColor = vec4(vLight * a, 1.0);
   ${outputChunk}
 }`,
     }),
   );
+  points.name = 'fishing-lights';
   points.frustumCulled = false;
   points.renderOrder = 62;
   points.onBeforeRender = () => {
@@ -196,6 +363,8 @@ void main() {
   return points;
 }
 
-export function createFar(land: Land, pointScale: () => number): Group {
-  return new Group().add(createMountains(land), createFishingLights(pointScale));
+/** detail은 산을 만드는 격자의 촘촘한 정도(0..1) */
+export function createFar(land: Land, pointScale: () => number, detail: number): Group {
+  const far = outland();
+  return new Group().add(createMountains(land, far, detail), createShips(far.ships), createFishingLights(far.boats, pointScale));
 }

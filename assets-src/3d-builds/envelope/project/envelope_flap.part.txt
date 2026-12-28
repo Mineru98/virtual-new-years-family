@@ -1,0 +1,10 @@
+partdown 3
+part "덮개" {
+  material "Hanji" (density: 600 kg/m3)
+  color "#ead9b8"
+  made by form
+  sketch flap_plan on xz(3.2 mm) { area = path([-47 mm, 99 mm], line([-47 mm, 66 mm]), spline([[-34 mm, 52 mm], [-14 mm, 42 mm], [0, 39 mm], [14 mm, 42 mm], [34 mm, 52 mm], [47 mm, 66 mm]]), line([47 mm, 99 mm])) }
+  flap = extrude(flap_plan, 1.2 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

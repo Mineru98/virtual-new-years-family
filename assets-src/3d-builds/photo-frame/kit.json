@@ -1,0 +1,70 @@
+{
+ "parts": {
+  "frame": {}
+ },
+ "bodies": [
+  {
+   "match": "petals",
+   "part": "frame",
+   "rough": 0.6,
+   "tol": 0.0082
+  },
+  {
+   "match": "stamens",
+   "part": "frame",
+   "rough": 0.7,
+   "tol": 0.005
+  },
+  {
+   "match": "leaves",
+   "part": "frame",
+   "rough": 0.4,
+   "tol": 0.006
+  },
+  {
+   "match": "words",
+   "part": "frame",
+   "rough": 0.4,
+   "emissive": 0.12,
+   "tol": 0.004
+  },
+  {
+   "match": "gold",
+   "part": "frame",
+   "rough": 0.25,
+   "metal": 0.9,
+   "tol": 0.006
+  },
+  {
+   "match": "panel",
+   "part": "frame",
+   "rough": 0.4,
+   "pattern": "paint",
+   "tol": 0.002,
+   "maxEdge": 0.5
+  },
+  {
+   "match": "wave_*",
+   "part": "frame",
+   "rough": 0.45,
+   "pattern": "paint",
+   "tol": 0.002
+  },
+  {
+   "match": "*",
+   "part": "frame",
+   "rough": 0.5,
+   "pattern": "wood",
+   "tol": 0.002,
+   "maxEdge": 0.7
+  }
+ ],
+ "wholeTol": true,
+ "cull": true,
+ "ao": {
+  "distance": 0.35,
+  "samples": 128,
+  "strength": 0.9,
+  "floor": null
+ }
+}

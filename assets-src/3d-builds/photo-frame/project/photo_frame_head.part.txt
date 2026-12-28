@@ -1,0 +1,11 @@
+partdown 3
+part "현판" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#83522b"
+  made by form
+  sketch head_plan on xz(-40 mm) { area = path([-1300 mm, 1700 mm], spline([[-1083.33 mm, 1712.83 mm], [-866.67 mm, 1723.33 mm], [-650 mm, 1731.5 mm], [-433.33 mm, 1737.33 mm], [-216.67 mm, 1740.83 mm], [0, 1742 mm], [216.67 mm, 1740.83 mm], [433.33 mm, 1737.33 mm], [650 mm, 1731.5 mm], [866.67 mm, 1723.33 mm], [1083.33 mm, 1712.83 mm], [1300 mm, 1700 mm]]), line([1300 mm, 1968 mm]), spline([[1083.33 mm, 2007.11 mm], [866.67 mm, 2039.11 mm], [650 mm, 2064 mm], [433.33 mm, 2081.78 mm], [216.67 mm, 2092.44 mm], [0, 2096 mm], [-216.67 mm, 2092.44 mm], [-433.33 mm, 2081.78 mm], [-650 mm, 2064 mm], [-866.67 mm, 2039.11 mm], [-1083.33 mm, 2007.11 mm], [-1300 mm, 1968 mm]])) }
+  head = extrude(head_plan, 88 mm)
+  head_edge = chamfer(edges(head.end), 9 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

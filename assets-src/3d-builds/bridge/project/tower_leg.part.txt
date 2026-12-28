@@ -1,0 +1,36 @@
+partdown 3
+part "주탑 기둥" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#e3e8eb"
+  made by weld then coat
+
+  // 바다에서는 넓게 벌어지고 위로 갈수록 가늘고 안쪽으로 모인다. 값은 [높이, 가운데 x, x 반폭, y 반폭]
+  let s0 = [3.4 m, 8.62 m, 1.8 m, 3.3 m]
+  let s1 = [10 m, 8.22 m, 1.56 m, 2.62 m]
+  let s2 = [20 m, 7.74 m, 1.36 m, 2.1 m]
+  let s3 = [37 m, 7.04 m, 1.2 m, 1.78 m]
+  let s4 = [59.6 m, 6.3 m, 1.06 m, 1.52 m]
+  let ring = formula(c, hx, hy, k, is: polygon([[c - hx + k, -hy], [c + hx - k, -hy], [c + hx, -hy + k], [c + hx, hy - k], [c + hx - k, hy], [c - hx + k, hy], [c - hx, hy - k], [c - hx, -hy + k]]))
+  sketch p0 on xy(s0[0]) { outline = ring(s0[1], s0[2], s0[3], 0.42 m) }
+  sketch p1 on xy(s1[0]) { outline = ring(s1[1], s1[2], s1[3], 0.38 m) }
+  sketch p2 on xy(s2[0]) { outline = ring(s2[1], s2[2], s2[3], 0.34 m) }
+  sketch p3 on xy(s3[0]) { outline = ring(s3[1], s3[2], s3[3], 0.3 m) }
+  sketch p4 on xy(s4[0]) { outline = ring(s4[1], s4[2], s4[3], 0.26 m) }
+  leg = loft([p0, p1, p2, p3, p4])
+
+  // 바깥면과 앞뒤 면을 따라 올라가는 빛 홈
+  sketch g1 on xy(23.6 m) { groove = rect(0.8 m, 0.86 m, center: [8.91 m, 0]) }
+  sketch g2 on xy(40 m) { groove = rect(0.8 m, 0.76 m, center: [8.1 m, 0]) }
+  sketch g3 on xy(57.4 m) { groove = rect(0.8 m, 0.66 m, center: [7.43 m, 0]) }
+  outer_groove = cut(loft: [g1, g2, g3])
+  sketch f1 on xy(24.4 m) { groove = rect(0.56 m, 0.6 m, center: [7.555 m, 1.985 m]) }
+  sketch f2 on xy(40 m) { groove = rect(0.5 m, 0.6 m, center: [6.935 m, 1.745 m]) }
+  sketch f3 on xy(57 m) { groove = rect(0.44 m, 0.6 m, center: [6.38 m, 1.55 m]) }
+  back_groove = cut(loft: [f1, f2, f3])
+  sketch b1 on xy(24.4 m) { groove = rect(0.56 m, 0.6 m, center: [7.555 m, -1.985 m]) }
+  sketch b2 on xy(40 m) { groove = rect(0.5 m, 0.6 m, center: [6.935 m, -1.745 m]) }
+  sketch b3 on xy(57 m) { groove = rect(0.44 m, 0.6 m, center: [6.38 m, -1.55 m]) }
+  front_groove = cut(loft: [b1, b2, b3])
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

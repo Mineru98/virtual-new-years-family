@@ -1,0 +1,20 @@
+partdown 3
+part "계기 눈금판" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#f6e9cd"
+  made by form
+  frame dial_0_seat = place(origin: [500 mm, -2152 mm, 1086 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch dial_0_half on dial_0_seat { half = polygon([[0, -3 mm], [63 mm, -3 mm], [63 mm, 3 mm], [0, 3 mm]]) }
+  dial_0 = revolve(dial_0_half, axis: y)
+  frame dial_1_seat = place(origin: [350 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch dial_1_half on dial_1_seat { half = polygon([[0, -3 mm], [37 mm, -3 mm], [37 mm, 3 mm], [0, 3 mm]]) }
+  dial_1 = revolve(dial_1_half, axis: y)
+  frame dial_2_seat = place(origin: [650 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch dial_2_half on dial_2_seat { half = polygon([[0, -3 mm], [37 mm, -3 mm], [37 mm, 3 mm], [0, 3 mm]]) }
+  dial_2 = revolve(dial_2_half, axis: y)
+  frame dial_3_seat = place(origin: [0, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch dial_3_half on dial_3_seat { half = polygon([[0, -3 mm], [49 mm, -3 mm], [49 mm, 3 mm], [0, 3 mm]]) }
+  dial_3 = revolve(dial_3_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

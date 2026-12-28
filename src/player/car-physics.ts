@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import type { Surface, Terrain } from '../world/api';
-import { carShape, carTuning, surfaceFeel } from './car-config';
+import { carTuning, surfaceFeel } from './car-config';
 import { wrapAngle } from './motion';
+import type { VehicleSpec } from './vehicles';
 
 /** throttle은 -1(브레이크와 후진)에서 1(가속), steer는 -1(왼쪽)에서 1(오른쪽)이다. */
 export interface CarInput {
@@ -15,6 +16,38 @@ const MAX_STEP = 1 / 60;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 const approach = (value: number, goal: number, step: number): number => (Math.abs(goal - value) <= step ? goal : value + Math.sign(goal - value) * step);
+
+const nearest = new Vector3();
+
+/** 점(반지름 radius인 원)이 다른 차의 원들과 겹치지 않게 밀어낸다. */
+function leave(other: Obstacle, point: Vector3, radius: number): void {
+  const sin = Math.sin(other.heading);
+  const cos = Math.cos(other.heading);
+  const { probes, probeRadius } = other.spec;
+  // 다리 위와 아래처럼 높이가 다르면 부딪히지 않는다.
+  if (Math.abs(other.position.y - point.y) > 2.5) return;
+  // 원들을 잇는 선에서 가장 가까운 자리를 찾으면 원과 원 사이의 틈에 끼지 않는다.
+  const front = probes[0];
+  const rear = probes[probes.length - 1];
+  const ahead = (point.x - other.position.x) * sin + (point.z - other.position.z) * cos;
+  const at = Math.max(rear, Math.min(front, ahead));
+  nearest.set(other.position.x + sin * at, 0, other.position.z + cos * at);
+  const dx = point.x - nearest.x;
+  const dz = point.z - nearest.z;
+  const gap = Math.hypot(dx, dz);
+  const least = radius + probeRadius;
+  if (gap >= least) return;
+  const push = gap > 1e-4 ? (least - gap) / gap : 0;
+  point.x += gap > 1e-4 ? dx * push : least;
+  point.z += dz * push;
+}
+
+/** 차끼리 부딪칠 때 상대 차에서 보는 것 */
+export interface Obstacle {
+  readonly spec: VehicleSpec;
+  readonly position: Vector3;
+  readonly heading: number;
+}
 
 /**
  * 차 한 대의 움직임. 높낮이가 있는 땅 위를 달리며, 실제보다 다루기 쉽게 만들었다.
@@ -44,6 +77,8 @@ export class CarBody {
   surface: Surface = 'road';
   /** 이번 프레임에 부딪힌 세기(m/s) */
   impact = 0;
+  /** 뚫고 지나갈 수 없는 다른 차들 */
+  others: readonly Obstacle[] = [];
 
   private diveSpeed = 0;
   private leanSpeed = 0;
@@ -52,7 +87,10 @@ export class CarBody {
   private readonly normal = new Vector3();
   private readonly probe = new Vector3();
 
-  constructor(private readonly terrain: Terrain) {}
+  constructor(
+    private readonly terrain: Terrain,
+    readonly spec: VehicleSpec,
+  ) {}
 
   place(x: number, z: number, heading: number): void {
     this.position.set(x, this.terrain.heightAt(x, z), z);
@@ -82,7 +120,8 @@ export class CarBody {
 
   private step(dt: number, { throttle, steer, handbrake }: CarInput): void {
     const { terrain, position } = this;
-    const { topSpeed, reverseSpeed, acceleration, brake, coast, slowSteer, fastSteer, steerIn, steerOut, grip } = carTuning;
+    const { topSpeed, acceleration, wheelBase, heft } = this.spec;
+    const { reverseSpeed, brake, coast, steerIn, steerOut, grip } = carTuning;
     const onRoad = terrain.roadAt(position.x, position.z);
     this.surface = terrain.surfaceAt(position.x, position.z);
     const feel = surfaceFeel[this.surface] ?? surfaceFeel.grass;
@@ -92,9 +131,8 @@ export class CarBody {
     const hold = feel.grip + (1 - feel.grip) * onRoad;
 
     // 핸들은 바로 꺾이지 않고 조금씩 따라간다. 손을 떼면 더 빨리 돌아온다.
-    this.steer = approach(this.steer, clamp(steer, -1, 1), (Math.abs(steer) < Math.abs(this.steer) ? steerOut : steerIn) * dt);
-    const fast = clamp(Math.abs(this.speed) / topSpeed, 0, 1);
-    this.wheelAngle = this.steer * (fastSteer + (slowSteer - fastSteer) * (1 - fast) ** 1.7);
+    this.steer = approach(this.steer, clamp(steer, -1, 1), ((Math.abs(steer) < Math.abs(this.steer) ? steerOut : steerIn) / heft) * dt);
+    this.wheelAngle = this.steer * this.widest(this.speed);
 
     // 앞뒤 방향
     const before = this.speed;
@@ -131,7 +169,7 @@ export class CarBody {
     this.speed = speed;
 
     // 도는 방향. 앞바퀴 각도로 정해지지만 타이어가 버틸 수 있는 만큼만 돈다.
-    const wanted = (-this.speed * Math.tan(this.wheelAngle)) / carShape.wheelBase;
+    const wanted = (-this.speed * Math.tan(this.wheelAngle)) / wheelBase;
     const limit = (grip * hold * (handbrake ? 1.5 : 1)) / Math.max(2.5, Math.abs(this.speed));
     const turn = clamp(wanted, -limit, limit);
     this.yawRate += (turn - this.yawRate) * (1 - Math.exp(-(handbrake ? 5 : 9) * dt));
@@ -153,16 +191,24 @@ export class CarBody {
     this.sway(dt, (this.speed - before) / dt, this.speed * this.yawRate);
   }
 
-  /** 앞뒤에 놓은 원 두 개가 장애물에 닿으면 밀려나고, 부딪힌 쪽의 속도를 잃는다. */
+  /** 그 속도에서 앞바퀴를 꺾을 수 있는 가장 큰 각도 */
+  private widest(speed: number): number {
+    const { topSpeed, slowSteer } = this.spec;
+    const fast = clamp(Math.abs(speed) / topSpeed, 0, 1);
+    return carTuning.fastSteer + (slowSteer - carTuning.fastSteer) * (1 - fast) ** 1.7;
+  }
+
+  /** 앞뒤로 놓은 원들이 장애물이나 다른 차에 닿으면 밀려나고, 부딪힌 쪽의 속도를 잃는다. */
   private collide(dt: number): void {
-    const { position, probe } = this;
-    for (const side of [1, -1]) {
+    const { position, probe, spec } = this;
+    for (const reach of spec.probes) {
       const sin = Math.sin(this.heading);
       const cos = Math.cos(this.heading);
-      const reach = carShape.probe * side;
+      const side = Math.sign(reach);
       probe.set(position.x + sin * reach, position.y, position.z + cos * reach);
       const { x, z } = probe;
-      this.terrain.resolve(probe, carShape.probeRadius);
+      this.terrain.resolve(probe, spec.probeRadius);
+      for (const other of this.others) leave(other, probe, spec.probeRadius);
       const dx = probe.x - x;
       const dz = probe.z - z;
       const depth = Math.hypot(dx, dz);
@@ -179,7 +225,7 @@ export class CarBody {
         this.slide += across * into * 1.12;
         this.impact = Math.max(this.impact, into);
         // 비스듬히 닿으면 벽을 따라 차가 돌아간다.
-        this.heading = wrapAngle(this.heading + across * side * clamp(into * 0.06, 0, 0.5) * dt * 12);
+        this.heading = wrapAngle(this.heading + across * side * clamp(into * 0.06, 0, 0.5) * dt * (12 / spec.heft));
       }
     }
   }
@@ -188,27 +234,29 @@ export class CarBody {
   private sway(dt: number, forward: number, sideways: number): void {
     const diveGoal = clamp(-forward * 0.0062, -0.05, 0.06);
     const leanGoal = clamp(sideways * 0.0085, -0.07, 0.07);
-    this.diveSpeed += ((diveGoal - this.dive) * 95 - this.diveSpeed * 11) * dt;
+    const { heft } = this.spec;
+    this.diveSpeed += (((diveGoal - this.dive) * 95) / heft - (this.diveSpeed * 11) / heft) * dt;
     this.dive += this.diveSpeed * dt;
-    this.leanSpeed += ((leanGoal - this.lean) * 80 - this.leanSpeed * 9) * dt;
+    this.leanSpeed += (((leanGoal - this.lean) * 80) / heft - (this.leanSpeed * 9) / heft) * dt;
     this.lean += this.leanSpeed * dt;
   }
 
-  /** 네 바퀴가 닿은 땅의 높이에 맞춰 차를 놓는다. 상대가 운전하는 차도 이 함수로 땅에 맞춘다. */
+  /** 네 바퀴가 닿은 땅의 높이에 맞춰 차를 놓는다. 다른 사람이 운전하는 차도 이 함수로 땅에 맞춘다. */
   settle(dt: number): void {
     const { terrain, position } = this;
     const sin = Math.sin(this.heading);
     const cos = Math.cos(this.heading);
-    const l = carShape.wheelBase / 2;
-    const w = carShape.track / 2;
+    const { wheelBase, track } = this.spec;
+    const l = wheelBase / 2;
+    const w = track / 2;
     const at = (ahead: number, left: number) => terrain.heightAt(position.x + sin * ahead + cos * left, position.z + cos * ahead - sin * left);
     const fl = at(l, w);
     const fr = at(l, -w);
     const rl = at(-l, w);
     const rr = at(-l, -w);
     const height = (fl + fr + rl + rr) / 4;
-    const pitch = Math.atan2((rl + rr - fl - fr) / 2, carShape.wheelBase);
-    const roll = Math.atan2((fl + rl - fr - rr) / 2, carShape.track);
+    const pitch = Math.atan2((rl + rr - fl - fr) / 2, wheelBase);
+    const roll = Math.atan2((fl + rl - fr - rr) / 2, track);
     if (!this.settled || dt === 0) {
       position.y = height;
       this.pitch = pitch;
@@ -226,7 +274,7 @@ export class CarBody {
     this.roll += (roll - this.roll) * ease;
   }
 
-  /** 상대가 운전하는 차의 상태를 받아서 바퀴와 차체를 움직인다. */
+  /** 다른 사람이 운전하는 차의 상태를 받아서 바퀴와 차체를 움직인다. */
   mirror(dt: number, x: number, z: number, heading: number, speed: number, slide: number, yawRate: number, steer: number, braking: number): void {
     const forward = clamp((speed - this.speed) / Math.max(dt, 1e-3), -12, 12);
     this.position.x = x;
@@ -238,8 +286,7 @@ export class CarBody {
     this.steer = steer;
     this.braking = braking;
     this.surface = this.terrain.surfaceAt(x, z);
-    const fast = clamp(Math.abs(speed) / carTuning.topSpeed, 0, 1);
-    this.wheelAngle = steer * (carTuning.fastSteer + (carTuning.slowSteer - carTuning.fastSteer) * (1 - fast) ** 1.7);
+    this.wheelAngle = steer * this.widest(speed);
     this.travel += speed * dt;
     this.sway(Math.min(dt, 1 / 30), forward, speed * yawRate);
     this.settle(dt);

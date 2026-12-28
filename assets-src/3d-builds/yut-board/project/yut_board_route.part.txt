@@ -1,0 +1,14 @@
+partdown 3
+part "길" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#33486b"
+  made by form
+  sketch route_plan on xy(20 mm) {
+    ring = rect(1213 mm, 1213 mm) - rect(1187 mm, 1187 mm)
+    a = stroke([[-600 mm, -600 mm], [600 mm, 600 mm]], width: 13 mm)
+    b = stroke([[-600 mm, 600 mm], [600 mm, -600 mm]], width: 13 mm)
+  }
+  route = extrude(route_plan, 3.8 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

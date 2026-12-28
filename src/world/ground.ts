@@ -1,6 +1,6 @@
 import { Box3, BufferAttribute, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, Group, Matrix4, Mesh, ShaderMaterial, Vector3, type Camera, type DataArrayTexture } from 'three';
 import type { Land } from './land';
-import { airChunk, light, litChunk, outputChunk, panoChunk, shadowChunk } from './light';
+import { airChunk, light, litChunk, mirrorChunk, outputChunk, panoChunk, shadowChunk } from './light';
 import { shoreChunk } from './ocean';
 import { WORLD_HALF } from './layout';
 
@@ -11,7 +11,8 @@ const LEVELS = [
   { step: 1, reach: 40 },
   { step: 2, reach: 120 },
   { step: 4, reach: 290 },
-  { step: 8, reach: Infinity },
+  { step: 8, reach: 480 },
+  { step: 16, reach: Infinity },
 ];
 
 export const groundUniforms = {
@@ -41,14 +42,67 @@ void groundLayer(float layer, vec2 p, vec2 dx, vec2 dy, float far, out vec3 colo
   }
 }`;
 
+/** 옆에서 본 바위 절벽. 켜켜이 쌓인 지층과 세로로 갈라진 틈이 있다. */
+const cliffChunk = /* glsl */ `
+void cliffLayer(vec3 P, vec3 N, float far, out vec3 color, out vec3 tilt, out float shade) {
+  vec3 dx = dFdx(P), dy = dFdy(P);
+  // 벽이 바라보는 쪽에 따라 두 방향에서 비춘 그림을 섞는다.
+  float turn = smoothstep(0.38, 0.62, abs(N.x) / max(abs(N.x) + abs(N.z), 1e-3));
+  vec3 bump = vec3(0.0, 0.0, 0.5);
+  color = vec3(0.0);
+  vec2 lean = vec2(0.0);
+  shade = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float share = i == 0 ? 1.0 - turn : turn;
+    if (share < 0.02) continue;
+    float u = i == 0 ? P.x : P.z, ux = i == 0 ? dx.x : dx.z, uy = i == 0 ? dy.x : dy.z;
+    vec3 layer;
+    groundLayer(3.0, vec2(u, P.y) * vec2(0.8, 1.15), vec2(ux, dx.y) * vec2(0.8, 1.15), vec2(uy, dy.y) * vec2(0.8, 1.15), far, layer, bump);
+    // 지층은 조금 기울어 있고 켜마다 두께와 색이 다르다.
+    float level = P.y + u * 0.055 + (texture2D(uNoise, vec2(u, P.y * 0.4) * 0.021).x - 0.5) * 2.6;
+    vec2 q = vec2(u * 0.006, level * 0.17);
+    float bed = texture2D(uNoise, q).x, below = texture2D(uNoise, q - vec2(0.0, 0.034)).x;
+    float thin = texture2D(uNoise, vec2(u * 0.013, level * 0.61) + 0.37).y;
+    vec4 split = texture2D(uNoise, vec2(u * 0.062 + thin * 0.018, level * 0.011), 2.6);
+    float crack = (1.0 - smoothstep(0.004, 0.03, abs(split.x - 0.5))) * smoothstep(0.42, 0.56, split.w);
+    layer *= mix(vec3(0.62, 0.63, 0.66), vec3(1.28, 1.17, 1.0), smoothstep(0.3, 0.7, bed * 0.65 + thin * 0.35)) * (1.0 - 0.45 * crack);
+    color += layer * share;
+    float edge = clamp((bed - below) * 5.5, -1.0, 1.0);
+    lean += vec2(bump.x + (split.y - 0.5) * 1.1, bump.y - edge) * share;
+    shade += (0.62 + 0.38 * smoothstep(-0.55, 0.12, edge)) * (1.0 - 0.5 * crack) * mix(1.0, 0.55 + 0.9 * bump.z, 1.0 - far) * share;
+  }
+  vec3 side = normalize(vec3(-N.z, 0.0, N.x) + 1e-4);
+  if (turn > 0.5 ? side.z < 0.0 : side.x < 0.0) side = -side;
+  tilt = side * lean.x * 0.75 + vec3(0.0, 1.0, 0.0) * lean.y * 0.8;
+}`;
+
+/** 전조등이 바닥에 길게 깔리는 모양. 바닥은 빛을 거의 스치듯 받으므로 litChunk의 계산만으로는 너무 어둡다. */
+export const beamChunk = /* glsl */ `
+vec3 headBeam(vec3 P) {
+  if (uHeadAt.w <= 0.0) return vec3(0.0);
+  vec3 to = P - uHeadAt.xyz;
+  vec2 dir = normalize(uHeadDir.xz);
+  float along = dot(to.xz, dir), across = dot(to.xz, vec2(-dir.y, dir.x));
+  if (along < 0.2 || along > 70.0) return vec3(0.0);
+  float width = 0.42 + along * 0.17;
+  // 두 등의 빛이 앞에서 하나로 모인다.
+  float left = (across - 0.62) / width, right = (across + 0.62) / width;
+  float shape = exp(-left * left) + exp(-right * right);
+  float reach = smoothstep(0.4, 5.0, along) / (1.0 + along * along * 0.004) * (1.0 - smoothstep(34.0, 70.0, along));
+  return vec3(1.0, 0.87, 0.68) * (uHeadAt.w * 0.62 * shape * reach * (1.0 - smoothstep(1.5, 5.0, abs(to.y + 0.6))));
+}`;
+
 /** 지형. 64 m 조각을 거리에 따라 네 가지 촘촘함으로 나누어 그린다. */
 export class Ground {
   readonly group = new Group();
   private readonly levels: { mesh: Mesh; chunks: InstancedBufferAttribute }[];
   private readonly boxes: Box3[] = [];
+  /** 조각마다, 단계별로 원래 땅과 가장 많이 어긋나는 높이(m) */
+  private readonly errors: number[][] = [];
   private readonly frustum = new Frustum();
   private readonly matrix = new Matrix4();
   private readonly point = new Vector3();
+  private readonly counts = LEVELS.map(() => 0);
 
   constructor(land: Land, private readonly detail: number, shadows: boolean) {
     const material = createGroundMaterial(land, shadows);
@@ -78,19 +132,24 @@ export class Ground {
         const x = cx * CHUNK - WORLD_HALF;
         const z = cz * CHUNK - WORLD_HALF;
         // 깊은 바다 밑은 물빛에 가려 보이지 않는다.
-        if (high > -4.5) this.boxes.push(new Box3(new Vector3(x, low - 1, z), new Vector3(x + CHUNK, high, z + CHUNK)));
+        if (high < -4.5) continue;
+        this.boxes.push(new Box3(new Vector3(x, low - 1, z), new Vector3(x + CHUNK, high, z + CHUNK)));
+        this.errors.push(LEVELS.map(({ step }) => flatness(land.heights, cx * CHUNK, cz * CHUNK, step)));
       }
     }
   }
 
   update(camera: Camera, eye: Vector3): void {
     this.frustum.setFromProjectionMatrix(this.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const counts = LEVELS.map(() => 0);
-    for (const box of this.boxes) {
+    const { counts } = this;
+    counts.fill(0);
+    for (let i = 0; i < this.boxes.length; i++) {
+      const box = this.boxes[i];
       if (!this.frustum.intersectsBox(box)) continue;
       const distance = box.clampPoint(eye, this.point).distanceTo(eye) / this.detail;
-      let level = LEVELS.findIndex((l) => distance < l.reach);
-      if (level < 0) level = LEVELS.length - 1;
+      let level = 0;
+      // 평평한 땅은 가까이 있어도 성긴 격자로 그린다.
+      while (level < LEVELS.length - 1 && (distance >= LEVELS[level].reach || this.errors[i][level + 1] < 0.012 + distance * TOLERANCE)) level++;
       this.levels[level].chunks.setXY(counts[level]++, box.min.x, box.min.z);
     }
     this.levels.forEach(({ mesh, chunks }, i) => {
@@ -101,6 +160,35 @@ export class Ground {
       chunks.needsUpdate = true;
     });
   }
+}
+
+/** 거리 1 m마다 눈에 띄지 않는 높이의 차이(m) */
+const TOLERANCE = 0.0021;
+
+/** step 간격의 격자로 그렸을 때 1 m 격자의 땅과 어긋나는 가장 큰 높이 */
+function flatness(heights: Float32Array, x0: number, z0: number, step: number): number {
+  if (step === 1) return 0;
+  const at = (x: number, z: number) => heights[Math.min(1023, z0 + z) * 1024 + Math.min(1023, x0 + x)];
+  let worst = 0;
+  for (let z = 0; z < CHUNK; z += step) {
+    for (let x = 0; x < CHUNK; x += step) {
+      const a = at(x, z);
+      const b = at(x + step, z);
+      const c = at(x, z + step);
+      const d = at(x + step, z + step);
+      for (let dz = 0; dz <= step; dz++) {
+        for (let dx = 0; dx <= step; dx++) {
+          const u = dx / step;
+          const v = dz / step;
+          const h = u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
+          // 깊은 물속은 어긋나도 보이지 않는다.
+          const real = at(x + dx, z + dz);
+          if (real > -2.5 || h > -2.5) worst = Math.max(worst, Math.abs(h - real));
+        }
+      }
+    }
+  }
+  return worst;
 }
 
 /** 이웃 조각과의 틈을 가리려고 테두리를 아래로 접은 격자 */
@@ -163,8 +251,11 @@ varying float vFog;
 ${panoChunk}
 ${litChunk}
 ${shadowChunk}
+${mirrorChunk}
 ${groundChunk}
+${cliffChunk}
 ${shoreChunk}
+${beamChunk}
 void main() {
   vec2 uv = worldUv(vAt.xz);
   vec4 land = texture2D(uLand, uv);
@@ -202,7 +293,7 @@ void main() {
     if (w[i] > w[a]) { b = a; a = i; }
     else if (w[i] > w[b]) b = i;
   }
-  vec2 p = rock > 0.5 && N.y < 0.72 ? vec2(vAt.x + vAt.z, vAt.y * 1.3) : vAt.xz;
+  vec2 p = vAt.xz;
   vec2 dx = dFdx(vAt.xz), dy = dFdy(vAt.xz);
   float far = smoothstep(16.0, 70.0, dist);
   vec3 albedo, bump;
@@ -215,7 +306,7 @@ void main() {
     albedo = mix(albedo, other, t);
     bump = mix(bump, otherBump, t);
   }
-  albedo = mix(albedo, vec3(dot(albedo, vec3(0.4, 0.45, 0.15))) * vec3(0.98, 0.92, 0.8), w[2] * 0.7);
+  albedo = mix(albedo, vec3(dot(albedo, vec3(0.4, 0.45, 0.15))) * vec3(1.42, 1.2, 0.88), w[2] * 0.7);
   // 오래된 콘크리트 포장
   albedo = mix(albedo, albedo * vec3(1.75, 1.7, 1.6), w[5]);
   albedo = mix(albedo, vec3(dot(albedo, vec3(0.3, 0.5, 0.2))) * vec3(1.06, 1.0, 0.86), w[1] * 0.35);
@@ -234,7 +325,7 @@ void main() {
     float inner = smoothstep(0.7, 1.5, min(e.x, e.y) + ragged * 0.5) * field;
     vec3 dice = fract(sin(vec3(dot(cell, vec2(12.99, 78.23)), dot(cell, vec2(39.35, 11.13)), dot(cell, vec2(73.16, 52.24)))) * 43758.5453);
     float rows = 0.5 + 0.5 * sin(fract(q.x) * 27.0 * 6.2832 / 0.42 + (patchy.x - 0.5) * 2.0);
-    float close = smoothstep(46.0, 10.0, dist);
+    float close = (1.0 - smoothstep(10.0, 46.0, dist));
     vec3 straw = mix(vec3(0.33, 0.255, 0.145), vec3(0.25, 0.18, 0.105), dice.x), soil = mix(vec3(0.105, 0.078, 0.055), vec3(0.15, 0.12, 0.09), dice.z);
     float stubble = mix(0.55, smoothstep(0.45, 0.8, rows * 0.7 + bump.z * 0.5), close);
     vec3 paddy = mix(soil, straw, stubble * (0.55 + 0.45 * dice.y)) * (0.75 + 0.5 * broad.y) * (0.8 + 0.4 * bump.z);
@@ -249,22 +340,36 @@ void main() {
 
   // 파도에 젖은 모래
   float level = vAt.y + (patchy.x - 0.5) * 0.12;
-  float soaked = shoreline(vAt.xz) * smoothstep(0.66, 0.34, level) * (1.0 - snow);
-  float film = shoreline(vAt.xz) * smoothstep(0.1, -0.02, level - swashLevel(vAt.xz, uTime - 0.55)) * step(level, 0.7);
+  float soaked = shoreline(vAt.xz) * (1.0 - smoothstep(0.34, 0.66, level)) * (1.0 - snow);
+  float film = shoreline(vAt.xz) * (1.0 - smoothstep(-0.02, 0.1, level - swashLevel(vAt.xz, uTime - 0.55))) * step(level, 0.7);
   albedo *= mix(1.0, 0.42, soaked);
   float rough = mix(0.95, 0.24, soaked);
   float strength = mix(mix(0.55, 1.0, w[3] + w[2] * 0.4), 0.16, max(soaked, film));
   vec3 M = normalize(N + vec3(bump.x, 0.0, bump.y) * strength);
+  float hollow = mix(1.0, 0.55 + 0.9 * bump.z, 1.0 - far);
+  float steep = w[3] * (1.0 - smoothstep(0.62, 0.84, N.y));
+  if (steep > 0.02) {
+    vec3 wall, tilt;
+    float shade;
+    cliffLayer(vAt, N, far, wall, tilt, shade);
+    wall = mix(wall, vec3(dot(wall, vec3(0.34, 0.46, 0.2))) * vec3(0.86, 0.8, 0.74), 0.6) * (0.87 + 0.27 * broad.y);
+    // 물이 닿는 곳은 젖어서 검고, 그 위로 따개비가 붙은 띠가 있다.
+    float tide = vAt.y + (patchy.x - 0.5) * 1.4;
+    wall *= mix(0.4, 1.0, smoothstep(0.3, 1.5, tide)) * (1.0 + 0.22 * smoothstep(1.2, 1.7, tide) * (1.0 - smoothstep(1.9, 2.8, tide)));
+    albedo = mix(albedo, wall, steep);
+    M = normalize(mix(M, normalize(N + tilt), steep));
+    hollow = mix(hollow, shade, steep);
+  }
 
   // 서리와 눈의 반짝임
   float frost = uFrost * grass * smoothstep(0.42, 0.72, bump.z * 0.6 + patchy.x * 0.5) * (1.0 - soaked);
   albedo = mix(albedo, vec3(0.62, 0.68, 0.78), frost * mix(0.34, 0.1, far));
 
-  float ao = land.w * mix(1.0, 0.55 + 0.9 * bump.z, 1.0 - far);
+  float ao = land.w * hollow;
   float seen = sunVisible(vAt.xz, 0.0, uSunAngle) * dynamicShadow(vAt, N);
   // 서 있는 풀잎은 낮은 해를 옆에서 받는다.
   float lambert = max(dot(M, uSunDir) + 0.015, 0.0) + 0.075 * grass * (1.0 - soaked) * bump.z * 2.0;
-  vec3 lit = ambient(M) * min(ao, 1.0) + uSun * lambert * seen + lampLight(vAt, M, 0.15);
+  vec3 lit = ambient(M) * min(ao, 1.0) + uSun * lambert * seen + lampLight(vAt, M, 0.15) + headBeam(vAt) * (0.7 + 0.6 * bump.z);
   vec3 color = albedo * lit;
   float spark = 0.0;
   if (dist < 26.0) {
@@ -285,6 +390,8 @@ void main() {
     float shine = soaked * mix(0.1, 0.9, film) * smoothstep(-0.05, 0.03, vAt.y - swashLevel(vAt.xz, uTime));
     color = mix(color, min(skyAt(R, mix(3.0, 1.0, film)), vec3(1.0)), f * shine);
     color += uSun * seen * min(specular(M, V, uSunDir, mix(0.36, 0.24, film)) * 2.4, 3.6) * f * shine;
+    // 밤에는 젖은 모래에도 다리와 드론의 불빛이 번진다.
+    if (uMirrorOn > 0.0 && uSunAngle < 0.02) color += mirrorSoft(vAt, normalize(vec3(R.x, R.y + 0.02 + bump.x * 0.08, R.z))).rgb * f * shine;
   }
   color = mix(color, vAir, vFog);
   gl_FragColor = vec4(color, 1.0);

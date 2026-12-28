@@ -1,0 +1,20 @@
+partdown 3
+part "계기 테두리" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame ring_0_seat = place(origin: [500 mm, -2152 mm, 1086 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_0_half on ring_0_seat { half = polygon([[62 mm, -2 mm], [66 mm, 11 mm], [72 mm, -2 mm]]) }
+  ring_0 = revolve(ring_0_half, axis: y)
+  frame ring_1_seat = place(origin: [350 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_1_half on ring_1_seat { half = polygon([[36 mm, -2 mm], [40 mm, 11 mm], [46 mm, -2 mm]]) }
+  ring_1 = revolve(ring_1_half, axis: y)
+  frame ring_2_seat = place(origin: [650 mm, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_2_half on ring_2_seat { half = polygon([[36 mm, -2 mm], [40 mm, 11 mm], [46 mm, -2 mm]]) }
+  ring_2 = revolve(ring_2_half, axis: y)
+  frame ring_3_seat = place(origin: [0, -2152 mm, 1080 mm], z: [0, 0, -1], x: [-1, 0, 0])
+  sketch ring_3_half on ring_3_seat { half = polygon([[48 mm, -2 mm], [52 mm, 11 mm], [58 mm, -2 mm]]) }
+  ring_3 = revolve(ring_3_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

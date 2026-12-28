@@ -1,0 +1,14 @@
+partdown 3
+part "타이어" {
+  material "Rubber" (density: 1100 kg/m3)
+  color "#2b2a29"
+  made by form
+  frame tread_seat = place(origin: [0, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch tread_half on tread_seat { half = polygon([[250 mm, 74 mm], [250 mm, -60 mm], [334 mm, -98 mm], [380 mm, -50 mm], [380 mm, 50 mm], [366 mm, 84 mm], [330 mm, 98 mm], [288 mm, 98 mm]]) }
+  tread = revolve(tread_half, axis: y)
+
+  // 옆면의 흰 테
+  color tread.side(half.edge[6]) "#efe6d2"
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

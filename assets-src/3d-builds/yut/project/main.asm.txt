@@ -1,0 +1,22 @@
+partdown 3
+assembly "가족 놀이 소품" {
+  use yut_mat = assembly("yut_mat.asm")
+  use yut_board = assembly("yut_board.asm")
+  use yut_piece = assembly("yut_piece.asm")
+  use yut = assembly("yut.asm")
+  use envelope = assembly("envelope.asm")
+  use photo_frame = assembly("photo_frame.asm")
+
+  frame spot_yut_mat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1.00000, 0.00000, 0])
+  joint stand_yut_mat = fixed(spot_yut_mat, yut_mat.world, same_way: true)
+  frame spot_yut_board = place(origin: [-190 mm, 0, 30 mm], z: [0, 0, 1], x: [1.00000, 0.00000, 0])
+  joint stand_yut_board = fixed(spot_yut_board, yut_board.world, same_way: true)
+  frame spot_yut_piece = place(origin: [140 mm, -600 mm, 57 mm], z: [0, 0, 1], x: [1.00000, 0.00000, 0])
+  joint stand_yut_piece = fixed(spot_yut_piece, yut_piece.world, same_way: true)
+  frame spot_yut = place(origin: [930 mm, 40 mm, 32 mm], z: [0, 0, 1], x: [0.91355, 0.40674, 0])
+  joint stand_yut = fixed(spot_yut, yut.world, same_way: true)
+  frame spot_envelope = place(origin: [900 mm, 560 mm, 36 mm], z: [0.2, -0.978, 0.05], x: [0.978, 0.2, 0])
+  joint stand_envelope = fixed(spot_envelope, envelope.world, same_way: true)
+  frame spot_photo_frame = place(origin: [0, 2150 mm, 0], z: [0, 0, 1], x: [1.00000, 0.00000, 0])
+  joint stand_photo_frame = fixed(spot_photo_frame, photo_frame.world, same_way: true)
+}

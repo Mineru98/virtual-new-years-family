@@ -1,13 +1,20 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
+import type { Avatar } from '../player/avatar';
+import { map, spots } from '../world/layout';
 import { flatDistance, ITEM, type Activity, type Prompt, type Quit, type Stage } from './activity';
 import { setMoving } from './props';
 
 const REACH = 7;
+/** 이보다 먼 곳에서 과자를 주는 사람에게는 가지 않는다(m). 지금 보고 있는 화면에서 가까운 곳에 모인다. */
+const CARES = 90;
+/** 한꺼번에 모여드는 사람의 수. 많으면 가까운 사람에게만 간다. */
+const HOSTS = 4;
+
 /** 갈매기가 모여 사는 곳. 가까운 쪽으로 천천히 옮겨 간다. */
 const HOMES = [
-  new Vector3(178, 14, -214),
-  new Vector3(170, 13, -20),
-  new Vector3(395, 24, 250),
+  new Vector3(spots.pier.x + 6, 14, spots.pier.z),
+  new Vector3(spots.view.x + (map.stage.x - spots.view.x) * 0.24, 13, spots.view.z - 24),
+  new Vector3(spots.telescope.x + 14, 24, spots.telescope.z - 12),
 ];
 
 /** 날개를 편 갈매기 한 마리. wing은 날갯짓의 크기로, 몸통은 0이고 날개 끝은 1이다. */
@@ -73,22 +80,22 @@ interface Gull {
 const goal = new Vector3();
 const steer = new Vector3();
 
-/** 해변과 항구를 맴도는 갈매기 떼. 새우과자를 들고 있으면 손 주위로 모여든다. */
+/** 해변과 항구를 맴도는 갈매기 떼. 과자를 들고 있는 사람들의 손 주위로 나뉘어 모여든다. */
 export class Gulls implements Activity {
   private readonly mesh: InstancedMesh;
   private readonly beat: InstancedBufferAttribute;
   private readonly gulls: Gull[];
   private readonly home = HOMES[1].clone();
   private readonly helper = new Object3D();
-  private readonly hand = new Vector3();
   private readonly prompt: Prompt;
   private readonly found: Prompt[];
   private readonly ending: Quit = { label: '그만 주기', act: () => this.drop() };
   private readonly crumb = { at: new Vector3(), spread: 0.35, color: '#e9c98a', size: 0.03, life: 0.7, gravity: 5, count: 4, glow: false };
   private feeding = false;
   private cryIn = 4;
-  private visitor = 0;
-  private visitIn = 2;
+  /** 과자를 들고 있는 사람들. 화면에서 가까운 순서이다. */
+  private readonly hosts = Array.from({ length: HOSTS }, () => ({ hand: new Vector3(), visitor: 0, visitIn: 2, avatar: null as Avatar | null, away: 0, mine: false }));
+  private count = 0;
   private eaten = 0;
 
   constructor(private readonly stage: Stage) {
@@ -148,7 +155,6 @@ transformed.x -= sign(position.x) * wing * abs(lift) * 0.07;`,
     this.stage.dropEverything();
     this.feeding = true;
     this.eaten = 0;
-    this.visitIn = 1.2;
     this.stage.say('손을 들고 있으면 갈매기가 모여들어요.');
   }
 
@@ -157,57 +163,84 @@ transformed.x -= sign(position.x) * wing * abs(lift) * 0.07;`,
   }
 
   update(dt: number, time: number): void {
-    const { me, partner, motion, engine, sound } = this.stage;
-    if (this.feeding && flatDistance(motion.position, this.stage.world.spots.pier) > 40) this.feeding = false;
-    if (this.feeding) me.reachLocal('right', 0.24, 1.42, 0.3);
-    const theirs = partner?.item === ITEM.bread;
-    if (partner && theirs) partner.avatar.reachLocal('right', 0.24, 1.42, 0.3);
-    const host = this.feeding ? me : theirs ? partner?.avatar : null;
-    if (host) {
-      host.handPosition('right', this.hand);
-      host.lookAt(this.gulls[this.visitor].at);
-    }
+    const { me, motion, engine, sound, family, world } = this.stage;
+    if (this.feeding && flatDistance(motion.position, world.spots.pier) > 40) this.feeding = false;
+    this.count = 0;
+    if (this.feeding) this.offer(me, 0, true);
+    for (const { player, avatar } of family) if (player.item === ITEM.bread) this.offer(avatar, flatDistance(player.position, engine.camera.position), false);
 
     let home = HOMES[0];
     for (const candidate of HOMES) if (candidate.distanceToSquared(motion.position) < home.distanceToSquared(motion.position)) home = candidate;
     this.home.lerp(home, 1 - Math.exp(-0.12 * dt));
     if (this.home.distanceTo(home) > 120) this.home.copy(home);
 
-    const far = engine.camera.position.distanceTo(this.home) > 420;
+    const far = this.count === 0 && engine.camera.position.distanceTo(this.home) > 420;
     this.mesh.visible = !far;
     if (far) return;
-    this.visit(dt, host !== null);
-    this.gulls.forEach((gull, i) => this.fly(gull, i, dt, time, host ? this.hand : null));
+    this.visit(dt);
+    for (let i = 0; i < this.gulls.length; i++) this.fly(this.gulls[i], i, dt, time);
     this.mesh.instanceMatrix.needsUpdate = true;
     this.beat.needsUpdate = true;
 
-    this.cryIn -= dt * (host ? 2.2 : 1);
+    this.cryIn -= dt * (this.count > 0 ? 2.2 : 1);
     if (this.cryIn > 0) return;
     this.cryIn = 3 + Math.random() * 6;
     const nearest = this.gulls[Math.floor(Math.random() * this.gulls.length)].at.distanceTo(engine.camera.position);
     sound.gull(1 / (1 + (nearest / 26) ** 2));
   }
 
+  /** 손을 들어 과자를 내민다. 자리가 모자라면 가까운 사람이 먼저이다. */
+  private offer(avatar: Avatar, away: number, mine: boolean): void {
+    avatar.reachLocal('right', 0.24, 1.42, 0.3);
+    if (away > CARES) return;
+    let slot = this.count;
+    if (slot >= HOSTS) {
+      slot = -1;
+      for (let i = 0; i < HOSTS; i++) if (this.hosts[i].away > away && (slot < 0 || this.hosts[i].away > this.hosts[slot].away)) slot = i;
+      if (slot < 0) return;
+    } else this.count++;
+    const host = this.hosts[slot];
+    if (host.avatar !== avatar) {
+      host.avatar = avatar;
+      host.visitIn = 1.2;
+      host.visitor = 0;
+    }
+    host.away = away;
+    host.mine = mine;
+    avatar.handPosition('right', host.hand);
+    avatar.lookAt(this.gulls[this.guest(slot, host.visitor)].at);
+  }
+
+  /** slot번째 사람에게 온 갈매기 가운데 turn번째의 번호. 갈매기를 사람 수만큼 고르게 나눈다. */
+  private guest(slot: number, turn: number): number {
+    const each = Math.max(1, Math.floor((this.gulls.length - slot - 1) / Math.max(1, this.count)) + 1);
+    return Math.min(this.gulls.length - 1, slot + (turn % each) * Math.max(1, this.count));
+  }
+
   /** 차례가 된 갈매기 한 마리가 손까지 내려와 과자를 물고 간다. */
-  private visit(dt: number, gathered: boolean): void {
-    if (!gathered) return;
-    this.visitIn -= dt;
-    if (this.gulls[this.visitor].at.distanceTo(this.hand) < 0.75 && this.visitIn < 0) {
-      this.crumb.at.copy(this.hand);
+  private visit(dt: number): void {
+    for (let slot = 0; slot < this.count; slot++) {
+      const host = this.hosts[slot];
+      host.visitIn -= dt;
+      if (host.visitIn > 0 || this.gulls[this.guest(slot, host.visitor)].at.distanceTo(host.hand) > 0.75) continue;
+      this.crumb.at.copy(host.hand);
       this.stage.world.particles.emit(this.crumb);
-      this.stage.sound.pop();
-      this.visitor = (this.visitor + 1) % this.gulls.length;
-      this.visitIn = 1.1 + Math.random() * 1.6;
-      if (this.feeding && ++this.eaten === 5) this.stage.say('갈매기들이 새해 인사를 하는 것 같아요.');
+      if (host.away < 20) this.stage.sound.pop();
+      host.visitor++;
+      host.visitIn = 1.1 + Math.random() * 1.6;
+      if (host.mine && ++this.eaten === 5) this.stage.say('갈매기들이 새해 인사를 하는 것 같아요.');
     }
   }
 
-  private fly(gull: Gull, index: number, dt: number, time: number, hand: Vector3 | null): void {
+  private fly(gull: Gull, index: number, dt: number, time: number): void {
     const { at, velocity } = gull;
     const angle = gull.phase + time * gull.pace;
-    const visiting = hand !== null && index === this.visitor && this.visitIn < 0;
+    const slot = this.count > 0 ? index % this.count : -1;
+    const host = slot < 0 ? null : this.hosts[slot];
+    const hand = host?.hand ?? null;
+    const visiting = host !== null && host.visitIn < 0 && index === this.guest(slot, host.visitor);
     let top = 7.5;
-    if (visiting) {
+    if (visiting && hand) {
       goal.copy(hand).y += 0.16;
       top = 6;
     } else if (hand) {

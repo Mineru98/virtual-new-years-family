@@ -3,7 +3,8 @@ import type { Terrain } from '../world/api';
 
 const WALK_SPEED = 1.9;
 const RUN_SPEED = 4.2;
-const RADIUS = 0.3;
+/** 걸어 다니는 사람이 차지하는 반지름(m) */
+export const RADIUS = 0.3;
 
 export type Gait = 'idle' | 'walk' | 'run';
 
@@ -20,7 +21,7 @@ export class Motion {
   private readonly wish = new Vector2();
   private readonly normal = new Vector3();
   /** 차처럼 움직이는 장애물에서 밀어낸다. 게임이 채워 넣는다. */
-  pushOut: (position: Vector3, radius: number) => void = () => {};
+  pushOut: (position: Vector3, radius: number, dt: number) => void = () => {};
 
   constructor(private readonly terrain: Terrain) {}
 
@@ -34,6 +35,13 @@ export class Motion {
     this.velocity.set(0, 0);
     this.speed = 0;
     this.gait = 'idle';
+  }
+
+  /** 가만히 서 있을 때도 다가오는 차에게 자리를 비켜 준다. */
+  yieldTo(dt: number): void {
+    const { position, terrain } = this;
+    this.pushOut(position, RADIUS, dt);
+    position.y = terrain.heightAt(position.x, position.z);
   }
 
   /** move는 화면 기준 방향이고 cameraYaw는 카메라가 바라보는 방향이다. */
@@ -57,7 +65,7 @@ export class Motion {
     position.x += velocity.x * dt;
     position.z += velocity.y * dt;
     terrain.resolve(position, RADIUS);
-    this.pushOut(position, RADIUS);
+    this.pushOut(position, RADIUS, dt);
     const ground = terrain.heightAt(position.x, position.z);
     position.y += (ground - position.y) * (1 - Math.exp(-14 * dt));
 

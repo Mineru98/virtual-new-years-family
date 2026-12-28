@@ -1,0 +1,10 @@
+partdown 3
+part "아래 가로대" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#83522b"
+  made by form
+  sketch sill_plan on xy(92 mm) { area = rect(2300 mm, 76 mm, center: [0, 2 mm]) }
+  sill = extrude(sill_plan, 243 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

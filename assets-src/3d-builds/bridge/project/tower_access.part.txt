@@ -1,0 +1,42 @@
+partdown 3
+part "점검 난간과 문" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#c2cad0"
+  made by laser then weld then coat
+
+  param x = 6.3 m "새들 가운데까지의 거리"
+
+  // 교각 윗단을 두른 난간
+  let r = 4.95 m
+  sketch low_plan on xy(3.62 m) { ring = slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 2 * r) - slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 2 * r - 0.1 m) }
+  low_rail = extrude(low_plan, 0.05 m)
+  sketch high_plan on xy(4.12 m) { ring = slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 2 * r + 0.02 m) - slot(from: [-7.3 m, 0], to: [7.3 m, 0], width: 2 * r - 0.12 m) }
+  high_rail = extrude(high_plan, 0.06 m)
+  sketch post_plan on xy(3 m) {
+    straight = repeat(rect(0.07 m, 0.07 m), at: row(from: [-7.3 m, r - 0.05 m], to: [7.3 m, r - 0.05 m], count: 8)) + repeat(rect(0.07 m, 0.07 m), at: row(from: [-7.3 m, 0.05 m - r], to: [7.3 m, 0.05 m - r], count: 8))
+    round_end = repeat(rect(0.07 m, 0.07 m), at: [[7.3 m + (r - 0.05 m) * cos(45 deg), (r - 0.05 m) * sin(45 deg)], [12.2 m, 0], [7.3 m + (r - 0.05 m) * cos(45 deg), -(r - 0.05 m) * sin(45 deg)], [-7.3 m - (r - 0.05 m) * cos(45 deg), (r - 0.05 m) * sin(45 deg)], [-12.2 m, 0], [-7.3 m - (r - 0.05 m) * cos(45 deg), -(r - 0.05 m) * sin(45 deg)]])
+  }
+  posts = extrude(post_plan, 1.15 m)
+
+  // 기둥 밑동의 문틀과 차양. 앞뒤에 하나씩 있다
+  sketch door_plan on xz(2.86 m) { frame_shape = rect(1.3 m, 2.4 m, center: [8.62 m, 5 m], corner: 0.08 m) }
+  door_frame = extrude(door_plan, 0.4 m)
+  sketch panel_plan on xz(3.26 m) { panel = rect(1 m, 2.1 m, center: [8.62 m, 4.92 m], corner: 0.05 m) }
+  door_panel = cut(panel_plan, depth: 0.08 m)
+  sketch hood_view on yz(7.87 m) { hood = polygon([[-3.2 m, 6.2 m], [-3.95 m, 6.12 m], [-3.95 m, 6.18 m], [-3.2 m, 6.34 m], [-2.8 m, 6.34 m], [-2.8 m, 6.2 m]]) }
+  hood = extrude(hood_view, 1.5 m)
+  color door_panel.floor "#5d7385"
+  other_door = mirror(door_frame + door_panel + hood, across: xz)
+  other_leg = mirror(door_frame + door_panel + hood + other_door, across: yz)
+
+  // 새들 옆에 선 사람이 붙잡는 난간
+  sketch top_posts_plan on xy(59.55 m) { top_posts = repeat(rect(0.06 m, 0.06 m), at: grid(center: [x, 0], count: [2, 4], step: [3.1 m, 1.3 m])) }
+  top_posts = extrude(top_posts_plan, 1.1 m)
+  sketch top_rail_view on xz {
+    top_rails = rect(0.07 m, 0.06 m, center: [x - 1.55 m, 60.63 m]) + rect(0.07 m, 0.06 m, center: [x + 1.55 m, 60.63 m]) + rect(0.05 m, 0.05 m, center: [x - 1.55 m, 60.1 m]) + rect(0.05 m, 0.05 m, center: [x + 1.55 m, 60.1 m])
+  }
+  top_rails = extrude(top_rail_view, 3.98 m, both: true)
+  other_top = mirror(top_posts + top_rails, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -103,7 +103,8 @@ export async function readBuilt(name) {
   return { base, built: JSON.parse((packed ? gunzipSync(raw) : raw).toString()) };
 }
 
-export async function buildCad(name, file = 'kit.json') {
+/** finish(parts)를 주면 저장하기 전에 직접 만든 부품을 더하거나 고칠 수 있다. */
+export async function buildCad(name, file = 'kit.json', finish = null) {
   await MeshoptSimplifier.ready;
   const { base, built } = await readBuilt(name);
   const kit = JSON.parse(await readFile(`${base}/${file}`, 'utf8'));
@@ -143,6 +144,7 @@ export async function buildCad(name, file = 'kit.json') {
     }
   }
   if (kit.cull && !process.env.FAST) parts.forEach((part) => cullHidden(part));
+  finish?.(parts);
   const out = path.join(root, 'public/models', kit.out ?? `${name}.glb`);
   return exportKit(parts.filter((p) => p.groups.size > 0 || parts.some((q) => q.parent === p.name)), out, { ao: kit.ao ?? {}, ratio: kit.ratio ?? 1, error: kit.error ?? 0.005 });
 }

@@ -1,5 +1,4 @@
 import {
-  AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -18,8 +17,10 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
+import { REFLECT_LAYER } from '../core/engine';
 import type { ParticleOptions } from './api';
 import { light, outputChunk } from './light';
+import { glowBlending } from './mirror';
 
 /** 빛나는 점이나 연기. 위치는 셰이더가 시간으로 계산하므로 한 번 쏘아 올리면 할 일이 없다. */
 class ParticlePool {
@@ -53,7 +54,7 @@ class ParticlePool {
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        blending: glow ? AdditiveBlending : NormalBlending,
+        ...(glow ? glowBlending : { blending: NormalBlending }),
         defines: glow ? { GLOW: '' } : {},
         uniforms: { ...light, uScale: scale },
         vertexShader: /* glsl */ `
@@ -98,7 +99,7 @@ void main() {
 }`,
         fragmentShader: /* glsl */ `
 uniform sampler2D uNoise;
-uniform vec3 uAmbUp, uAmbSun, uSun;
+uniform vec3 uAmbUp, uAmbSun, uSun, uFlash;
 varying vec4 vColor;
 varying float vSeed;
 void main() {
@@ -111,7 +112,8 @@ void main() {
   #else
   float puff = texture2D(uNoise, gl_PointCoord * 0.35 + vSeed).y;
   float a = smoothstep(1.0, 0.2, d + (puff - 0.5) * 0.7) * vColor.a;
-  gl_FragColor = vec4(vColor.rgb * (uAmbUp * 1.2 + uAmbSun + uSun * 0.5), a);
+  // 불꽃이 터질 때마다 연기가 안쪽부터 환해진다.
+  gl_FragColor = vec4(vColor.rgb * (uAmbUp * 1.2 + uAmbSun + uSun * 0.5 + uFlash * (2.2 + 3.0 * puff) * (1.0 - 0.5 * d)), a);
   #endif
   ${outputChunk}
 }`,
@@ -119,6 +121,7 @@ void main() {
     );
     this.points.frustumCulled = false;
     this.points.renderOrder = glow ? 74 : 72;
+    if (glow) this.points.layers.enable(REFLECT_LAYER);
     this.points.onBeforeRender = () => {
       scale.value = pointScale();
     };
@@ -160,8 +163,8 @@ export class Particles {
   private readonly smoke: ParticlePool;
 
   constructor(pointScale: () => number, tier: number) {
-    this.glow = new ParticlePool([1400, 2800, 5000][tier], true, pointScale);
-    this.smoke = new ParticlePool([160, 300, 460][tier], false, pointScale);
+    this.glow = new ParticlePool([1500, 3000, 5200][tier], true, pointScale);
+    this.smoke = new ParticlePool([200, 360, 560][tier], false, pointScale);
     this.objects = [this.smoke.points, this.glow.points];
   }
 
@@ -175,7 +178,7 @@ export class Particles {
   }
 }
 
-/** 두 사람이 함께하는 순간에 떠오르는 작은 하트 */
+/** 함께 노는 순간에 떠오르는 작은 하트 */
 export class Hearts {
   readonly points: Points;
   private readonly origin: BufferAttribute;

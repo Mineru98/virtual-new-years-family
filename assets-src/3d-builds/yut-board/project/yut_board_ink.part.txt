@@ -1,0 +1,29 @@
+partdown 3
+part "글자와 화살표" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#33291f"
+  made by form
+  frame start_words_seat = place(origin: [600 mm, -600 mm, 26 mm], z: [0, 0, 1], x: [1, 0, 0])
+  sketch start_words_plan on start_words_seat {
+    s0 = stroke([[-36.9 mm, 25.5 mm], [-24.3 mm, 25.5 mm]], width: 9 mm)
+    s1 = stroke([[-46.35 mm, 20.28 mm], [-14.85 mm, 20.28 mm]], width: 9 mm)
+    s2 = stroke([[-30.6 mm, 20.28 mm], [-30.6 mm, 15.93 mm], [-47.4 mm, 3.75 mm]], width: 9 mm)
+    s3 = stroke([[-30.6 mm, 15.06 mm], [-13.8 mm, 3.75 mm]], width: 9 mm)
+    s4 = stroke([[-54.9 mm, -1.02 mm], [-6.3 mm, -1.02 mm]], width: 9 mm)
+    s5 = stroke([[-30.6 mm, -6.12 mm], [-30.6 mm, -1.02 mm]], width: 9 mm)
+    s6 = stroke([[-46.62 mm, -8.16 mm], [-13.01 mm, -8.16 mm], [-13.01 mm, -16.48 mm], [-45.88 mm, -16.48 mm], [-45.88 mm, -25.5 mm], [-11.16 mm, -25.5 mm]], width: 9 mm)
+    s7 = stroke([[9.25 mm, 23.97 mm], [9.25 mm, 0.51 mm], [33.49 mm, 0.51 mm], [33.49 mm, 23.97 mm]], width: 9 mm)
+    s8 = stroke([[9.25 mm, 12.71 mm], [33.49 mm, 12.71 mm]], width: 9 mm)
+    s9 = stroke([[45.18 mm, 26.52 mm], [45.18 mm, -1.53 mm]], width: 9 mm)
+    s10 = stroke([[45.18 mm, 13.02 mm], [56.36 mm, 13.02 mm]], width: 9 mm)
+    s11 = stroke([[14.58 mm, -6.63 mm], [48.19 mm, -6.63 mm], [48.19 mm, -15.69 mm], [15.32 mm, -15.69 mm], [15.32 mm, -25.5 mm], [50.04 mm, -25.5 mm]], width: 9 mm)
+  }
+  start_words = extrude(start_words_plan, 2.2 mm)
+  sketch arrows_plan on xy(26 mm) {
+    a = polygon([[619.09 mm, 631.82 mm], [589.39 mm, 602.12 mm], [577.37 mm, 614.14 mm], [570.3 mm, 570.3 mm], [614.14 mm, 577.37 mm], [602.12 mm, 589.39 mm], [631.82 mm, 619.09 mm]])
+    b = polygon([[-631.82 mm, 619.09 mm], [-602.12 mm, 589.39 mm], [-614.14 mm, 577.37 mm], [-570.3 mm, 570.3 mm], [-577.37 mm, 614.14 mm], [-589.39 mm, 602.12 mm], [-619.09 mm, 631.82 mm]])
+  }
+  arrows = extrude(arrows_plan, 2.2 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

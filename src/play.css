@@ -1,0 +1,558 @@
+/* 놀이마다 필요한 화면. 색과 공통 버튼은 styles.css에 있다. */
+
+/* 덕담 봉투 쓰기 */
+
+.blessings .paper {
+  width: min(100%, 420px);
+}
+
+.note.top {
+  margin: 0 0 10px;
+}
+
+.lines {
+  display: grid;
+  gap: 6px;
+  max-height: min(40vh, 330px);
+  margin: 0 -8px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.line {
+  min-height: 46px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: rgb(38 42 77 / 0.05);
+  color: var(--ink);
+  font-size: calc(17 * var(--u));
+  line-height: 1.35;
+  text-align: left;
+}
+
+.line[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--hanji);
+}
+
+.blessing input.handwriting {
+  width: 100%;
+  height: 56px;
+  font-size: calc(26 * var(--u));
+}
+
+/* 받은 봉투. 누르면 덮개가 젖혀지고 한지 카드가 올라온다. */
+
+.gift {
+  gap: 22px;
+}
+
+.gift-title {
+  margin: 0;
+  font-family: var(--title);
+  font-size: clamp(20px, 5.4vw, 27px);
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 18px rgb(14 16 44 / 0.9);
+}
+
+.envelope {
+  --w: min(74vw, 300px, 46vh);
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 1.24);
+  margin-top: calc(var(--w) * 0.3);
+  perspective: 900px;
+}
+
+.envelope .card {
+  position: absolute;
+  inset: 5% 6% 8%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 12% 9%;
+  border-radius: 3px;
+  background:
+    repeating-linear-gradient(94deg, rgb(150 118 70 / 0.05) 0 2px, transparent 2px 9px),
+    #fffaf0;
+  color: var(--ink);
+  box-shadow: 0 6px 20px rgb(8 10 30 / 0.28);
+  text-align: center;
+  transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 260ms;
+}
+
+.envelope .card .handwriting {
+  max-height: none;
+  overflow: visible;
+  font-size: clamp(23px, 6.6vw, 31px);
+  line-height: 1.3;
+  opacity: 0;
+  text-wrap: balance;
+  transition: opacity 600ms ease-out 900ms;
+}
+
+.envelope .card small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: calc(15 * var(--u));
+  opacity: 0;
+  transition: opacity 600ms ease-out 1100ms;
+}
+
+.envelope .pocket {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background:
+    repeating-linear-gradient(92deg, rgb(150 118 70 / 0.05) 0 2px, transparent 2px 8px),
+    linear-gradient(#f4e6cb, #ecd9b5);
+  box-shadow: 0 16px 44px rgb(8 10 30 / 0.5);
+  transition:
+    transform 700ms ease-in-out,
+    clip-path 700ms ease-in-out;
+}
+
+/* 가운데를 두른 리본 */
+.envelope .pocket i {
+  position: absolute;
+  inset: 0 calc(50% - 8px);
+  background: var(--ribbon);
+}
+
+.envelope .pocket b {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ribbon);
+  color: #fff6e4;
+  font-family: var(--title);
+  font-size: calc(var(--w) * 0.15);
+  font-weight: 400;
+  box-shadow: 0 2px 10px rgb(40 20 10 / 0.3);
+}
+
+.envelope .flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28%;
+  background: linear-gradient(#efdfbf, #e2cba0);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  /* 반쯤 젖혀졌을 때 카드 뒤로 보낸다. */
+  transition:
+    transform 520ms ease-in-out,
+    z-index 0s 260ms;
+}
+
+.gift[data-open] .envelope {
+  cursor: default;
+}
+
+.gift[data-open] .flap {
+  z-index: -1;
+  transform: rotateX(180deg);
+}
+
+.gift[data-open] .card {
+  transform: translateY(-34%);
+}
+
+.gift[data-open] .card :is(.handwriting, small) {
+  opacity: 1;
+}
+
+.gift[data-open] .pocket {
+  clip-path: inset(58% 0 0);
+  transform: translateY(16%);
+}
+
+.gift:not([data-open]) .envelope {
+  animation: nudge 1.4s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+  84% {
+    transform: rotate(2deg);
+  }
+}
+
+/* 윷놀이 */
+
+.yut {
+  position: absolute;
+  inset: 0;
+  outline: 0;
+}
+
+.yut-score {
+  position: absolute;
+  inset: var(--safe-top) var(--safe-right) auto calc(var(--safe-left) + 64px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  max-width: 460px;
+  margin-inline: auto;
+}
+
+.yut-side {
+  --team: #5f8fd0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-width: 0;
+  min-height: 52px;
+  box-sizing: border-box;
+  padding: 5px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--glass);
+  transition: background-color 240ms ease-out;
+}
+
+.yut-side.red {
+  --team: #e0605c;
+}
+
+.yut-side[data-turn] {
+  border-color: var(--team);
+  background: var(--glass-solid);
+  box-shadow: inset 0 0 0 1px var(--team);
+}
+
+.yut-side b {
+  font-size: calc(16 * var(--u));
+  font-weight: 400;
+}
+
+.yut-side b::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--team);
+}
+
+.yut-side span {
+  grid-column: 1;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: calc(13 * var(--u));
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 난 말의 수 */
+.yut-side i {
+  grid-area: 1 / 2 / span 2;
+  display: flex;
+  gap: 5px;
+}
+
+.yut-side em {
+  width: 13px;
+  height: 13px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--team);
+  border-radius: 50%;
+}
+
+.yut-side em.on {
+  background: var(--team);
+}
+
+.yut-bar {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 34px 16px var(--safe-bottom);
+  background: linear-gradient(transparent, rgb(15 18 42 / 0.72) 38%);
+}
+
+.yut-lead {
+  margin: 0;
+  font-size: calc(18 * var(--u));
+  text-align: center;
+  text-shadow: 0 0 10px rgb(14 16 44 / 0.9);
+}
+
+.yut-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.yut-token {
+  min-width: 56px;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgb(120 84 40 / 0.6);
+  border-radius: 24px;
+  background: linear-gradient(#f0d6a6, #d9b378);
+  color: #3a2417;
+  font-size: calc(19 * var(--u));
+}
+
+.yut-token[aria-pressed='true'] {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+.yut-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+}
+
+.yut-main {
+  flex: 0 1 240px;
+  height: 64px;
+  border-radius: 32px;
+  font-size: calc(22 * var(--u));
+}
+
+.yut[data-phase='move'] .yut-main {
+  display: none;
+}
+
+/* 판 위의 말과, 말이 갈 자리 */
+.yut-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+.yut-spot.piece {
+  box-shadow:
+    inset 0 0 0 3px var(--sun),
+    0 0 18px 2px rgb(255 183 79 / 0.65);
+  animation: ring 1.3s ease-in-out infinite;
+}
+
+.yut-spot.goal {
+  display: grid;
+  place-items: center;
+}
+
+.yut-spot.goal span {
+  min-width: 44px;
+  box-sizing: border-box;
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--glass-solid);
+  font-size: calc(16 * var(--u));
+  white-space: nowrap;
+}
+
+.yut-spot.goal[data-best] span {
+  border-color: transparent;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+@keyframes ring {
+  50% {
+    box-shadow:
+      inset 0 0 0 5px var(--sun),
+      0 0 26px 7px rgb(255 183 79 / 0.5);
+  }
+}
+
+.yut-result {
+  position: absolute;
+  inset: 24vh 16px auto;
+  margin: 0;
+  opacity: 0;
+  text-align: center;
+  text-shadow: 0 0 30px rgb(255 150 60 / 0.6), 0 2px 18px rgb(14 16 44 / 0.85);
+}
+
+.yut-result strong,
+.yut-result span {
+  display: block;
+}
+
+.yut-result strong {
+  font-family: var(--title);
+  font-size: clamp(58px, 17vmin, 120px);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.yut-result span {
+  font-size: calc(19 * var(--u));
+}
+
+.yut-result.on {
+  animation: result 1.9s ease-out;
+}
+
+@keyframes result {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  24%,
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 가족사진 */
+
+.chip.gather {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-color: transparent;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.chip.gather .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.group-photo .chip[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--hanji);
+  color: var(--ink);
+}
+
+.group-photo .frame {
+  inset: calc(var(--safe-top) + 62px) 14px calc(var(--safe-bottom) + 118px);
+}
+
+.group-lead {
+  margin: 0;
+  text-align: center;
+  text-shadow: 0 0 10px rgb(14 16 44 / 0.95);
+}
+
+.group-photo .countdown {
+  inset: 20vh 0 auto;
+  font-size: clamp(64px, 20vmin, 140px);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .gift {
+    gap: 16px;
+  }
+
+  .envelope {
+    --w: min(40vw, 58vh);
+    height: calc(var(--w) * 1.05);
+    margin-top: 12vh;
+  }
+
+  .gift-title {
+    max-width: 200px;
+  }
+
+  .lines {
+    grid-template-columns: 1fr 1fr;
+    max-height: 34vh;
+  }
+
+  .blessings .paper {
+    flex-basis: 560px;
+  }
+
+  .yut-score {
+    grid-template-columns: 1fr;
+    width: 180px;
+    margin: 0;
+  }
+
+  .yut-bar {
+    inset: 0 0 0 auto;
+    align-content: end;
+    width: 236px;
+    padding: 0 var(--safe-right) var(--safe-bottom) 26px;
+    background: linear-gradient(90deg, transparent, rgb(15 18 42 / 0.62) 34%);
+  }
+
+  .yut-main {
+    flex: 1;
+    padding: 0 8px;
+    font-size: calc(19 * var(--u));
+  }
+
+  .yut-buttons {
+    gap: 8px;
+  }
+
+  .yut-result {
+    inset: 16vh 200px auto;
+  }
+
+  .group-photo .frame {
+    inset: calc(var(--safe-top) + 4px) 178px calc(var(--safe-bottom) + 4px) 90px;
+  }
+
+  .photo-bar.group {
+    grid-auto-flow: row;
+    max-width: 160px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yut-spot.piece,
+  .gift:not([data-open]) .envelope {
+    animation: none;
+  }
+
+  /* 결과는 움직이지 않고 잠시 보였다가 사라진다. */
+  .yut-result.on {
+    animation: result-still 1.9s steps(1);
+  }
+}
+
+@keyframes result-still {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

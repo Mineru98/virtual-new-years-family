@@ -1,0 +1,14 @@
+partdown 3
+part "헤드램프" {
+  material "6061-T6"
+  color "#fff0cc"
+  made by form
+  frame lamp_left_seat = place(origin: [800 mm, -2934 mm, 712 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_left_half on lamp_left_seat { half = path([0, -58 mm], line([96 mm, -58 mm]), line([149 mm, -8 mm]), line([147 mm, 4 mm]), spline([[118 mm, -22 mm], [74 mm, -42 mm], [24 mm, -48 mm]]), line([20 mm, -18 mm]), spline([[12 mm, -6 mm], [0, -2 mm]])) }
+  lamp_left = revolve(lamp_left_half, axis: y)
+  frame lamp_right_seat = place(origin: [-800 mm, -2934 mm, 712 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch lamp_right_half on lamp_right_seat { half = path([0, -58 mm], line([96 mm, -58 mm]), line([149 mm, -8 mm]), line([147 mm, 4 mm]), spline([[118 mm, -22 mm], [74 mm, -42 mm], [24 mm, -48 mm]]), line([20 mm, -18 mm]), spline([[12 mm, -6 mm], [0, -2 mm]])) }
+  lamp_right = revolve(lamp_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,28 +1,36 @@
-import { Color, Group, Mesh, Object3D, Vector3, type InstancedMesh, type Material } from 'three';
+import { Color, Group, Mesh, Vector3, type InstancedMesh, type Material, type Object3D } from 'three';
 import type { Assets } from '../core/assets';
 import { MOVING_LAYER, type Engine } from '../core/engine';
 import { createContactShadow } from '../game/contact-shadow';
 import type { WorldApi } from './api';
 import { Atmosphere } from './atmosphere';
+import { createBridge, type BridgeView } from './bridge';
+import { createCity, type City } from './city';
 import { Hearts, Particles, Prints } from './effects';
+import { DroneShow } from './drone-show';
 import { createFar } from './far';
+import { Garage, SHADOW_BIAS } from './garage';
+import { Grass } from './grass';
 import { Ground, groundUniforms } from './ground';
+import { LampBoard } from './lamps';
 import { Land } from './land';
-import { pouchSpots, spots, type SpotName } from './layout';
-import { LAMPS, light } from './light';
+import { map, mapFolder, pouchSpots, spots, type SpotName } from './layout';
+import { light } from './light';
+import { currentMap } from './map-choice';
 import { lightStandard, setLeafAtlas, type KitOptions } from './materials';
+import { Mirror } from './mirror';
 import { Dresser, Models } from './models';
 import { Ocean, seaHeight } from './ocean';
-import { Grass, Woods } from './plants';
+import { Woods } from './plants';
 import { createRoad } from './road';
 import { LazyView } from './scatter';
-import { castsShadow, DynamicShadows } from './shadows';
+import { castsShadow, DynamicShadows, SHADOW_LAYER } from './shadows';
 import { createSky } from './sky';
-import { createBeacon, createLampPools, createParking, levelOf, Village, type Lamp, type VillageData } from './structures';
+import { createBeacon, createLampPools, createParking, levelOf, Village, type VillageData } from './structures';
 import { dataTexture, loadGround, loadNoise, loadWaves } from './textures';
 
-/** 그림자 지도에 그리는 층 */
-const SHADOW_LAYER = 2;
+/** 어두울 때만 보이는 불빛. 낮에는 그리지 않는다. */
+const NIGHT_ONLY = new Set(['stars', 'fishing-lights', 'beacon', 'lamp-pools', 'bridge-pools', 'bridge-haze', 'bridge-lights', 'halos', 'city-glow']);
 
 /** 정해진 자리에 하나씩 놓는 모델. offset은 지평선 지도에 자기 그림자가 찍혀 있는 물체만 준다. */
 const HEROES: { model: string; spot: SpotName; options?: KitOptions; collider?: [number, number] | number; shadow?: [number, number] }[] = [
@@ -34,25 +42,19 @@ const HEROES: { model: string; spot: SpotName; options?: KitOptions; collider?: 
   { model: 'bell', spot: 'bell', options: { offset: 5.6 }, shadow: [8, 8] },
 ];
 
-/** 소품을 찾을 수 있는 파일. 여기에 없는 이름은 nature.glb와 village.glb에서 찾는다. */
-const PROPS = ['campfire-pot', 'sky-lantern', 'sparkler', 'sparkler-basket', 'kite', 'tteokguk', 'lucky-pouch', 'letter-box', 'bench', 'lamp'];
-
-/** 산책로와 곶, 종각 언덕의 등 */
-const LAMP_SPOTS: [number, number, number][] = [
-  [115.8, -92, Math.PI / 2], [115.8, -68, Math.PI / 2], [115.8, -44, Math.PI / 2], [115.8, -20, Math.PI / 2], [115.8, 26, Math.PI / 2], [115.8, 50, Math.PI / 2], [115.8, 74, Math.PI / 2],
-  [340, 278, 0], [366, 276, 0], [380, 290, 0], [-196, 146, 0], [-198, 130, 0], [-172, 154, 0],
+/** 게임이 꺼내 쓰는 소품의 파일. 여기에 없는 이름은 nature.glb와 무대의 소품 파일에서 찾는다. */
+const PROPS = [
+  'campfire-pot', 'sky-lantern', 'sparkler', 'sparkler-basket', 'kite', 'kite-stand', 'tteokguk', 'lucky-pouch', 'letter-box', 'bench', 'lamp',
+  'yut', 'yut-board', 'yut-mat', 'yut-piece', 'envelope', 'photo-frame',
 ];
 
-interface Glow extends Lamp {
-  /** 제자리에 있는 등이면 true, 게임이 켜고 끄는 불빛이면 false */
-  fixed: boolean;
-  weight: number;
-  score: number;
-}
+/** 무대마다 따로 있는 모델 */
+const LOCAL = { gwangalli: ['shore', 'shore-coast', 'shore-far', 'bridge'], village: ['village', 'village-far', 'coast'] } as const;
 
-const scoreOf = (glow: Lamp, focus: Vector3): number => {
-  const d = Math.max(0, glow.at.distanceTo(focus) - glow.radius * 0.3);
-  return glow.power / (d * d + 6);
+/** 바다의 바위섬 [모델, x, 높이, z, 크기, 방향] */
+const ISLETS: Record<ReturnType<typeof currentMap>, [string, number, number, number, number, number][]> = {
+  gwangalli: [['islet', 482, -0.6, 262, 1, 2.4], ['candle-rock', 500, -0.4, 292, 0.9, 1.1], ['islet', 566, -0.4, 246, 1.7, 0.4], ['islet', 640, -0.6, 300, 2.2, 1.9], ['islet', 720, -1, 262, 1.5, 3.6]],
+  village: [['candle-rock', 322, 0, 88, 1, 0], ['islet', 560, -0.4, -96, 1.5, 0.5]],
 };
 
 export class World implements WorldApi {
@@ -66,20 +68,19 @@ export class World implements WorldApi {
 
   private readonly parts = new Map<string, Object3D>();
   private readonly boats: { object: Object3D; heading: number; phase: number }[] = [];
-  private readonly glows = new Map<string, Glow>();
-  private readonly lamps: Glow[];
-  private readonly wanted: Glow[] = [];
-  private readonly slots: (Glow | null)[] = Array.from({ length: LAMPS }, () => null);
+  private readonly lamps = new LampBoard();
+  private readonly garage: Garage;
   private readonly view = new LazyView();
   private readonly shadows: DynamicShadows | null;
+  private readonly show: DroneShow;
+  /** 밤바다에 비치는 불빛 */
+  private readonly mirror: Mirror;
+  private readonly bridge: BridgeView | null;
   private readonly flashColor = new Color();
-  private readonly paint = new Color();
-  private readonly headGlow = { value: 0.12 };
-  private readonly tailGlow = { value: 0.12 };
   private readonly missing = new Set<string>();
+  private readonly nightly: Object3D[] = [];
   private beacon: Object3D | null = null;
   private flashPower = 0;
-  private lightsOn = false;
   private frame = 0;
   /** 지난번에 재질을 맞출 때 장면에 있던 물체의 수 */
   private known = -1;
@@ -97,16 +98,21 @@ export class World implements WorldApi {
     private readonly woods: Woods,
     private readonly grass: Grass,
     private readonly village: Village,
+    private readonly city: City | null,
   ) {
     const { quality } = engine;
     const pointScale = () => engine.pointScale;
     this.particles = new Particles(pointScale, quality.tier);
     this.hearts = new Hearts(pointScale);
     this.prints = new Prints();
-    this.lamps = village.lamps.map((lamp) => ({ ...lamp, fixed: true, weight: 0, score: 0 }));
+    this.garage = new Garage(models, (x, z) => terrain.heightAt(x, z), quality.tier);
+    for (const [name, part] of this.garage.parts) this.parts.set(name, part);
+    this.bridge = map.bridge && models.has('bridge') ? createBridge(quality, terrain.data.road, models, map.bridge) : null;
+    for (const place of [village, this.bridge, city]) if (place) this.lamps.add(place.lamps);
+    for (const collider of city?.colliders ?? []) terrain.add(collider);
     this.shadows = quality.shadow > 0 ? new DynamicShadows(engine.renderer, engine.scene, quality.shadow, SHADOW_LAYER) : null;
     for (const [name, spot] of Object.entries(spots) as [SpotName, (typeof spots)[SpotName]][]) {
-      const floats = name.startsWith('boat') || name === 'candleRock';
+      const floats = name.startsWith('boat') || name === 'candleRock' || name === 'pier';
       this.spots[name] = new Vector3(spot.x, floats ? 0 : Math.max(terrain.heightAt(spot.x, spot.z), 0), spot.z);
       this.headings[name] = spot.heading;
     }
@@ -114,19 +120,27 @@ export class World implements WorldApi {
     this.group.add(
       ground.group,
       createRoad(terrain, quality.shadow > 0),
-      createParking(terrain),
-      createLampPools(terrain, village.lamps),
+      createLampPools(terrain, [...village.lamps, ...(city?.lamps ?? [])]),
       ocean.mesh,
       createSky(clock, pointScale, quality.hdr ? 0.3 : 1),
-      createFar(terrain, pointScale),
+      createFar(terrain, pointScale, [0.7, 0.8, 1][quality.tier]),
       woods.group,
       grass.group,
       village.group,
+      this.garage.group,
       this.prints.mesh,
       this.hearts.points,
       ...this.particles.objects,
     );
+    for (const place of [this.bridge, city]) if (place) this.group.add(place.group);
+    if (currentMap() === 'village') this.group.add(createParking(terrain));
     this.placeHeroes();
+    this.group.traverse((node) => {
+      if (NIGHT_ONLY.has(node.name)) this.nightly.push(node);
+    });
+    this.show = new DroneShow(engine);
+    this.mirror = new Mirror(engine);
+    this.group.add(this.show.points);
     engine.scene.add(this.group);
   }
 
@@ -137,8 +151,9 @@ export class World implements WorldApi {
     const dresser = new Dresser(quality.shadow > 0, quality.antialias);
     const models = new Models(assets, dresser);
     const picture = (path: string, options: Parameters<typeof dataTexture>[1]) => assets.optional(path, async () => dataTexture(await assets.pixels(path), options));
-    const [land, table, textures, noise, waves, leaf, farColor, farNormal, village] = await Promise.all([
-      Land.load(assets),
+    const landing = Land.load(assets);
+    const [land, table, textures, noise, waves, leaf, farColor, farNormal, village, city] = await Promise.all([
+      landing,
       assets.buffer('world/atmosphere.bin'),
       loadGround(assets, tier === 2 ? 1024 : 512, anisotropy),
       loadNoise(assets),
@@ -146,8 +161,9 @@ export class World implements WorldApi {
       picture('textures/leaf.webp', { mipmaps: true, srgb: true, anisotropy }),
       picture('textures/pine-far.webp', { mipmaps: true, srgb: true }),
       picture('textures/pine-far-normal.webp', { mipmaps: true }),
-      assets.optional('models/village.json', () => assets.json<VillageData>('models/village.json')),
-      models.load(['nature', 'village', 'coast', 'far', tier === 0 ? 'car-low' : 'car', 'boat', ...HEROES.map((hero) => hero.model), ...PROPS]),
+      assets.optional(`${mapFolder}/village.json`, () => assets.json<VillageData>(`${mapFolder}/village.json`)),
+      landing.then((ground) => assets.optional(`${mapFolder}/city.json`, () => createCity({ assets, land: ground, quality, pointScale: () => engine.pointScale }))),
+      models.load(['nature', 'far', 'car-low', 'bus-low', ...(tier === 0 ? [] : ['car', 'bus']), 'boat', ...LOCAL[currentMap()], ...HEROES.map((hero) => hero.model), ...PROPS]),
     ]);
     groundUniforms.uGroundColor.value = textures.color;
     groundUniforms.uGroundNormal.value = textures.normal;
@@ -156,19 +172,23 @@ export class World implements WorldApi {
     light.uExtra.value = land.extraTexture;
     if (leaf) setLeafAtlas(leaf);
     addPlatforms(land, village);
+    for (const pine of village?.pines ?? []) {
+      land.data.pines.push(pine);
+      land.add({ type: 'circle', x: pine[0], z: pine[1], r: 0.26 * pine[4] });
+    }
     if (models.has('bell')) addPavilionFloor(land);
     const clock = new Atmosphere(renderer, table, quality.sky);
-    const lamps = models.has('lamp') && !village ? LAMP_SPOTS.map(([x, z, heading]) => ({ type: 'lamp', x, z, heading })) : [];
     const world = new World(
       engine,
       land,
       clock,
       models,
-      new Ground(land, quality.terrain, quality.shadow > 0),
+      new Ground(land, quality.terrain * (tier === 2 ? 1 : 0.68), quality.shadow > 0),
       new Ocean(land, waves, tier),
       new Woods(land, models, quality, farColor && farNormal ? { color: farColor, normal: farNormal } : null),
       new Grass(models, land, quality.grass),
-      new Village(land, models, village, lamps),
+      new Village(land, models, village, [0.6, 0.7, 1][tier]),
+      city,
     );
     world.warm();
     return world;
@@ -177,7 +197,7 @@ export class World implements WorldApi {
   /** 모든 물체를 한 번 그려서 셰이더를 미리 준비한다. 돌아다니다가 새 물체가 보일 때 끊기지 않는다. */
   private warm(): void {
     const { scene, camera, renderer } = this.engine;
-    camera.position.copy(this.spots.spawnA).add(this.rise);
+    camera.position.copy(this.spots.spawn).add(this.rise);
     camera.updateMatrixWorld();
     this.update(0, 0, camera.position, camera.position);
     const before: [Object3D, boolean, boolean, number][] = [];
@@ -189,6 +209,7 @@ export class World implements WorldApi {
       if (count === 0) (node as InstancedMesh).count = 1;
     });
     renderer.render(scene, camera);
+    this.mirror.warm();
     for (const [node, visible, culled, count] of before) {
       node.visible = visible;
       node.frustumCulled = culled;
@@ -201,7 +222,7 @@ export class World implements WorldApi {
   }
 
   prop(name: string): Object3D {
-    const found = this.models.make(name) ?? this.models.node('nature', name === 'stone' ? `stone-${(this.stones++ % 5) + 1}` : name) ?? this.models.node('village', name);
+    const found = this.models.make(name) ?? this.models.node('nature', name === 'stone' ? `stone-${(this.stones++ % 5) + 1}` : name) ?? this.models.node(currentMap() === 'village' ? 'village' : 'shore', name);
     if (found) {
       this.models.dresser.dress(found);
       return found;
@@ -216,18 +237,7 @@ export class World implements WorldApi {
   }
 
   light(id: string, at: Vector3, color: string, intensity: number, radius: number): void {
-    let glow = this.glows.get(id);
-    if (!glow) {
-      glow = { fixed: false, at: new Vector3(), color: [1, 1, 1], power: 0, radius, weight: 0, score: 0 };
-      this.glows.set(id, glow);
-    }
-    glow.at.copy(at);
-    const { r, g, b } = this.paint.set(color);
-    glow.color[0] = r;
-    glow.color[1] = g;
-    glow.color[2] = b;
-    glow.power = intensity;
-    glow.radius = radius;
+    this.lamps.set(id, at, color, intensity, radius);
   }
 
   flash(color: string, strength: number): void {
@@ -235,10 +245,8 @@ export class World implements WorldApi {
     this.flashPower = Math.max(this.flashPower, strength);
   }
 
-  setCarLights(on: boolean, brake: number): void {
-    this.lightsOn = on;
-    this.headGlow.value = on ? 1.6 : 0.12;
-    this.tailGlow.value = (on ? 0.45 : 0.12) + brake * 1.5;
+  setCarLights(vehicle: number, on: boolean, brake: number): void {
+    this.garage.setLights(vehicle, on, brake);
   }
 
   update(dt: number, time: number, camera: Vector3, focus: Vector3): void {
@@ -247,16 +255,20 @@ export class World implements WorldApi {
     const view = this.engine.camera;
     view.updateMatrixWorld();
     this.ground.update(view, camera);
-    this.ocean.update(camera);
+    this.ocean.update(camera, view);
     this.village.update(camera);
-    view.getWorldDirection(this.ahead);
-    this.grass.update(camera, this.ahead);
-    if (this.view.update(view)) this.woods.update(this.view, camera);
+    this.bridge?.update(camera, time);
+    this.city?.update(camera);
+    if (this.view.update(view)) {
+      this.woods.update(this.view, camera);
+      this.grass.update(this.view, camera, view.getWorldDirection(this.ahead));
+    }
     this.bob(time);
     this.chooseDetail(camera);
     this.puff(dt, camera);
-    this.chooseLamps(dt, focus);
-    this.aimHeadlights();
+    this.lamps.update(dt, focus);
+    for (const node of this.nightly) node.visible = light.uNight.value > 0.03;
+    this.garage.update(focus, camera);
     this.flashPower *= Math.exp(-dt * 3.2);
     light.uFlash.value.copy(this.flashColor).multiplyScalar(this.flashPower < 0.002 ? 0 : this.flashPower * 0.05);
     if (this.beacon) this.beacon.rotation.y = -time * 0.42;
@@ -266,7 +278,9 @@ export class World implements WorldApi {
       this.known = children.length + this.group.children.length;
       this.adopt(this.engine.scene);
     }
+    this.show.update(this.clock.value);
     this.shadows?.update(focus);
+    this.mirror.update();
     this.aimRays();
   }
 
@@ -292,14 +306,16 @@ export class World implements WorldApi {
       this.register(model, object);
       if (typeof collider === 'number') terrain.add({ type: 'circle', x, z, r: collider });
       else if (collider) terrain.add({ type: 'box', x, z, half: collider, angle: heading });
-      if (shadow) this.group.add(this.blob(object, ...shadow));
-      this.addDetailed(model, object, options);
+      const blob = shadow ? this.blob(object, ...shadow) : null;
+      if (blob) this.group.add(blob);
+      this.addDetailed(model, object, options, blob);
       object.traverse((node) => node.layers.enable(MOVING_LAYER));
     }
     const lens = this.parts.get('lighthouse.lens');
     if (lens) {
       lens.updateWorldMatrix(true, false);
       this.beacon = createBeacon(new Vector3().setFromMatrixPosition(lens.matrixWorld));
+      this.beacon.name = 'beacon';
       this.group.add(this.beacon);
     }
     for (const post of [[-1.25, -0.72], [1.25, -0.72], [-1.25, 0.72], [1.25, 0.72]] as const) this.block('swing', 'swing', post, 0.12);
@@ -311,19 +327,6 @@ export class World implements WorldApi {
     }
     this.block('lighthouse', 'lighthouse', [5, 0], [2.3, 1.7]);
 
-    const car = this.models.make('car') ?? this.models.make('car-low');
-    if (car) {
-      car.traverse((node) => {
-        if (node.name === 'headlamps') this.models.dresser.dress(node, { glow: this.headGlow });
-        if (node.name === 'taillamps') this.models.dresser.dress(node, { glow: this.tailGlow });
-        node.layers.set(MOVING_LAYER);
-      });
-      this.register('car', car);
-      const body = this.parts.get('car.body') ?? car;
-      body.position.copy(this.spots.car);
-      body.rotation.y = this.headings.car;
-      this.group.add(car);
-    }
     for (const name of ['boatA', 'boatB', 'boatC'] as const) {
       const boat = this.models.make('boat');
       if (!boat) break;
@@ -332,39 +335,64 @@ export class World implements WorldApi {
       this.boats.push({ object: boat, heading: this.headings[name], phase: boat.position.x });
       this.addDetailed('boat', boat);
     }
-    for (const [name, y] of [['candle-rock', 0], ['islet', -0.4]] as const) {
+    for (const [name, x, y, z, scale, turn] of ISLETS[currentMap()]) {
       const rock = this.models.node('nature', name);
       if (!rock) continue;
-      this.models.dresser.dress(rock, { offset: name === 'islet' ? 15 : 7, sway: 0.02 });
-      if (name === 'candle-rock') rock.position.set(spots.candleRock.x, y, spots.candleRock.z);
-      else {
-        rock.position.set(560, y, -96);
-        rock.scale.multiplyScalar(1.5);
-        rock.rotation.y = 0.5;
-      }
+      this.models.dresser.dress(rock, { offset: (name === 'islet' ? 15 : 7) * scale, sway: 0.02 });
+      rock.position.set(x, y, z);
+      rock.scale.multiplyScalar(scale);
+      rock.rotation.y = turn;
       this.group.add(rock);
     }
   }
 
-  /** 멀어지면 가벼운 모델(far.glb)로 바꾼다. 부품의 움직임은 가까운 모델에만 있다. */
-  private addDetailed(name: string, near: Object3D, options?: KitOptions): void {
+  /** 멀어지면 가벼운 모델(far.glb)로 두 번 바꾼다. 부품의 움직임은 가까운 모델에만 있다. */
+  private addDetailed(name: string, near: Object3D, options: KitOptions = {}, blob: Object3D | null = null): void {
     this.group.add(near);
     const far = this.models.node('far', name);
-    if (!far) return;
-    this.models.dresser.dress(far, options);
-    this.group.add(far);
-    this.detailed.push({ near, far });
+    if (!far) {
+      this.small.push({ near, blob });
+      return;
+    }
+    const tiny = this.models.node('far', `${name}-tiny`) ?? far;
+    for (const node of [far, tiny]) this.group.add(this.models.dresser.dress(node, options));
+    let caster: Object3D | null = null;
+    // 움직이는 부품이 없는 것은 그림자도 가벼운 모양이 만든다.
+    if (name !== 'swing' && name !== 'boat') {
+      caster = this.models.dresser.dress(this.models.node('far', name)!, options);
+      caster.traverse((node) => node.layers.set(SHADOW_LAYER));
+      near.traverse((node) => (node.userData.shadowless = true));
+      this.group.add(caster);
+    }
+    this.detailed.push({ levels: [near, far, tiny], caster, blob });
   }
-  private readonly detailed: { near: Object3D; far: Object3D }[] = [];
+  /** 가까운 모습부터 먼 모습까지 */
+  private readonly detailed: { levels: [Object3D, Object3D, Object3D]; caster: Object3D | null; blob: Object3D | null }[] = [];
+  /** 가벼운 모습이 따로 없는 작은 것. 멀어지면 그리지 않는다. */
+  private readonly small: { near: Object3D; blob: Object3D | null }[] = [];
 
   private chooseDetail(eye: Vector3): void {
-    const reach = [38, 60, 85][this.engine.quality.tier];
-    for (const { near, far } of this.detailed) {
-      far.position.copy(near.position);
-      far.quaternion.copy(near.quaternion);
+    const { tier } = this.engine.quality;
+    const reach = [30, 46, 85][tier];
+    const farther = [70, 105, 190][tier];
+    for (const { near, blob } of this.small) {
+      near.visible = near.position.distanceTo(eye) < farther;
+      if (blob) blob.visible = near.visible;
+    }
+    for (const { levels, caster, blob } of this.detailed) {
+      const [near] = levels;
       const distance = near.position.distanceTo(eye);
-      near.visible = distance < reach;
-      far.visible = !near.visible;
+      const wanted = levels[distance < reach ? 0 : distance < farther ? 1 : 2];
+      for (const level of levels) {
+        level.position.copy(near.position);
+        level.quaternion.copy(near.quaternion);
+        level.visible = level === wanted;
+      }
+      if (blob) blob.visible = distance < farther;
+      if (!caster) continue;
+      caster.position.copy(near.position).addScaledVector(light.uSunDir.value, -SHADOW_BIAS);
+      caster.quaternion.copy(near.quaternion);
+      caster.visible = distance < reach;
     }
   }
 
@@ -414,62 +442,6 @@ export class World implements WorldApi {
   }
   private puffing = 0;
   private readonly rise = new Vector3(0, 0.55, 0);
-
-  /** 초점에서 가까운 불빛 네 개를 고른다. */
-  private rankLamps(focus: Vector3, night: number): void {
-    for (const glow of this.lamps) glow.score = 0;
-    for (const glow of this.glows.values()) glow.score = glow.power > 0 ? scoreOf(glow, focus) * 1.5 : 0;
-    if (night > 0.02) for (const lamp of this.lamps) if (lamp.at.distanceToSquared(focus) < 3600) lamp.score = scoreOf(lamp, focus) * night;
-    this.wanted.length = 0;
-    const consider = (glow: Glow) => {
-      if (glow.score <= 0) return;
-      let i = this.wanted.length;
-      while (i > 0 && this.wanted[i - 1].score < glow.score) i--;
-      if (i >= LAMPS) return;
-      this.wanted.splice(i, 0, glow);
-      if (this.wanted.length > LAMPS) this.wanted.pop();
-    };
-    for (const glow of this.glows.values()) consider(glow);
-    for (const lamp of this.lamps) consider(lamp);
-  }
-
-  /** 고른 불빛을 셰이더에 넘긴다. 바뀔 때는 서서히 켜고 끈다. */
-  private chooseLamps(dt: number, focus: Vector3): void {
-    const night = light.uNight.value;
-    if (this.frame % 6 === 0) this.rankLamps(focus, night);
-    const step = dt * 3;
-    for (let i = 0; i < LAMPS; i++) {
-      let glow = this.slots[i];
-      if (glow && !this.wanted.includes(glow)) {
-        glow.weight = Math.max(0, glow.weight - step);
-        if (glow.weight === 0) glow = this.slots[i] = null;
-      }
-      if (!glow) glow = this.slots[i] = this.wanted.find((next) => !this.slots.includes(next)) ?? null;
-      const color = light.uLampColor.value[i];
-      if (!glow) {
-        color.setRGB(0, 0, 0);
-        light.uLampAt.value[i].set(0, -999, 0, 1);
-        continue;
-      }
-      if (this.wanted.includes(glow)) glow.weight = Math.min(1, glow.weight + step);
-      const power = glow.power * glow.weight * (glow.fixed ? 1.15 * night : 0.07 + 0.2 * night);
-      color.setRGB(glow.color[0] * power, glow.color[1] * power, glow.color[2] * power);
-      light.uLampAt.value[i].set(glow.at.x, glow.at.y, glow.at.z, glow.radius);
-    }
-  }
-
-  private aimHeadlights(): void {
-    const body = this.parts.get('car.body');
-    const at = light.uHeadAt.value;
-    if (!body || !this.lightsOn) {
-      at.w = 0;
-      return;
-    }
-    body.updateWorldMatrix(true, false);
-    const p = this.point.set(0, 0.62, 1.7).applyMatrix4(body.matrixWorld);
-    at.set(p.x, p.y, p.z, 0.16 + 0.8 * light.uNight.value);
-    light.uHeadDir.value.set(0, -0.09, 1).transformDirection(body.matrixWorld);
-  }
 
   /** 해가 화면 안이나 가장자리에 있을 때만 빛줄기를 켠다. */
   private aimRays(): void {

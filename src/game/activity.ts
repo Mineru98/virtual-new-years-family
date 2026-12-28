@@ -110,6 +110,13 @@ export interface Activity {
   onEvent?(event: GameEvent, from: Member): void;
   /** 누가 나갔을 때 그 사람과 하던 일을 정리한다. */
   onLeave?(id: string): void;
+  /**
+   * 화면에서 다른 가족을 눌렀을 때 고를 수 있는 일(손잡기, 세배, 가래떡 나누기 등). 지금 할 수 없으면 빈 배열을 돌려준다.
+   * 게임이 놀거리마다 모아서 그 사람 옆에 최대 네 개까지 보여 준다.
+   */
+  toward?(member: Member): readonly Action[];
+  /** true이면 자리에 앉아 있을 때도 prompts를 보여 준다. 모닥불과 윷놀이처럼 앉아서 하는 놀이에 쓴다. */
+  readonly whileSeated?: boolean;
   onShared?(shared: Shared, first: boolean): void;
   /** 다른 일을 시작하기 전에 정리한다. */
   drop?(): void;

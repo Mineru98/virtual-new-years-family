@@ -82,6 +82,23 @@ export const dawnSea: Song = {
   pattern: [[0, 0], [0.5, 1], [1, 2], [1.5, 3], [2, 2], [2.5, 1]],
 };
 
+/** 저녁 바다: 해가 진 해변에 불빛이 켜질 때 흐르는, 이 앱을 위해 새로 쓴 곡 */
+export const eveningLights: Song = {
+  title: '저녁 바다',
+  beat: 0.72,
+  meter: 4,
+  pickup: 0,
+  lead: 'piano',
+  backing: 'guitar',
+  melody: notes(`
+    E4:1 G4:1 C5:1.5 B4:.5 | B4:1 G4:3 | A4:1 C5:1 A4:1 G4:1 | G4:1 D4:2 -:1
+    E4:1 A4:1 C5:1.5 D5:.5 | B4:2 G4:2 | A4:1 G4:.5 F4:.5 C5:1 A4:1 | B4:3 -:1
+    E5:1 D5:.5 C5:.5 G4:2 | B4:1 D5:1 B4:1 G4:1 | A4:1.5 C5:.5 A4:2 | F4:1 A4:1 D5:1.5 C5:.5
+    C5:1 B4:.5 A4:.5 E4:2 | F4:1 A4:1 C5:1 A4:1 | G4:1 A4:.5 B4:.5 D5:1 B4:1 | C5:4`),
+  chords: chords('C Em F G Am Em F G C Em F Dm Am F G C'),
+  pattern: [[0, 0], [1, 1], [1.5, 2], [2, 3], [3, 2]],
+};
+
 /** 해안도로: 이 앱을 위해 새로 쓴 곡 */
 export const coastRoad: Song = {
   title: '해안도로',
@@ -120,7 +137,7 @@ export const firstLight: Song = {
 export const stations: readonly { name: string; songs: Song[] }[] = [
   { name: '라디오 끔', songs: [] },
   { name: '어쿠스틱', songs: [coastRoad, { ...dawnSea, title: '새벽 바다 (기타)', lead: 'guitar', backing: 'guitar', beat: 0.62 }] },
-  { name: '피아노', songs: [firstLight, dawnSea] },
+  { name: '피아노', songs: [firstLight, eveningLights, dawnSea] },
   { name: '올드 랭 사인', songs: [auldLangSyne, { ...auldLangSyne, title: '올드 랭 사인 (기타)', lead: 'guitar', backing: 'guitar', beat: 0.54 }] },
 ];
 

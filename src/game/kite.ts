@@ -3,6 +3,7 @@ import type { Avatar } from '../player/avatar';
 import type { WorldApi } from '../world/api';
 import { flatDistance, ITEM, type Action, type Activity, type Prompt, type Quit, type Stage } from './activity';
 import { createProp, setMoving } from './props';
+import { Shelf } from './shelf';
 
 const REACH = 2.6;
 const LINE_POINTS = 22;
@@ -101,10 +102,10 @@ class FlyingKite {
   }
 }
 
-/** 바닷바람에 방패연을 날린다. 줄을 풀면 멀어지고 당기면 솟아오른다. 걸어 다니면서 날릴 수 있다. */
+/** 바닷바람에 방패연을 날린다. 줄을 풀면 멀어지고 당기면 솟아오른다. 걸어 다니면서 날릴 수 있고, 여럿이 함께 날려도 된다. */
 export class Kites implements Activity {
   private readonly mine: FlyingKite;
-  private readonly theirs: FlyingKite;
+  private readonly theirs: Shelf<FlyingKite>;
   private readonly prompt: Prompt;
   private readonly found: Prompt[];
   private readonly reel: Action = { id: 'pull', label: '줄 당기기', short: '당기기', icon: 'pull', hold: true, act: (down) => (this.pulling = down) };
@@ -122,7 +123,7 @@ export class Kites implements Activity {
   constructor(private readonly stage: Stage) {
     const { world } = stage;
     this.mine = new FlyingKite(world, 0.4);
-    this.theirs = new FlyingKite(world, 3.1);
+    this.theirs = new Shelf((index) => new FlyingKite(world, 3.1 + index * 1.7), (kite) => kite.hide());
     const spot = world.spots.kite;
     this.prompt = { label: '연 날리기', at: spot.clone().setY(spot.y + 1.5), distance: 0, act: () => this.start() };
     this.found = [this.prompt];
@@ -164,7 +165,7 @@ export class Kites implements Activity {
   }
 
   update(dt: number): void {
-    const { me, partner } = this.stage;
+    const { me, family } = this.stage;
     if (this.flying) {
       if (this.letting) this.a = Math.min(LONGEST, this.a + 5.5 * dt);
       if (this.pulling) this.a = Math.max(SHORTEST - 1, this.a - 3.2 * dt);
@@ -175,7 +176,10 @@ export class Kites implements Activity {
         this.stage.say('연을 거두었어요.');
       }
     }
-    if (partner?.item === ITEM.kite) this.hold(partner.avatar, this.theirs.at, partner.b);
+    for (const { id, player, avatar } of family) {
+      if (player.item === ITEM.kite) this.hold(avatar, this.theirs.take(id).at, player.b);
+      else this.theirs.release(id);
+    }
   }
 
   /** 오른손으로 줄을 잡고 왼손으로 얼레를 받친다. */
@@ -186,9 +190,12 @@ export class Kites implements Activity {
   }
 
   late(dt: number, time: number): void {
-    const { me, partner } = this.stage;
+    const { me, family } = this.stage;
     if (this.flying) this.mine.update(dt, time, me, this.a, this.b);
-    if (partner?.item === ITEM.kite) this.theirs.update(dt, time, partner.avatar, Math.max(SHORTEST, partner.a), partner.b);
-    else this.theirs.hide();
+    for (const { id, player, avatar } of family) if (player.item === ITEM.kite) this.theirs.peek(id)?.update(dt, time, avatar, Math.max(SHORTEST, player.a), player.b);
+  }
+
+  onLeave(id: string): void {
+    this.theirs.release(id);
   }
 }

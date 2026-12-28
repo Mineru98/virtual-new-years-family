@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import type { Avatar } from '../player/avatar';
 
 /**
  * 앉은 자리의 번호. 이 번호를 보내면 다른 화면에서도 정확히 그 자리에 앉는다.
@@ -11,6 +12,22 @@ export const PLACE = { ground: 0, bus: 10, roadster: 20, swing: 30, fire: 40, be
 export const vehicleOf = (place: number): number => (place >= PLACE.bus && place < PLACE.bus + 8 ? 0 : place >= PLACE.roadster && place < PLACE.roadster + 2 ? 1 : -1);
 
 export const isDriver = (place: number): boolean => place === PLACE.bus || place === PLACE.roadster;
+
+/** 앞줄이 있는 자리. 버스의 둘째 줄부터이다. */
+export const inBack = (place: number): boolean => place >= PLACE.bus + 2 && place < PLACE.bus + 8;
+
+/** 함께 앉는 자리의 묶음 [첫 번째 번호, 자리의 수]. 자리가 겹치면 같은 묶음의 빈자리로 옮긴다. */
+export function groupOf(place: number): readonly [first: number, count: number] {
+  if (place >= PLACE.mat) return [PLACE.mat, 8];
+  if (place >= PLACE.bench) return [place - ((place - PLACE.bench) % 2), 2];
+  if (place >= PLACE.fire) return [PLACE.fire, 8];
+  if (place >= PLACE.swing) return [PLACE.swing, 2];
+  if (place >= PLACE.roadster) return [PLACE.roadster, 2];
+  return [PLACE.bus, 8];
+}
+
+/** 다리를 펴고 앉는 의자가 아니라 바닥에 앉는 자리인지 여부 */
+export const onFloor = (place: number): boolean => place >= PLACE.mat && place < PLACE.mat + 8;
 
 export interface Seat {
   /** 앉는 면의 가운데. 키가 다른 사람도 엉덩이가 이 자리에 닿도록, 캐릭터의 원점은 avatar.seatHeight만큼 아래에 놓는다. */
@@ -52,3 +69,10 @@ export const headingOf = (turn: Quaternion): number => {
   front.set(0, 0, 1).applyQuaternion(turn);
   return Math.atan2(front.x, front.z);
 };
+
+/** 캐릭터의 엉덩이가 앉는 면에 닿게 놓고, 발바닥(원점)의 자리를 feet에 써 준다. */
+export function settleInto(seat: Seat, avatar: Avatar, feet: Vector3): void {
+  avatar.group.quaternion.copy(seat.turn);
+  feet.copy(UP).applyQuaternion(seat.turn).multiplyScalar(-avatar.seatHeight).add(seat.at);
+  avatar.group.position.copy(feet);
+}

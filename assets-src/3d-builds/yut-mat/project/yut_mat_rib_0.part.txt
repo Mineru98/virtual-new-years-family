@@ -1,0 +1,22 @@
+partdown 3
+part "짚으로 엮은 골" {
+  material "Straw" (density: 250 kg/m3)
+  color "#c9a25c"
+  made by form
+  sketch rib_plan on yz {
+    r0 = path([-1562 mm, 20 mm], line([-1464.38 mm, 20 mm]), line([-1464.38 mm, 24 mm]), spline([[-1485.85 mm, 28.6 mm], [-1513.19 mm, 30 mm], [-1540.52 mm, 28.6 mm], [-1562 mm, 24 mm]]))
+    r3 = path([-1269.13 mm, 20 mm], line([-1171.5 mm, 20 mm]), line([-1171.5 mm, 24 mm]), spline([[-1192.98 mm, 28.6 mm], [-1220.31 mm, 30 mm], [-1247.65 mm, 28.6 mm], [-1269.13 mm, 24 mm]]))
+    r7 = path([-878.63 mm, 20 mm], line([-781 mm, 20 mm]), line([-781 mm, 24 mm]), spline([[-802.48 mm, 28.6 mm], [-829.81 mm, 30 mm], [-857.15 mm, 28.6 mm], [-878.63 mm, 24 mm]]))
+    r11 = path([-488.13 mm, 20 mm], line([-390.5 mm, 20 mm]), line([-390.5 mm, 24 mm]), spline([[-411.98 mm, 28.6 mm], [-439.31 mm, 30 mm], [-466.65 mm, 28.6 mm], [-488.13 mm, 24 mm]]))
+    r14 = path([-195.25 mm, 20 mm], line([-97.63 mm, 20 mm]), line([-97.63 mm, 24 mm]), spline([[-119.1 mm, 28.6 mm], [-146.44 mm, 30 mm], [-173.77 mm, 28.6 mm], [-195.25 mm, 24 mm]]))
+    r15 = path([-97.63 mm, 20 mm], line([0, 20 mm]), line([0, 24 mm]), spline([[-21.48 mm, 28.6 mm], [-48.81 mm, 30 mm], [-76.15 mm, 28.6 mm], [-97.63 mm, 24 mm]]))
+    r18 = path([195.25 mm, 20 mm], line([292.88 mm, 20 mm]), line([292.88 mm, 24 mm]), spline([[271.4 mm, 28.6 mm], [244.06 mm, 30 mm], [216.73 mm, 28.6 mm], [195.25 mm, 24 mm]]))
+    r22 = path([585.75 mm, 20 mm], line([683.38 mm, 20 mm]), line([683.38 mm, 24 mm]), spline([[661.9 mm, 28.6 mm], [634.56 mm, 30 mm], [607.23 mm, 28.6 mm], [585.75 mm, 24 mm]]))
+    r26 = path([976.25 mm, 20 mm], line([1073.88 mm, 20 mm]), line([1073.88 mm, 24 mm]), spline([[1052.4 mm, 28.6 mm], [1025.06 mm, 30 mm], [997.73 mm, 28.6 mm], [976.25 mm, 24 mm]]))
+    r29 = path([1269.13 mm, 20 mm], line([1366.75 mm, 20 mm]), line([1366.75 mm, 24 mm]), spline([[1345.27 mm, 28.6 mm], [1317.94 mm, 30 mm], [1290.6 mm, 28.6 mm], [1269.13 mm, 24 mm]]))
+    r30 = path([1366.75 mm, 20 mm], line([1464.38 mm, 20 mm]), line([1464.38 mm, 24 mm]), spline([[1442.9 mm, 28.6 mm], [1415.56 mm, 30 mm], [1388.23 mm, 28.6 mm], [1366.75 mm, 24 mm]]))
+  }
+  rib = extrude(rib_plan, 3532 mm, both: true)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,18 @@
+partdown 3
+part "상판과 산책길" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#b9b8b2"
+  made by cast
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param walk = 0.05 m "산책길의 높이"
+  param kerb = 0.13 m "연석의 높이"
+
+  // 차도 바닥, 연석, 산책길이 이어진 단면
+  sketch section on xz {
+    slab = polygon([[-5 m, -0.34 m], [5 m, -0.34 m], [5 m, walk], [3.74 m, walk], [3.72 m, kerb], [3.5 m, kerb], [3.46 m, -0.05 m], [-3.46 m, -0.05 m], [-3.5 m, kerb], [-3.72 m, kerb], [-3.74 m, walk], [-5 m, walk]])
+  }
+  slab = extrude(section, 2 * half, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

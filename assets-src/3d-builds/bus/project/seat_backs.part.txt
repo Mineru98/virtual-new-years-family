@@ -1,0 +1,20 @@
+partdown 3
+part "나무 등판" {
+  material "Walnut" (density: 640 kg/m3)
+  color "#8c4f28"
+  made by form
+  frame panel_0_seat = place(origin: [0, -1325.08 mm, 774.53 mm], z: [0, 0.993572, -0.113203], x: [-1, 0, 0])
+  sketch panel_0_plan on panel_0_seat { area = path([-926 mm, -90 mm], line([926 mm, -90 mm]), line([926 mm, 300 mm]), spline([[900 mm, 370 mm], [825 mm, 391.88 mm], [750 mm, 402.2 mm], [675 mm, 415.49 mm], [600 mm, 427.26 mm], [525 mm, 433.56 mm], [450 mm, 432.25 mm], [375 mm, 423.78 mm], [300 mm, 411 mm], [225 mm, 398.22 mm], [150 mm, 389.75 mm], [75 mm, 388 mm], [0, 388 mm], [-75 mm, 388 mm], [-150 mm, 389.75 mm], [-225 mm, 398.22 mm], [-300 mm, 411 mm], [-375 mm, 423.78 mm], [-450 mm, 432.25 mm], [-525 mm, 433.56 mm], [-600 mm, 427.26 mm], [-675 mm, 415.49 mm], [-750 mm, 402.2 mm], [-825 mm, 391.88 mm], [-900 mm, 370 mm], [-926 mm, 300 mm]]), line([-926 mm, 300 mm])) }
+  panel_0 = extrude(panel_0_plan, 17 mm)
+  frame panel_1_seat = place(origin: [0, -245.08 mm, 874.53 mm], z: [0, 0.993572, -0.113203], x: [-1, 0, 0])
+  sketch panel_1_plan on panel_1_seat { area = path([-926 mm, -90 mm], line([926 mm, -90 mm]), line([926 mm, 300 mm]), spline([[900 mm, 370 mm], [825 mm, 391.88 mm], [750 mm, 402.2 mm], [675 mm, 415.49 mm], [600 mm, 427.26 mm], [525 mm, 433.56 mm], [450 mm, 432.25 mm], [375 mm, 423.78 mm], [300 mm, 411 mm], [225 mm, 398.22 mm], [150 mm, 389.75 mm], [75 mm, 388 mm], [0, 388 mm], [-75 mm, 388 mm], [-150 mm, 389.75 mm], [-225 mm, 398.22 mm], [-300 mm, 411 mm], [-375 mm, 423.78 mm], [-450 mm, 432.25 mm], [-525 mm, 433.56 mm], [-600 mm, 427.26 mm], [-675 mm, 415.49 mm], [-750 mm, 402.2 mm], [-825 mm, 391.88 mm], [-900 mm, 370 mm], [-926 mm, 300 mm]]), line([-926 mm, 300 mm])) }
+  panel_1 = extrude(panel_1_plan, 17 mm)
+  frame panel_2_seat = place(origin: [0, 834.92 mm, 974.53 mm], z: [0, 0.993572, -0.113203], x: [-1, 0, 0])
+  sketch panel_2_plan on panel_2_seat { area = path([-926 mm, -90 mm], line([926 mm, -90 mm]), line([926 mm, 300 mm]), spline([[900 mm, 370 mm], [825 mm, 391.88 mm], [750 mm, 402.2 mm], [675 mm, 415.49 mm], [600 mm, 427.26 mm], [525 mm, 433.56 mm], [450 mm, 432.25 mm], [375 mm, 423.78 mm], [300 mm, 411 mm], [225 mm, 398.22 mm], [150 mm, 389.75 mm], [75 mm, 388 mm], [0, 388 mm], [-75 mm, 388 mm], [-150 mm, 389.75 mm], [-225 mm, 398.22 mm], [-300 mm, 411 mm], [-375 mm, 423.78 mm], [-450 mm, 432.25 mm], [-525 mm, 433.56 mm], [-600 mm, 427.26 mm], [-675 mm, 415.49 mm], [-750 mm, 402.2 mm], [-825 mm, 391.88 mm], [-900 mm, 370 mm], [-926 mm, 300 mm]]), line([-926 mm, 300 mm])) }
+  panel_2 = extrude(panel_2_plan, 17 mm)
+  frame panel_3_seat = place(origin: [0, 1914.92 mm, 1074.53 mm], z: [0, 0.993572, -0.113203], x: [-1, 0, 0])
+  sketch panel_3_plan on panel_3_seat { area = path([-926 mm, -90 mm], line([926 mm, -90 mm]), line([926 mm, 300 mm]), spline([[900 mm, 370 mm], [825 mm, 391.88 mm], [750 mm, 402.2 mm], [675 mm, 415.49 mm], [600 mm, 427.26 mm], [525 mm, 433.56 mm], [450 mm, 432.25 mm], [375 mm, 423.78 mm], [300 mm, 411 mm], [225 mm, 398.22 mm], [150 mm, 389.75 mm], [75 mm, 388 mm], [0, 388 mm], [-75 mm, 388 mm], [-150 mm, 389.75 mm], [-225 mm, 398.22 mm], [-300 mm, 411 mm], [-375 mm, 423.78 mm], [-450 mm, 432.25 mm], [-525 mm, 433.56 mm], [-600 mm, 427.26 mm], [-675 mm, 415.49 mm], [-750 mm, 402.2 mm], [-825 mm, 391.88 mm], [-900 mm, 370 mm], [-926 mm, 300 mm]]), line([-926 mm, 300 mm])) }
+  panel_3 = extrude(panel_3_plan, 17 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

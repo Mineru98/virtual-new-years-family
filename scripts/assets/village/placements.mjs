@@ -1,6 +1,6 @@
 /** 마을의 배치를 만든다. 도로를 따라 거리와 방향을 정하고 겹치거나 도로를 막는 것이 없는지 확인한다. */
 import { CatmullRomCurve3, Vector3 } from 'three';
-import { pouchSpots, roadLoop, spots } from '../../../src/world/layout.ts';
+import { pouchSpots, roadLoop, spots } from './map.mjs';
 import { BOARDWALK_LAMP, PIER, SLIP, TOWER, bridgeRoad, breakwaterPath, tetrapodPlaces } from './coast.mjs';
 import { LAMP_LIGHT, WIRE_POINTS } from './props.mjs';
 

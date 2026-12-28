@@ -1,8 +1,8 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Mesh, Points, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, Matrix3, Matrix4, Mesh, Points, ShaderMaterial, Vector3 } from 'three';
 import type { Atmosphere } from './atmosphere';
 import { light, outputChunk, panoChunk } from './light';
 
-const STARS = 1500;
+const STARS = 3000;
 /** 해의 각반지름(라디안). 화면에서 또렷하게 보이도록 실제보다 크게 그린다. */
 export const SUN_RADIUS = 0.0162;
 
@@ -15,9 +15,10 @@ export function createSky(atmosphere: Atmosphere, pointScale: () => number, glow
     uDiscHigh: { value: new Color() },
     uFlat: { value: 0.86 },
     uDark: { value: 1 },
+    /** 샛별은 여명이 가까워야 뜬다. */
+    uVenus: { value: 1 },
     /** 블룸이 없는 단계에서는 해 둘레의 번짐을 직접 그린다. */
     uGlow: { value: glow },
-    uMoonDir: { value: new Vector3(0.42, 0.42, 0.8).normalize() },
     uVenusDir: { value: new Vector3(0.86, 0.33, 0.52).normalize() },
   };
   const triangle = new BufferGeometry();
@@ -36,14 +37,15 @@ void main() {
 }`,
       fragmentShader: /* glsl */ `
 varying vec3 vDir;
-uniform vec3 uSunDir, uDiscLow, uDiscHigh, uMoonDir, uVenusDir, uFlash;
-uniform float uSunAngle, uFlat, uDark, uGlow;
+uniform vec3 uSunDir, uDiscLow, uDiscHigh, uMoonDir, uMoon, uVenusDir, uFlash;
+uniform float uSunAngle, uFlat, uDark, uVenus, uGlow;
 ${panoChunk}
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
   vec3 d = normalize(vDir);
   vec4 pano = panoAt(panoUv(d), 0.0);
-  vec3 color = pano.rgb + uFlash * (0.25 + 0.5 * smoothstep(0.6, 0.0, d.y));
+  // 불꽃의 빛은 구름의 배와 낮은 하늘에 번진다.
+  vec3 color = pano.rgb + uFlash * (0.16 + 0.34 * smoothstep(0.6, 0.0, d.y) + 0.7 * (1.0 - pano.a) * smoothstep(0.75, 0.0, d.y));
   float el = asin(clamp(d.y, -1.0, 1.0));
 
   vec2 side = vec2(uSunAz.x * d.z - uSunAz.y * d.x, dot(d.xz, uSunAz));
@@ -59,14 +61,16 @@ void main() {
   // 샛별과 그믐달
   if (uDark > 0.0) {
     float v = acos(clamp(dot(d, uVenusDir), -1.0, 1.0));
-    color += vec3(0.85, 0.92, 1.0) * (smoothstep(0.0024, 0.0006, v) * 1.6 + exp(-v * 420.0) * 0.12) * uDark * pano.a;
+    color += vec3(0.85, 0.92, 1.0) * (smoothstep(0.0024, 0.0006, v) * 1.6 + exp(-v * 420.0) * 0.12) * uDark * uVenus * pano.a;
     float m = acos(clamp(dot(d, uMoonDir), -1.0, 1.0)) / 0.0105;
+    // 달무리
+    color += uMoon * exp(-m * 0.34) * 0.05 * uDark * uDark * pano.a * smoothstep(-0.02, 0.01, d.y);
     if (m < 1.1) {
       vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonDir));
       vec2 p = vec2(dot(d, east), dot(d, cross(uMoonDir, east))) / 0.0105;
       float limb = smoothstep(1.0, 0.94, m);
       float lit = smoothstep(-0.06, 0.1, length(p - vec2(-0.42, 0.24)) - 0.98);
-      color += (vec3(1.0, 0.94, 0.82) * lit * 0.85 + vec3(0.05, 0.06, 0.08) * 0.4) * limb * (0.35 + 0.65 * uDark) * pano.a;
+      color += (uMoon * lit * 0.92 + vec3(0.02, 0.024, 0.032) * uMoon) * limb * (0.35 + 0.65 * uDark) * pano.a * smoothstep(-0.0004, 0.0008, d.y);
     }
   }
   color += (grain(gl_FragCoord.xy) - 0.5) / 300.0 * (color + 0.05);
@@ -80,14 +84,18 @@ void main() {
   dome.onBeforeRender = () => {
     const degrees = (atmosphere.elevation * 180) / Math.PI;
     uniforms.uDark.value = Math.max(0, Math.min(1, (-3 - degrees) / 5));
+    uniforms.uVenus.value = Math.max(0, Math.min(1, (atmosphere.value + 0.25) / 0.2));
     uniforms.uFlat.value = 0.84 + 0.16 * Math.max(0, Math.min(1, degrees / 7));
     atmosphere.disc(uniforms.uDiscLow.value, uniforms.uDiscHigh.value, SUN_RADIUS);
   };
-  group.add(dome, createStars(uniforms.uDark, pointScale));
+  group.add(dome, createStars(atmosphere, uniforms.uDark, pointScale));
   return group;
 }
 
-function createStars(dark: { value: number }, pointScale: () => number): Points {
+/** 하늘의 북극. 별은 이 축을 중심으로 돈다. */
+const POLE = new Vector3(0, Math.sin(0.61), -Math.cos(0.61));
+
+function createStars(atmosphere: Atmosphere, dark: { value: number }, pointScale: () => number): Points {
   const positions = new Float32Array(STARS * 3);
   const seeds = new Float32Array(STARS * 3);
   let s = 7;
@@ -96,7 +104,7 @@ function createStars(dark: { value: number }, pointScale: () => number): Points 
     return s / 2147483647;
   };
   for (let i = 0; i < STARS; i++) {
-    const y = 0.03 + 0.97 * random();
+    const y = 1 - 2 * random();
     const a = random() * Math.PI * 2;
     const r = Math.sqrt(1 - y * y);
     positions.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3);
@@ -105,7 +113,8 @@ function createStars(dark: { value: number }, pointScale: () => number): Points 
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   geometry.setAttribute('seed', new BufferAttribute(seeds, 3));
-  const uniforms = { ...light, uDark: dark, uScale: { value: 1 } };
+  const uniforms = { ...light, uDark: dark, uClear: atmosphere.stars, uTurn: { value: new Matrix3() }, uScale: { value: 1 } };
+  const turn = new Matrix4();
   const stars = new Points(
     geometry,
     new ShaderMaterial({
@@ -115,16 +124,19 @@ function createStars(dark: { value: number }, pointScale: () => number): Points 
       uniforms,
       vertexShader: /* glsl */ `
 attribute vec3 seed;
-uniform float uTime, uScale, uDark;
+uniform float uTime, uScale, uDark, uClear;
+uniform mat3 uTurn;
 varying vec3 vLight;
 ${panoChunk}
 void main() {
-  vec4 clip = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0);
+  vec3 at = uTurn * position;
+  vec4 clip = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(at, 1.0);
   gl_Position = clip.xyww;
   gl_PointSize = clamp(seed.y * uScale * 0.0028, 1.6, 5.5);
   float twinkle = 0.72 + 0.28 * sin(uTime * (1.2 + seed.x * 2.6) + seed.x * 60.0);
-  float clear = panoAt(panoUv(position), 0.0).a;
-  vLight = mix(vec3(1.0, 0.86, 0.72), vec3(0.74, 0.86, 1.0), seed.z) * twinkle * min(seed.y, 1.6) * smoothstep(0.02, 0.3, position.y) * uDark * uDark * clear * clear;
+  float clear = panoAt(panoUv(at), 0.0).a;
+  vLight = mix(vec3(1.0, 0.86, 0.72), vec3(0.74, 0.86, 1.0), seed.z) * twinkle * min(seed.y, 1.6) * smoothstep(0.02, 0.3, at.y) * uDark * uDark * clear * clear * uClear;
+  if (at.y < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: /* glsl */ `
 varying vec3 vLight;
@@ -135,11 +147,13 @@ void main() {
 }`,
     }),
   );
+  stars.name = 'stars';
   stars.frustumCulled = false;
   stars.renderOrder = 51;
   stars.onBeforeRender = () => {
     uniforms.uScale.value = pointScale();
-    stars.visible = true;
+    // 저녁부터 새벽까지 열 시간 남짓이 흐르는 동안 별이 돈다.
+    uniforms.uTurn.value.setFromMatrix4(turn.makeRotationAxis(POLE, atmosphere.value * -0.95));
   };
   return stars;
 }

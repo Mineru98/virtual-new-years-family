@@ -1,0 +1,15 @@
+partdown 3
+part "가는 방향" {
+  material "Cotton" (density: 400 kg/m3)
+  color "#b5352f"
+  made by form
+  sketch way_plan on xy(22 mm) {
+    a = polygon([[685.2 mm, -508.8 mm], [685.2 mm, -475.2 mm], [698.8 mm, -475.2 mm], [678 mm, -446.4 mm], [657.2 mm, -475.2 mm], [670.8 mm, -475.2 mm], [670.8 mm, -508.8 mm]])
+    b = polygon([[508.8 mm, 685.2 mm], [475.2 mm, 685.2 mm], [475.2 mm, 698.8 mm], [446.4 mm, 678 mm], [475.2 mm, 657.2 mm], [475.2 mm, 670.8 mm], [508.8 mm, 670.8 mm]])
+    c = polygon([[-685.2 mm, 508.8 mm], [-685.2 mm, 475.2 mm], [-698.8 mm, 475.2 mm], [-678 mm, 446.4 mm], [-657.2 mm, 475.2 mm], [-670.8 mm, 475.2 mm], [-670.8 mm, 508.8 mm]])
+    d = polygon([[-508.8 mm, -685.2 mm], [-475.2 mm, -685.2 mm], [-475.2 mm, -698.8 mm], [-446.4 mm, -678 mm], [-475.2 mm, -657.2 mm], [-475.2 mm, -670.8 mm], [-508.8 mm, -670.8 mm]])
+  }
+  way = extrude(way_plan, 1.8 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

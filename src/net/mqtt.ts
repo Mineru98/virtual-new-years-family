@@ -27,14 +27,23 @@ function packet(header: number, ...parts: Uint8Array[]): Uint8Array<ArrayBuffer>
   return bytes;
 }
 
-export const connectPacket = (clientId: string, keepAlive: number) =>
-  packet(0x10, text('MQTT'), Uint8Array.of(4, 2, keepAlive >> 8, keepAlive & 255), text(clientId));
+const blob = (bytes: Uint8Array): Uint8Array[] => [Uint8Array.of(bytes.length >> 8, bytes.length & 255), bytes];
+
+/** 유언(will)은 인사 없이 접속이 끊겼을 때 서버가 대신 보내 주는 메시지이다. */
+export const connectPacket = (clientId: string, keepAlive: number, will?: { topic: string; payload: Uint8Array }) =>
+  packet(0x10, text('MQTT'), Uint8Array.of(4, will ? 6 : 2, keepAlive >> 8, keepAlive & 255), text(clientId), ...(will ? [text(will.topic), ...blob(will.payload)] : []));
 
 export const subscribePacket = (topic: string) => packet(0x82, Uint8Array.of(0, 1), text(topic), Uint8Array.of(0));
 
 export const publishPacket = (topic: string, payload: Uint8Array) => packet(0x30, text(topic), payload);
 
 export const pingPacket = () => packet(0xc0);
+
+/** 이것을 보내고 닫으면 서버가 유언을 보내지 않는다. */
+export const disconnectPacket = () => packet(0xe0);
+
+/** 이보다 큰 패킷은 이 앱이 보낸 것이 아니다. */
+export const PACKET_LIMIT = 200_000;
 
 export type Incoming = { type: 'connected' } | { type: 'refused' } | { type: 'subscribed' } | { type: 'message'; payload: Uint8Array } | { type: 'other' };
 
@@ -43,10 +52,13 @@ export class PacketReader {
   private buffer = new Uint8Array(0);
 
   push(chunk: Uint8Array): Incoming[] {
-    const joined = new Uint8Array(this.buffer.length + chunk.length);
-    joined.set(this.buffer);
-    joined.set(chunk, this.buffer.length);
-    this.buffer = joined;
+    if (this.buffer.length === 0) this.buffer = Uint8Array.from(chunk);
+    else {
+      const joined = new Uint8Array(this.buffer.length + chunk.length);
+      joined.set(this.buffer);
+      joined.set(chunk, this.buffer.length);
+      this.buffer = joined;
+    }
     const packets: Incoming[] = [];
     for (;;) {
       let length = 0;
@@ -59,6 +71,7 @@ export class PacketReader {
         length |= (byte & 127) << shift;
         shift += 7;
       }
+      if (length > PACKET_LIMIT || shift > 28) throw new RangeError('너무 큰 패킷입니다');
       if (this.buffer.length < at + length) return packets;
       packets.push(this.parse(this.buffer[0], this.buffer.slice(at, at + length)));
       this.buffer = this.buffer.slice(at + length);
@@ -74,7 +87,7 @@ export class PacketReader {
         return { type: 'message', payload: body.slice(2 + topicLength) };
       }
       case 9:
-        return { type: 'subscribed' };
+        return { type: body[2] === 0x80 ? 'refused' : 'subscribed' };
       default:
         return { type: 'other' };
     }
@@ -92,7 +105,7 @@ export class Seal {
     const digest = (label: string) => crypto.subtle.digest('SHA-256', encoder.encode(`${label}:${room}:${secret}`));
     const key = await crypto.subtle.importKey('raw', await digest('key'), 'AES-GCM', false, ['encrypt', 'decrypt']);
     const name = [...new Uint8Array(await digest('topic'))].slice(0, 16).map((byte) => byte.toString(16).padStart(2, '0'));
-    return new Seal(key, `vny/${name.join('')}`);
+    return new Seal(key, `vnyf/${name.join('')}`);
   }
 
   async lock(value: unknown): Promise<Uint8Array> {

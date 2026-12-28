@@ -1,0 +1,20 @@
+partdown 3
+part "발굽" {
+  material "Birch" (density: 640 kg/m3)
+  color "#5a3b26"
+  made by form
+  frame hoof_0_seat = place(origin: [15 mm, -18 mm, 11 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch hoof_0_half on hoof_0_seat { half = polygon([[0, 0], [7.4 mm, 0], [6.8 mm, 8 mm], [0, 8 mm]]) }
+  hoof_0 = revolve(hoof_0_half, axis: y)
+  frame hoof_1_seat = place(origin: [-15 mm, -18 mm, 11 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch hoof_1_half on hoof_1_seat { half = polygon([[0, 0], [7.4 mm, 0], [6.8 mm, 8 mm], [0, 8 mm]]) }
+  hoof_1 = revolve(hoof_1_half, axis: y)
+  frame hoof_2_seat = place(origin: [15 mm, 27 mm, 11 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch hoof_2_half on hoof_2_seat { half = polygon([[0, 0], [7.4 mm, 0], [6.8 mm, 8 mm], [0, 8 mm]]) }
+  hoof_2 = revolve(hoof_2_half, axis: y)
+  frame hoof_3_seat = place(origin: [-15 mm, 27 mm, 11 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch hoof_3_half on hoof_3_seat { half = polygon([[0, 0], [7.4 mm, 0], [6.8 mm, 8 mm], [0, 8 mm]]) }
+  hoof_3 = revolve(hoof_3_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

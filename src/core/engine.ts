@@ -8,10 +8,15 @@ export type Updater = (dt: number, time: number) => void;
 /** 움직이는 물체를 두는 층. 그림자 지도에는 이 층의 물체만 그린다. */
 export const MOVING_LAYER = 1;
 
+/** 밤에 물에 비치는 것을 두는 층. 다리와 도시의 불빛, 드론, 불꽃처럼 스스로 빛나는 것과 그 가벼운 모습만 켠다. */
+export const REFLECT_LAYER = 3;
+
 const SAMPLE_FRAMES = 45;
 const SLOW_FRAME_MS = 20.5;
 const FAST_FRAME_MS = 17.2;
 const RAISE_COOLDOWN_S = 14;
+/** 올리자마자 다시 느려지면 다음에는 더 오래 기다린다. 해상도가 오르내리며 화면이 일렁이지 않는다. */
+const LONGEST_COOLDOWN_S = 240;
 const THROTTLE_LOCK_S = 40;
 /** 사진은 화면보다 선명하게 찍는다. 큰 화면에서는 메모리를 너무 많이 쓰지 않도록 화소 수를 제한한다. */
 const PHOTO_RATIO = 3;
@@ -24,6 +29,12 @@ export class Engine {
   /** HDR 단계에서만 있다. */
   readonly bloom: BloomEffect | null;
 
+  /** 화면이 아닌 작은 그림에 그리는 동안의 높이(화소). 점의 크기가 그 그림에 맞게 바뀐다. */
+  pointHeight: number | null = null;
+
+  /** 해상도를 가장 낮춰도 느린 상태. 자주 하지 않아도 되는 일은 더 드물게 한다. */
+  strained = false;
+
   private readonly projected = new Vector3();
   private readonly updaters = new Set<Updater>();
   private readonly resizers = new Set<(width: number, height: number) => void>();
@@ -33,6 +44,8 @@ export class Engine {
   private frames = 0;
   private frameSum = 0;
   private lastDrop = -Infinity;
+  private lastRaise = -Infinity;
+  private cooldown = RAISE_COOLDOWN_S;
   private slowAverage: number | null = null;
   private wastedDrops = 0;
   private ratioBeforeDrops: number;
@@ -56,7 +69,10 @@ export class Engine {
     if (this.bloom) this.renderer.setEffects([this.bloom]);
     this.camera.layers.enable(MOVING_LAYER);
     this.resize();
-    new ResizeObserver(() => this.resize()).observe(canvas);
+    new ResizeObserver(() => {
+      this.resize();
+      this.last = 0;
+    }).observe(canvas);
   }
 
   /** 매 프레임 실행할 함수를 등록하고, 해제하는 함수를 돌려준다. */
@@ -76,7 +92,7 @@ export class Engine {
 
   /** 거리 1에서 높이 1인 물체가 차지하는 픽셀 수. 점 입자의 크기를 정할 때 사용한다. */
   get pointScale(): number {
-    return (this.canvas.clientHeight * this.pixelRatio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
+    return (this.pointHeight ?? this.canvas.clientHeight * this.pixelRatio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
   }
 
   /** 화면에서 area에 들어오는 부분을 사진으로 만든다. */
@@ -122,12 +138,14 @@ export class Engine {
 
   private tick(now: number): void {
     const elapsed = this.last === 0 ? 16 : now - this.last;
+    if (elapsed < this.quality.frameGap) return;
     this.last = now;
     const dt = Math.max(0, Math.min(elapsed / 1000, 0.05));
     this.time += dt;
+    // 해상도를 바꾸면 화면이 지워지므로 그리기 전에 바꾼다.
+    this.adapt(elapsed);
     for (const update of this.updaters) update(dt, this.time);
     this.renderer.render(this.scene, this.camera);
-    this.adapt(elapsed);
   }
 
   /** 프레임 시간의 평균을 보고 해상도 배율을 조절한다. */
@@ -140,7 +158,9 @@ export class Engine {
     this.frameSum = 0;
     if (this.time < this.lockedUntil) return;
     const { minPixelRatio, maxPixelRatio } = this.quality;
+    this.strained = average > (this.strained ? FAST_FRAME_MS : SLOW_FRAME_MS * 1.25) && this.pixelRatio <= minPixelRatio;
     if (average > SLOW_FRAME_MS) {
+      if (this.time - this.lastRaise < 6) this.cooldown = Math.min(this.cooldown * 2, LONGEST_COOLDOWN_S);
       const helped = this.slowAverage === null || average < this.slowAverage * 0.94;
       this.wastedDrops = helped ? 0 : this.wastedDrops + 1;
       if (this.wastedDrops >= 2) {
@@ -159,7 +179,8 @@ export class Engine {
     }
     this.slowAverage = null;
     this.wastedDrops = 0;
-    if (average < FAST_FRAME_MS && this.time - this.lastDrop > RAISE_COOLDOWN_S) {
+    if (average < FAST_FRAME_MS && this.pixelRatio < maxPixelRatio && this.time - this.lastDrop > this.cooldown) {
+      this.lastRaise = this.time;
       this.setPixelRatio(Math.min(maxPixelRatio, this.pixelRatio * 1.06));
     }
   }

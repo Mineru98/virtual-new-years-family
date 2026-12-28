@@ -1,0 +1,40 @@
+partdown 3
+part "양털" {
+  material "Birch" (density: 640 kg/m3)
+  color "#f4ead6"
+  made by form
+  wool = sculpt([
+    ball([0, 5 mm, 60 mm], d: [58 mm, 76 mm, 50 mm]),
+    ball([0, -29.94 mm, 68.61 mm], d: 21 mm),
+    ball([8.53 mm, -29.94 mm, 55.65 mm], d: 21 mm),
+    ball([-8.62 mm, -29.94 mm, 55.78 mm], d: 21 mm),
+    ball([0, -20.92 mm, 78.01 mm], d: 21 mm),
+    ball([16.2 mm, -20.92 mm, 71.2 mm], d: 21 mm),
+    ball([20.14 mm, -20.92 mm, 55.91 mm], d: 21 mm),
+    ball([8.84 mm, -20.92 mm, 43.72 mm], d: 21 mm),
+    ball([-16.2 mm, -20.92 mm, 71.2 mm], d: 21 mm),
+    ball([-20.14 mm, -20.92 mm, 55.91 mm], d: 21 mm),
+    ball([0, 33.65 mm, 76.01 mm], d: 21 mm),
+    ball([14.96 mm, 33.65 mm, 69.32 mm], d: 21 mm),
+    ball([17.4 mm, 33.65 mm, 54.82 mm], d: 21 mm),
+    ball([6.16 mm, 33.65 mm, 44.91 mm], d: 21 mm),
+    ball([-14.96 mm, 33.65 mm, 69.32 mm], d: 21 mm),
+    ball([-17.4 mm, 33.65 mm, 54.82 mm], d: 21 mm),
+    ball([3.1 mm, 41.52 mm, 63.95 mm], d: 21 mm),
+    ball([2.83 mm, 41.52 mm, 55.9 mm], d: 21 mm),
+    ball([-5.46 mm, 41.52 mm, 59.46 mm], d: 21 mm),
+    ball([25.58 mm, -3.15 mm, 49.8 mm], d: 21 mm),
+    ball([-25.58 mm, -3.15 mm, 49.8 mm], d: 21 mm),
+    ball([0.04 mm, -3.15 mm, 35.5 mm], d: 21 mm),
+    ball([24.35 mm, 18.77 mm, 50.29 mm], d: 21 mm),
+    ball([-24.35 mm, 18.77 mm, 50.29 mm], d: 21 mm),
+    ball([0.04 mm, 18.77 mm, 36.67 mm], d: 21 mm),
+    ball([0, 45 mm, 66 mm], d: 15 mm),
+    ball([0, -32 mm, 103 mm], d: [23 mm, 20 mm, 17 mm]),
+    ball([9 mm, -30 mm, 98 mm], d: 15 mm),
+    ball([-9 mm, -30 mm, 98 mm], d: 15 mm),
+    ball([0, -27 mm, 84 mm], d: [30 mm, 26 mm, 32 mm])
+  ], blend: 3.5 mm, detail: 1.2 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

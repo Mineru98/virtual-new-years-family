@@ -1,0 +1,11 @@
+partdown 3
+part "항공 장애등" {
+  material "Polycarbonate" (density: 1200 kg/m3)
+  color "#d8402f"
+  made by mold
+
+  sketch half on xz { lens = path([0, 0], line([0.17 m, 0]), line([0.17 m, 0.2 m]), arc([0, 0.38 m], radius: 0.18 m, way: ccw)) }
+  lens = revolve(half, axis: y)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,21 @@
+partdown 3
+part "난간 기둥" {
+  material "S355 steel" (density: 7850 kg/m3)
+  color "#eef1f3"
+  made by weld then coat
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+  param height = 1.16 m "손스침의 높이"
+  param posts: count = 6 in 3..8 "한 토막의 기둥 수"
+  let pitch = 2 * half / posts
+
+  // 안쪽으로 살짝 기울고 위로 갈수록 가는 납작한 기둥
+  sketch post_plan on xz(-half + pitch / 2 - 0.035 m) {
+    blade = polygon([[5.05 m, 0.168 m], [5.27 m, 0.168 m], [5.1 m, height - 0.038 m], [5 m, height - 0.038 m]])
+  }
+  post = extrude(post_plan, 0.07 m)
+  more_posts = repeat(post, count: posts, by: [0, -pitch, 0])
+  other_side = mirror(post + more_posts, across: yz)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

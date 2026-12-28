@@ -1,9 +1,13 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Euler, Group, InstancedMesh, LineSegments, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Euler, Group, InstancedMesh, LineSegments, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3, type Object3D } from 'three';
 import type { Collider } from './api';
-import type { Land, Platform } from './land';
+import type { Lamp } from './lamps';
+import { createHalos, LampField } from './lamplight';
+import type { Land, Placement, Platform } from './land';
 import { airChunk, light, outputChunk, panoChunk } from './light';
 import { kitMaterial, type KitKind } from './materials';
 import { Builder, flatten, type Models } from './models';
+import { SHADOW_LAYER } from './shadows';
+import { createContacts, createPromenade, type Contact, type PromenadeData } from './promenade';
 
 interface Placed {
   type: string;
@@ -14,6 +18,8 @@ interface Placed {
   /** 없으면 땅 위에 놓는다. over가 있으면 그 자리의 땅에서 잰 높이이다. */
   y?: number;
   over?: [number, number];
+  /** 길의 비탈을 따라 기울인 각도. 모델의 x축 방향으로 오르면 양수이다. */
+  pitch?: number;
 }
 
 /** scripts/assets/village가 만드는 배치 */
@@ -27,28 +33,64 @@ export interface VillageData {
   /** 전봇대의 전선이 걸리는 자리(모델 좌표) */
   wirePoints?: Record<string, [number, number, number][] | [number, number, number]>;
   /** 창문과 간판에서 새어 나오는 불빛, 굴뚝 연기가 오르는 자리 */
-  lights?: { x: number; y: number; z: number; over?: [number, number]; color: string }[];
+  lights?: { x: number; y: number; z: number; over?: [number, number]; color: string; power?: number; radius?: number }[];
   smoke?: { x: number; y: number; z: number; over?: [number, number] }[];
+  /** buildings를 가벼운 모델로 바꾸는 거리(m) */
+  near?: number;
+  /** 작은 소품(items)이 사라지는 거리(m) */
+  reach?: number;
+  /** 무늬를 넣은 산책로 바닥 */
+  promenade?: PromenadeData;
+  /** 물건이 바닥에 닿는 곳의 그늘 */
+  contacts?: Contact[];
+  /** 등불 둘레에 번지는 빛 [x, y, z, 크기] */
+  halos?: [number, number, number, number][];
+  /** 사람이 심은 소나무. 숲의 소나무와 함께 그린다. */
+  pines?: Placement[];
 }
 
 /** 바다 위 구조물은 y가 그대로 높이이고, 땅 위의 것은 over 자리의 땅에서 잰 높이이다. */
 export const levelOf = (land: Land, { y = 0, over }: { y?: number; over?: [number, number] }): number => (over ? land.groundAt(...over) + y : y);
 
-export interface Lamp {
-  at: Vector3;
-  color: [number, number, number];
-  power: number;
-  radius: number;
-}
-
+/** 물건을 합치는 구역의 폭(m). 물건이 촘촘한 산책로는 잘게 나눈다. */
 const CELL = 72;
+const PROMENADE_CELL = 38;
 /** 건물을 가벼운 모델로 바꾸는 거리(m) */
 const NEAR = 78;
 const UP = new Vector3(0, 1, 0);
+/** 산책로의 먼 모습을 묶는 구역의 폭(m) */
+const WIDE_CELL = 170;
+/** 산책로의 물건을 가장 단순하게 그리기 시작하는 거리(m). 여기서부터 작은 것은 그리지 않는다. */
+const BEYOND = 190;
+const SMALL = /^(tree-seat|planter|trail|banner|silk-lantern|flagstone|stone-|watch-chair|lookout|walk)/;
+/** 배치에 나오는 물체를 찾는 파일 */
+const KITS = ['village', 'shore', 'coast', 'shore-coast'];
 /** 2 m 단위로 이어 붙이는 것은 땅의 기울기를 따라 눕힌다. */
 const LINED = new Set(['guardrail', 'rail-post', 'boardwalk']);
 /** 해 쪽으로 옮겨서 햇빛을 확인하는 거리(m). 자기 자신의 그림자에 잠기지 않게 한다. */
 const OFFSETS: Record<string, number> = { cafe: 9, seafood: 7.5, mart: 6.5, minbak: 8.5, giwa: 7.5, slate: 6.5, brick: 7.5, shed: 5.5 };
+
+interface Cell {
+  kind: KitKind;
+  builder: Builder;
+  sum: Vector3;
+  count: number;
+  /** 이어 붙인 물건마다, 가까운 모습이 들어 있는 구역의 가운데 */
+  homes: { count: number; at: Vector3 }[];
+}
+
+/** 꼭짓점마다 구역의 가운데 [x, z]를 적는다. */
+function homesOf(homes: Cell['homes']): BufferAttribute {
+  const data = new Float32Array(homes.reduce((sum, { count }) => sum + count, 0) * 2);
+  let i = 0;
+  for (const { count, at } of homes) {
+    for (let k = 0; k < count; k++) {
+      data[i++] = at.x;
+      data[i++] = at.z;
+    }
+  }
+  return new BufferAttribute(data, 2);
+}
 
 /** 마을의 건물과 소품을 구역별로 합쳐서 그리는 호출 수를 줄인다. */
 export class Village {
@@ -56,88 +98,121 @@ export class Village {
   readonly lamps: Lamp[] = [];
   /** 굴뚝에서 연기가 나는 자리 */
   readonly smoke: Vector3[];
-  private readonly cells: { group: Group; center: Vector3; from: number; to: number }[] = [];
+  private readonly cells: { mesh: Mesh; center: Vector3; from: number; to: number }[] = [];
 
-  constructor(land: Land, models: Models, data: VillageData | null, extra: Placed[]) {
+  /** detail은 자세한 모습을 그리는 거리의 배율 */
+  constructor(land: Land, models: Models, data: VillageData | null, detail = 1) {
+    const size = data?.promenade ? PROMENADE_CELL : CELL;
     const sources = new Map<string, ReturnType<typeof flatten>>();
-    const source = (type: string, far: boolean) => {
-      const key = far ? `far/${type}` : type;
+    const source = (type: string, level: 0 | 1 | 2) => {
+      const key = `${level}/${type}`;
       let flats = sources.get(key);
       if (!flats) {
-        const node = (far ? models.node('far', type) : null) ?? models.node('village', type) ?? models.node('coast', type) ?? models.make(type);
+        const light = level > 0 ? ((level === 2 ? models.node('shore-far', type) : null) ?? models.node('village-far', type) ?? models.node('shore', `${type}-far`)) : null;
+        const node = light ?? KITS.reduce<Object3D | null>((found, file) => found ?? models.node(file, type), null) ?? models.make(type);
         if (!node) console.warn(`마을 모델이 없습니다: ${type}`);
         flats = node ? flatten(node) : [];
         sources.set(key, flats);
       }
       return flats;
     };
-    const build = (list: Placed[], from: number, to: number) => {
-      const cells = new Map<string, { builders: Map<KitKind, Builder>; sum: Vector3; count: number }>();
+    for (const { x, y, z, over, color, power = 1.7, radius = 9 } of data?.lights ?? []) {
+      const { r, g, b } = new Color(color);
+      this.lamps.push({ at: new Vector3(x, levelOf(land, { y, over }), z), color: [r, g, b], power, radius });
+    }
+    // 산책로가 있는 무대는 먼 등불의 빛을 물건에 미리 구워 둔다.
+    const field = data?.promenade ? new LampField(this.lamps) : null;
+    const buildings = data?.buildings ?? [];
+    /** 가까운 모습을 묶은 구역의 가운데 */
+    const centers = new Map<string, Vector3>();
+    const build = (list: Placed[], from: number, to: number, level: 0 | 1 | 2) => {
+      const cells = new Map<string, Cell>();
+      // 산책로의 먼 모습은 넓은 구역을 한 번에 그리고, 가까이 있는 물건은 셰이더가 하나씩 숨긴다.
+      const wide = from > 0 && field !== null;
       for (const item of list) {
-        const flats = source(item.type, from > 0);
+        const flats = source(item.type, level);
         if (flats.length === 0) continue;
-        const key = `${Math.floor(item.x / CELL)},${Math.floor(item.z / CELL)}`;
-        let cell = cells.get(key);
-        if (!cell) cells.set(key, (cell = { builders: new Map(), sum: new Vector3(), count: 0 }));
         const matrix = placeOn(land, item);
-        cell.sum.add(new Vector3().setFromMatrixPosition(matrix));
-        cell.count++;
         for (const { kind, geometry } of flats) {
-          let builder = cell.builders.get(kind);
-          if (!builder) cell.builders.set(kind, (builder = new Builder(kind === 'leaf', true)));
-          builder.add(geometry, matrix, [Math.cos(item.heading), Math.sin(item.heading), (OFFSETS[item.type] ?? 0.6) / 12]);
+          // 잎과 유리는 얼마 되지 않으므로 넓은 구역을 한 번에 그린다. 산책로에서는 몸체와 잎이 함께 바뀌도록 같은 구역을 쓴다.
+          const keyOf = (span: number) => `${kind}/${Math.floor(item.x / span)},${Math.floor(item.z / span)}`;
+          const own = keyOf(kind === 'kit' || field ? size : size * 3);
+          const key = wide ? keyOf(WIDE_CELL) : own;
+          let cell = cells.get(key);
+          if (!cell) cells.set(key, (cell = { kind, builder: new Builder(kind === 'leaf', true), sum: new Vector3(), count: 0, homes: [] }));
+          if (wide) cell.homes.push({ count: geometry.getAttribute('position').count, at: centers.get(own) ?? new Vector3(item.x, 0, item.z) });
+          cell.sum.add(new Vector3().setFromMatrixPosition(matrix));
+          cell.count++;
+          cell.builder.add(geometry, matrix, [Math.cos(item.heading), Math.sin(item.heading), (OFFSETS[item.type] ?? 0.6) / 12]);
         }
-        if (from === 0) this.collectLamp(item, matrix);
+        if (level === 0) this.collectLamp(item, matrix);
       }
-      for (const { builders, sum, count } of cells.values()) {
-        const group = new Group();
-        for (const [kind, builder] of builders) {
-          const mesh = new Mesh(builder.build(), models.dresser.material(kind, { merged: true }));
-          mesh.name = `village-${from}`;
-          mesh.renderOrder = kind === 'glass' ? 64 : 5;
-          group.add(mesh);
-        }
-        this.cells.push({ group, center: sum.divideScalar(count), from, to });
-        this.group.add(group);
+      for (const [key, { kind, builder, sum, count, homes }] of cells) {
+        const geometry = builder.build();
+        field?.bake(geometry);
+        if (wide && level === 1) geometry.setAttribute('home', homesOf(homes));
+        const mesh = new Mesh(geometry, models.dresser.material(kind, wide ? { merged: true, hideNear: level === 1 ? from + size * 0.35 : 0 } : { merged: true }));
+        mesh.name = `village-${level}`;
+        mesh.renderOrder = kind === 'glass' ? 64 : 5;
+        // 산책로의 물건은 해 그림자를 드리운다. 큰 물건은 멀리서 쓰는 가벼운 모델로 그림자를 만든다.
+        if (field && kind !== 'glass' && level !== 2 && (wide || list !== buildings)) mesh.layers.enable(SHADOW_LAYER);
+        const center = sum.divideScalar(count);
+        if (from === 0) centers.set(key, center);
+        const slack = size * 0.35;
+        this.cells.push({ mesh, center, from: level === 2 ? from : from && !wide ? from + slack : 0, to: wide ? to : to + slack });
+        this.group.add(mesh);
       }
     };
-    const buildings = data?.buildings ?? [];
-    if (models.has('far')) {
-      build(buildings, 0, NEAR);
-      build(buildings, NEAR, Infinity);
-    } else build(buildings, 0, Infinity);
-    build([...(data?.items ?? []), ...extra], 0, 150);
+    if (models.has('village-far') || models.has('shore')) {
+      const near = (data?.near ?? NEAR) * detail;
+      build(buildings, 0, near, 0);
+      // 넓은 구역 안에 가까운 물건이 하나도 없을 만큼 멀어지면 가장 단순한 모습으로 바꾼다.
+      const beyond = field ? Math.max(BEYOND * detail, near + size * 0.35 + WIDE_CELL * 0.72) : Infinity;
+      build(buildings, near, beyond, 1);
+      if (field) build(buildings.filter(({ type }) => !SMALL.test(type)), beyond, Infinity, 2);
+    } else build(buildings, 0, Infinity, 0);
+    build(data?.items ?? [], 0, (data?.reach ?? 150) * detail, 0);
     for (const collider of data?.colliders ?? []) land.add(collider);
-    for (const { x, y, z, over, color } of data?.lights ?? []) {
-      const { r, g, b } = new Color(color);
-      this.lamps.push({ at: new Vector3(x, levelOf(land, { y, over }), z), color: [r, g, b], power: 1.7, radius: 9 });
-    }
     this.smoke = (data?.smoke ?? []).map(({ x, y, z, over }) => new Vector3(x, levelOf(land, { y, over }), z));
     if (data?.wires) this.group.add(createWires(land, data));
-    if (data?.tetrapods) this.addTetrapods(models, data.tetrapods);
-    this.addCoast(models);
+    if (data?.tetrapods) this.addTetrapods(models, data.tetrapods, detail);
+    this.addCoast(models, detail);
+    if (data?.promenade && field) this.group.add(createPromenade(land, data.promenade, field, models.dresser.shadows));
+    if (data?.halos) this.group.add(createHalos(data.halos));
+    if (data?.contacts) this.group.add(createContacts(land, data.contacts));
   }
 
   /** 부두와 방파제, 다리는 이미 지도의 좌표로 만들어져 있다. */
-  private addCoast(models: Models): void {
-    for (const name of models.names('coast')) {
-      if (/^(tetrapod|boardwalk)/.test(name)) continue;
-      const node = models.node('coast', name);
-      if (!node) continue;
-      models.dresser.dress(node, { offset: 0.8 });
-      node.name = name;
-      this.group.add(node);
+  private addCoast(models: Models, detail: number): void {
+    for (const file of ['coast', 'shore-coast']) {
+      for (const name of models.names(file)) {
+        if (/^(tetrapod|boardwalk)/.test(name)) continue;
+        const node = models.node(file, name);
+        if (!node) continue;
+        models.dresser.dress(node, { offset: 0.8 });
+        node.name = name;
+        this.group.add(node);
+        const far = models.node('shore-far', name);
+        if (!far) continue;
+        this.group.add(models.dresser.dress(far, { offset: 0.8 }));
+        this.coast.push({ near: node, far, box: new Box3().setFromObject(node), reach: 105 * detail });
+      }
     }
   }
 
   update(eye: Vector3): void {
-    for (const { group, center, from, to } of this.cells) {
-      const distance = center.distanceTo(eye);
-      group.visible = distance >= (from && from + CELL * 0.35) && distance < to + CELL * 0.35;
+    for (const { near, far, box, reach } of this.coast) {
+      near.visible = box.distanceToPoint(eye) < reach;
+      far.visible = !near.visible;
+    }
+    for (const { mesh, center, from, to } of this.cells) {
+      const distance = Math.hypot(center.x - eye.x, center.z - eye.z);
+      mesh.visible = distance >= from && distance < to;
     }
     for (const mesh of this.tetrapods) mesh.visible = (mesh.boundingSphere?.center.distanceTo(eye) ?? 0) < (mesh.userData.reach as number) && (mesh.boundingSphere?.center.distanceTo(eye) ?? 0) >= (mesh.userData.from as number);
   }
   private readonly tetrapods: InstancedMesh[] = [];
+  private readonly coast: { near: Object3D; far: Object3D; box: Box3; reach: number }[] = [];
 
   private collectLamp(item: Placed, matrix: Matrix4): void {
     const known: Record<string, [number, number, number]> = { 'lamp-post': [0, 3.4, 0.5], lamp: [0, 3.1, 0], 'bus-stop': [0, 2.1, 0.4] };
@@ -145,16 +220,17 @@ export class Village {
     if (at) this.lamps.push({ at: new Vector3(...at).applyMatrix4(matrix), color: [1, 0.62, 0.28], power: item.type === 'bus-stop' ? 1.6 : 4.2, radius: 13 });
   }
 
-  private addTetrapods(models: Models, list: number[][]): void {
+  private addTetrapods(models: Models, list: number[][], detail: number): void {
     const matrix = new Matrix4();
     const position = new Vector3();
     const turn = new Quaternion();
-    const shapes = [['tetrapod', 0, 90], ['tetrapod-far', 90, 900]] as const;
+    const near = 90 * detail;
+    const shapes = [['tetrapod', 0, near], ['tetrapod-far', near, 420 * detail]] as const;
     for (const [name, from, reach] of shapes) {
-      const node = models.node('coast', name);
+      const node = models.node('coast', name) ?? models.node('shore-coast', name) ?? models.node('shore', name);
       for (const { kind, geometry } of node ? flatten(node) : []) {
         // 방파제를 몇 토막으로 나누어 화면 밖의 것은 그리지 않는다.
-        const size = 48;
+        const size = 72;
         for (let start = 0; start < list.length; start += size) {
           const part = list.slice(start, start + size);
           const mesh = new InstancedMesh(geometry, models.dresser.material(kind, { offset: 1.2 }), part.length);
@@ -173,8 +249,9 @@ export class Village {
   }
 }
 
-export function placeOn(land: Land, { type, x, z, heading, scale = 1, y, over }: Placed): Matrix4 {
+export function placeOn(land: Land, { type, x, z, heading, scale = 1, y, over, pitch }: Placed): Matrix4 {
   const turn = new Quaternion().setFromAxisAngle(UP, heading);
+  if (pitch) turn.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), pitch));
   if (LINED.has(type)) {
     const reach = type === 'boardwalk' ? 2 : 1;
     const dx = Math.cos(heading) * reach;
@@ -352,6 +429,7 @@ void main() {
     turn.setFromUnitVectors(UP, land.normalAt(at.x, at.z, normal));
     mesh.setMatrixAt(i, matrix.compose(new Vector3(at.x, land.heightAt(at.x, at.z) + 0.05, at.z), turn, new Vector3(5.5, 1, 5.5)));
   });
+  mesh.name = 'lamp-pools';
   mesh.count = list.length;
   mesh.frustumCulled = false;
   mesh.renderOrder = 58;

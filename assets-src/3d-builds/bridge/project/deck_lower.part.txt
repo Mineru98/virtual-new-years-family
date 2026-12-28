@@ -1,0 +1,16 @@
+partdown 3
+part "아래층 도로" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#8f9092"
+  made by cast
+
+  param half = 5.75 m "상판 한 토막 길이의 절반"
+
+  // 트러스 안을 지나는 아래층 도로와 낮은 방호벽
+  sketch section on xz {
+    slab = polygon([[-5.28 m, -4.45 m], [5.28 m, -4.45 m], [5.28 m, -4.2 m], [4.9 m, -4.2 m], [4.78 m, -3.72 m], [4.6 m, -3.72 m], [4.5 m, -4.2 m], [-4.5 m, -4.2 m], [-4.6 m, -3.72 m], [-4.78 m, -3.72 m], [-4.9 m, -4.2 m], [-5.28 m, -4.2 m]])
+  }
+  slab = extrude(section, 2 * half, both: true)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

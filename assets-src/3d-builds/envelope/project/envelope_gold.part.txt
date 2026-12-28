@@ -1,0 +1,17 @@
+partdown 3
+part "금빛 글자와 구슬" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#c9953a"
+  made by form
+  frame jewel_seat = place(origin: [0, -10.4 mm, 42 mm], z: [0, 0, -1], x: [1, 0, 0])
+  sketch jewel_half on jewel_seat { half = path([0, 0], line([4 mm, 0]), spline([[3 mm, 1.6 mm], [0, 2.2 mm]])) }
+  jewel = revolve(jewel_half, axis: y)
+  frame cap_left_seat = place(origin: [6.8 mm, -6.6 mm, 3 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch cap_left_half on cap_left_seat { half = polygon([[0, 0], [4.8 mm, 0], [4.8 mm, 5 mm], [0, 5 mm]]) }
+  cap_left = revolve(cap_left_half, axis: y)
+  frame cap_right_seat = place(origin: [-6.8 mm, -6.6 mm, 3 mm], z: [-1, 0, 0], x: [0, -1, 0])
+  sketch cap_right_half on cap_right_seat { half = polygon([[0, 0], [4.8 mm, 0], [4.8 mm, 5 mm], [0, 5 mm]]) }
+  cap_right = revolve(cap_right_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

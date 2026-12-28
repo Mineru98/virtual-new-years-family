@@ -1,0 +1,20 @@
+partdown 3
+part "번호판 틀" {
+  material "304 stainless"
+  color "#d8dbde"
+  made by form
+  frame front_frame_seat = place(origin: [0, -2981 mm, 318 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch front_frame_plan on front_frame_seat { area = rect(344 mm, 106 mm, corner: 12 mm) - rect(326 mm, 88 mm, corner: 7 mm) }
+  front_frame = extrude(front_frame_plan, 12 mm)
+  frame front_backing_seat = place(origin: [0, -2930 mm, 318 mm], z: [0, -1, 0], x: [1, 0, 0])
+  sketch front_backing_plan on front_backing_seat { area = rect(220 mm, 60 mm) }
+  front_backing = extrude(front_backing_plan, 56 mm)
+  frame rear_frame_seat = place(origin: [0, 2986.79 mm, 520 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_frame_plan on rear_frame_seat { area = rect(344 mm, 106 mm, corner: 12 mm) - rect(326 mm, 88 mm, corner: 7 mm) }
+  rear_frame = extrude(rear_frame_plan, 12 mm)
+  frame rear_backing_seat = place(origin: [0, 2935.79 mm, 520 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch rear_backing_plan on rear_backing_seat { area = rect(220 mm, 60 mm) }
+  rear_backing = extrude(rear_backing_plan, 56 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

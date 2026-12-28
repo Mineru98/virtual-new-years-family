@@ -1,0 +1,23 @@
+partdown 3
+part "주탑 교각" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#aeaca4"
+  made by cast
+
+  param length = 27 m "교각의 길이(다리를 가로지르는 쪽)"
+  param width = 12.4 m "교각의 폭"
+
+  // 바닷속까지 내려가는 케이슨
+  sketch caisson_plan on xy(-7 m) { outline = slot(from: [-length / 2 + width / 2, 0], to: [length / 2 - width / 2, 0], width: width) }
+  caisson = extrude(caisson_plan, 9.1 m)
+  caisson_rim = chamfer(edges(caisson.top, caisson.sides), 0.35 m)
+  // 한 단 들어간 윗단
+  sketch step_plan on caisson.top { outline = slot(from: [-length / 2 + width / 2, 0], to: [length / 2 - width / 2, 0], width: width - 2 m) }
+  step = extrude(step_plan, 1 m)
+  step_rim = chamfer(edges(step.top, step.sides), 0.25 m)
+  // 기둥마다 하나씩 놓인 받침
+  sketch plinth_plan on step.top { feet = rect(4.7 m, 7.6 m, center: [8.6 m, 0], corner: 0.8 m) + rect(4.7 m, 7.6 m, center: [-8.6 m, 0], corner: 0.8 m) }
+  plinth = extrude(plinth_plan, 0.75 m, draft: 12 deg)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

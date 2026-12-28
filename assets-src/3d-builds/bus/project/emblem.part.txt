@@ -1,0 +1,11 @@
+partdown 3
+part "해돋이 엠블럼" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#f3e6cb"
+  made by form
+  frame nose_disc_seat = place(origin: [0, -2938.16 mm, 806 mm], z: [0, -0.23249, -0.972599], x: [1, 0, 0])
+  sketch nose_disc_half on nose_disc_seat { half = polygon([[0, -10 mm], [64.96 mm, -10 mm], [64.96 mm, 5 mm], [0, 5 mm]]) }
+  nose_disc = revolve(nose_disc_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

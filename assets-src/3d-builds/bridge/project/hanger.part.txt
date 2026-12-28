@@ -1,0 +1,14 @@
+partdown 3
+part "행어" {
+  material "Steel wire rope" (density: 6000 kg/m3)
+  color "#d9dee2"
+  made by "wire drawing"
+
+  param length = 20 m in 1..60 m "길이"
+
+  // 상판을 매다는 두 가닥의 강선
+  sketch plan on xy { ropes = circle(d: 0.09 m, center: [0, 0.16 m]) + circle(d: 0.09 m, center: [0, -0.16 m]) }
+  ropes = extrude(plan, length)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

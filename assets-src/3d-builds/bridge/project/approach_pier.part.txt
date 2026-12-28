@@ -1,0 +1,23 @@
+partdown 3
+part "접속교 교각" {
+  material "Concrete" (density: 2400 kg/m3)
+  color "#b4b2aa"
+  made by cast
+
+  // 두 팔을 벌려 상판을 받치는 Y자 교각
+  sketch front_view on xz {
+    outer = path([-2.3 m, 0.4 m], line([2.3 m, 0.4 m]), line([1.9 m, 5 m]), spline([[2.35 m, 8 m], [3.7 m, 11 m], [6.1 m, 13.5 m]], smooth: start), line([6.1 m, 14.55 m]), line([-6.1 m, 14.55 m]), line([-6.1 m, 13.5 m]), spline([[-3.7 m, 11 m], [-2.35 m, 8 m], [-1.9 m, 5 m]], smooth: end))
+    window = path([0, 8.7 m], spline([[0.95 m, 10.4 m], [2.3 m, 12 m], [3.9 m, 13.35 m]]), line([-3.9 m, 13.35 m]), spline([[-2.3 m, 12 m], [-0.95 m, 10.4 m], [0, 8.7 m]]))
+    outline = outer - window
+  }
+  body = extrude(front_view, 2 m, both: true)
+  // 바닷속까지 내려가는 기초
+  sketch foot_plan on xy(-9 m) { foot = slot(from: [-2.4 m, 0], to: [2.4 m, 0], width: 4.6 m) }
+  foot = extrude(foot_plan, 10 m)
+  foot_rim = chamfer(edges(foot.top, foot.sides), 0.25 m)
+  // 트러스가 얹히는 받침
+  sketch pad_plan on xy(14.5 m) { pads = rect(0.9 m, 1.2 m, center: [5.5 m, 0]) + rect(0.9 m, 1.2 m, center: [-5.5 m, 0]) }
+  pads = extrude(pad_plan, 0.45 m)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

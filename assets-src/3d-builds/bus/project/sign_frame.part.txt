@@ -1,0 +1,11 @@
+partdown 3
+part "간판 틀" {
+  material "Ash" (density: 680 kg/m3)
+  color "#c8965a"
+  made by form
+  frame rim_seat = place(origin: [0, -2407.12 mm, 2100.03 mm], z: [0, -0.992877, -0.119145], x: [1, 0, 0])
+  sketch rim_plan on rim_seat { area = rect(1040 mm, 172 mm, corner: 54 mm) - rect(1002 mm, 134 mm, corner: 36 mm) }
+  rim = extrude(rim_plan, 36 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

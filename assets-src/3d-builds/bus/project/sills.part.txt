@@ -1,0 +1,12 @@
+partdown 3
+part "발판 받침" {
+  material "1018 steel"
+  color "#4f9792"
+  made by form
+  sketch tray_left_plan on xy(296 mm) { area = rect(184 mm, 2360 mm, center: [992 mm, 0]) }
+  tray_left = extrude(tray_left_plan, 56 mm)
+  sketch tray_right_plan on xy(296 mm) { area = rect(184 mm, 2360 mm, center: [-992 mm, 0]) }
+  tray_right = extrude(tray_right_plan, 56 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

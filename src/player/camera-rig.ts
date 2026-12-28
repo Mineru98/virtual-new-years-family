@@ -18,13 +18,16 @@ export type View = 'walk' | 'sit' | 'chase' | 'cabin';
 
 const LOOK_SPEED = 0.0052;
 const AUTO_TURN_DELAY = 1.3;
-const HEAD_HEIGHT = 1.2;
+/** 걸을 때 바라보는 높이. 눈보다 조금 위(m) */
+const ABOVE_EYES = 0.1;
 /** 좁은 곳에서도 캐릭터의 뒤통수에 붙지 않도록 남기는 거리의 비율 */
 const MIN_CLEARANCE = 0.3;
-/** 차 뒤에서 따라갈 때의 거리, 높이(m) */
-const CHASE = { back: 5.6, backBySpeed: 0.11, up: 1.75, look: 1.15 };
-/** 차 안에서 본 눈의 위치. 앉은 자리에서 위와 앞으로 벗어난 거리이다. */
-const EYE = { up: 0.7, ahead: 0.02, tilt: 0.21, tiltTall: 0.17 };
+/** 차 뒤에서 따라갈 때 속도에 따라 더 물러나는 거리와, 카메라의 높이에 대한 시선의 높이의 비율 */
+const CHASE = { backBySpeed: 0.11, look: 0.58 };
+/** 차 안에서 볼 때 앞으로 내민 거리와 숙인 각도 */
+const EYE = { ahead: 0.02, tilt: 0.21, tiltTall: 0.17 };
+/** 볼거리를 바라보기 시작할 때까지 화면을 건드리지 않고 기다리는 시간(초) */
+const CURIOUS_AFTER = 2.6;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 
@@ -32,9 +35,15 @@ export interface Subject {
   position: Vector3;
   heading: number;
   speed: number;
-  partner: Vector3 | null;
+  /** 발바닥에서 눈까지의 높이(m). 아이는 낮은 곳에서 본다. */
+  eyes: number;
+  /** 가까이 있는 사람들이 함께 보이도록 옮길 만큼과 물러설 거리(m) */
+  company: Vector3;
+  spread: number;
   car: CarBody | null;
-  /** 차 안에서 볼 때 내 자리와 차의 회전 */
+  /** 직접 운전하는 중이면 true. 앞을 봐야 하므로 볼거리로 고개를 돌리지 않는다. */
+  driving: boolean;
+  /** 차 안에서 볼 때 눈의 자리와 차의 회전 */
   seat: Vector3 | null;
   turn: Quaternion | null;
 }
@@ -48,6 +57,8 @@ export class CameraRig {
   view: View = 'walk';
   /** true이면 속도에 따라 시야각을 바꾸지 않는다. */
   calm = false;
+  /** 드론쇼나 해돋이처럼 모두가 바라볼 만한 것의 방향. 화면을 끌지 않고 가만히 있으면 천천히 그쪽을 본다. */
+  interest: { yaw: number; pitch: number } | null = null;
 
   private readonly position = new Vector3();
   private readonly target = new Vector3();
@@ -123,10 +134,10 @@ export class CameraRig {
       rigid = shot.rigid ?? false;
       if (shot.fov !== undefined) fov = shot.fov - this.baseFov;
     } else if (view === 'cabin' && subject.seat && subject.turn) {
-      fov = this.cabin(subject.seat, subject.turn);
+      fov = this.cabin(dt, subject.seat, subject.turn, subject.car?.heading ?? subject.heading, subject.driving);
       rigid = true;
     } else if (view === 'chase' && subject.car) {
-      fov = this.chase(dt, subject.car);
+      fov = this.chase(dt, subject.car, subject.driving);
       rigid = true;
     } else {
       this.follow(dt, subject);
@@ -177,7 +188,7 @@ export class CameraRig {
     return true;
   }
 
-  private follow(dt: number, { position: focus, heading, speed, partner }: Subject): void {
+  private follow(dt: number, { position: focus, heading, speed, eyes, company, spread }: Subject): void {
     const { look } = this.input;
     const sitting = this.view === 'sit';
     if (this.takeLook()) {
@@ -190,24 +201,19 @@ export class CameraRig {
       this.input.wheel = 0;
     }
     this.sinceLook += dt;
+    const { interest } = this;
+    if (interest && !this.input.dragging && this.sinceLook > CURIOUS_AFTER && speed < 0.3) {
+      const ease = 1 - Math.exp(-0.9 * dt);
+      this.yaw = wrapAngle(this.yaw + wrapAngle(interest.yaw - this.yaw) * ease);
+      this.pitch += (interest.pitch - this.pitch) * ease;
+    }
     const turn = wrapAngle(heading - this.yaw);
     if (!sitting && speed > 0.4 && this.sinceLook > AUTO_TURN_DELAY && Math.abs(turn) < 2.3) {
       this.yaw = wrapAngle(this.yaw + turn * (1 - Math.exp(-0.9 * dt)));
     }
 
-    this.goalTarget.set(focus.x, focus.y + (sitting ? 0.95 : HEAD_HEIGHT), focus.z);
-    let distance = this.distance;
-    if (partner) {
-      const gap = Math.hypot(partner.x - focus.x, partner.z - focus.z);
-      if (gap < 5) {
-        // 상대가 가까이 있으면 두 사람이 함께 보이도록 가운데로 옮긴다.
-        const weight = 0.5 * (1 - Math.max(0, gap - 2.5) / 2.5);
-        this.goalTarget.x += (partner.x - focus.x) * Math.min(0.5, weight);
-        this.goalTarget.z += (partner.z - focus.z) * Math.min(0.5, weight);
-        distance += Math.min(2, gap * 0.62);
-      }
-    }
-
+    this.goalTarget.set(focus.x + company.x, focus.y + eyes + (sitting ? -0.14 : ABOVE_EYES), focus.z + company.z);
+    const distance = this.distance + spread;
     const flat = Math.cos(this.pitch) * distance;
     const height = 0.55 - Math.sin(this.pitch) * distance;
     this.goal.set(this.goalTarget.x - Math.sin(this.yaw) * flat, this.goalTarget.y + height, this.goalTarget.z - Math.cos(this.yaw) * flat);
@@ -225,8 +231,8 @@ export class CameraRig {
     this.goal.y = Math.max(this.goal.y, Math.max(0, this.terrain.heightAt(this.goal.x, this.goal.z)) + above);
   }
 
-  /** 차를 탄 동안 둘러본다. 한동안 끌지 않으면 다시 앞을 본다. */
-  private lookAround(dt: number, returns: boolean, yawLimit: number): void {
+  /** 차를 탄 동안 둘러본다. 한동안 끌지 않으면 볼거리가 있는 쪽이나 앞을 본다. front는 차가 향한 방향이다. */
+  private lookAround(dt: number, returns: boolean, yawLimit: number, front: number, driving: boolean): void {
     const { look } = this.input;
     if (this.takeLook()) {
       this.lookYaw = clamp(this.lookYaw - look.x * LOOK_SPEED, -yawLimit, yawLimit);
@@ -234,34 +240,38 @@ export class CameraRig {
       look.set(0, 0);
     }
     this.sinceLook += dt;
-    if (!returns || this.input.dragging || this.sinceLook < 2.2) return;
-    const fade = Math.exp(-1.6 * dt);
-    this.lookYaw *= fade;
-    this.lookPitch *= fade;
+    if (this.input.dragging || this.sinceLook < CURIOUS_AFTER) return;
+    const interest = driving ? null : this.interest;
+    if (!interest && !returns) return;
+    const yaw = interest ? clamp(wrapAngle(interest.yaw - front), -yawLimit, yawLimit) : 0;
+    const ease = 1 - Math.exp(-(interest ? 0.9 : 1.6) * dt);
+    this.lookYaw += wrapAngle(yaw - this.lookYaw) * ease;
+    this.lookPitch += ((interest?.pitch ?? 0) - this.lookPitch) * ease;
   }
 
-  private chase(dt: number, car: CarBody): number {
+  private chase(dt: number, car: CarBody, driving: boolean): number {
     const speed = Math.abs(car.speed);
-    this.lookAround(dt, speed > 2, Math.PI);
+    const { back: distance, up } = car.spec.camera;
     if (this.mode !== 'chase') this.chaseYaw = car.heading;
+    this.lookAround(dt, speed > 2, Math.PI, this.chaseYaw, driving);
     // 돌 때 카메라가 살짝 늦게 따라오면 차가 묵직하게 느껴진다.
     this.chaseYaw = wrapAngle(this.chaseYaw + wrapAngle(car.heading - this.chaseYaw) * (1 - Math.exp(-(2.2 + speed * 0.12) * dt)));
     const yaw = this.chaseYaw + this.lookYaw;
     this.yaw = wrapAngle(yaw);
-    const back = CHASE.back + (this.camera.aspect < 1 ? 1.1 : 0) + (this.calm ? 0 : speed * CHASE.backBySpeed);
+    const back = distance + (this.camera.aspect < 1 ? distance * 0.2 : 0) + (this.calm ? 0 : speed * CHASE.backBySpeed);
     const lead = Math.min(5, speed * 0.22) * Math.max(0, Math.cos(this.lookYaw));
-    this.goalTarget.set(car.position.x + Math.sin(car.heading) * lead, car.position.y + CHASE.look, car.position.z + Math.cos(car.heading) * lead);
+    this.goalTarget.set(car.position.x + Math.sin(car.heading) * lead, car.position.y + up * CHASE.look + 0.12, car.position.z + Math.cos(car.heading) * lead);
     const flat = back * Math.cos(this.lookPitch * 0.8);
-    this.goal.set(car.position.x - Math.sin(yaw) * flat, car.position.y + CHASE.up - Math.sin(this.lookPitch) * back, car.position.z - Math.cos(yaw) * flat);
+    this.goal.set(car.position.x - Math.sin(yaw) * flat, car.position.y + up - Math.sin(this.lookPitch) * back, car.position.z - Math.cos(yaw) * flat);
     this.keepClear(0.45, 0.6);
     return this.calm ? 0 : Math.min(11, speed * 0.55);
   }
 
-  private cabin(seat: Vector3, turn: Quaternion): number {
-    this.lookAround(0.016, false, 2.4);
+  private cabin(dt: number, seat: Vector3, turn: Quaternion, front: number, driving: boolean): number {
+    this.lookAround(dt, false, 2.6, front, driving);
     // 세로 화면은 위아래로 넓어서, 많이 숙이면 내 목도리가 보인다.
     const tall = this.camera.aspect < 1;
-    this.goal.copy(seat).add(this.ahead.set(0, EYE.up, EYE.ahead).applyQuaternion(turn));
+    this.goal.copy(seat).add(this.ahead.set(0, 0, EYE.ahead).applyQuaternion(turn));
     this.ahead.set(Math.sin(this.lookYaw) * Math.cos(this.lookPitch), Math.sin(this.lookPitch - (tall ? EYE.tiltTall : EYE.tilt)), Math.cos(this.lookYaw) * Math.cos(this.lookPitch));
     this.goalTarget.copy(this.goal).addScaledVector(this.ahead.applyQuaternion(turn), 6);
     this.yaw = wrapAngle(Math.atan2(this.ahead.x, this.ahead.z));

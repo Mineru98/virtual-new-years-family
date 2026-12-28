@@ -1,0 +1,40 @@
+partdown 3
+part "간판 글자" {
+  material "enamel" (density: 1200 kg/m3)
+  color "#f6ead0"
+  made by form
+  frame text_seat = place(origin: [0, -2434.92 mm, 2096.69 mm], z: [0, -0.992877, -0.119145], x: [1, 0, 0])
+  sketch text_plan on text_seat {
+    s0 = stroke([[-346.76 mm, 31.61 mm], [-309.38 mm, 31.61 mm], [-311 mm, 3.49 mm], [-319.13 mm, -30.87 mm]], width: 12.5 mm)
+    s1 = stroke([[-293.74 mm, 38.22 mm], [-293.74 mm, -38.95 mm]], width: 12.5 mm)
+    s2 = stroke([[-293.74 mm, 1.47 mm], [-277.63 mm, 1.47 mm]], width: 12.5 mm)
+    s3 = stroke([[-244.58 mm, 36.75 mm], [-199.18 mm, 36.75 mm]], width: 12.5 mm)
+    s4 = stroke([[-221.88 mm, 36.75 mm], [-221.88 mm, 30.54 mm], [-246.09 mm, 14.58 mm]], width: 12.5 mm)
+    s5 = stroke([[-221.88 mm, 29.21 mm], [-197.67 mm, 14.58 mm]], width: 12.5 mm)
+    s6 = stroke([[-256.91 mm, -1.47 mm], [-186.85 mm, -1.47 mm]], width: 12.5 mm)
+    s7 = stroke([[-221.88 mm, -1.47 mm], [-221.88 mm, 8.47 mm]], width: 12.5 mm)
+    s8 = stroke([[-244.97 mm, -11.76 mm], [-196.52 mm, -11.76 mm], [-196.52 mm, -36.75 mm]], width: 12.5 mm)
+    s9 = (polygon([[-90.61 mm, -8.86 mm], [-94.25 mm, 0.41 mm], [-100.81 mm, 6.83 mm], [-108.99 mm, 9.12 mm], [-117.18 mm, 6.83 mm], [-123.74 mm, 0.41 mm], [-127.38 mm, -8.86 mm], [-127.38 mm, -19.15 mm], [-123.74 mm, -28.42 mm], [-117.18 mm, -34.83 mm], [-108.99 mm, -37.12 mm], [-100.81 mm, -34.83 mm], [-94.25 mm, -28.42 mm], [-90.61 mm, -19.15 mm]]) - polygon([[-102.79 mm, -11.64 mm], [-104.02 mm, -7.38 mm], [-106.23 mm, -4.44 mm], [-108.99 mm, -3.38 mm], [-111.75 mm, -4.44 mm], [-113.97 mm, -7.38 mm], [-115.2 mm, -11.64 mm], [-115.2 mm, -16.36 mm], [-113.97 mm, -20.62 mm], [-111.75 mm, -23.57 mm], [-108.99 mm, -24.62 mm], [-106.23 mm, -23.57 mm], [-104.02 mm, -20.62 mm], [-102.79 mm, -16.36 mm]]))
+    s10 = stroke([[-116 mm, 31.61 mm], [-101.99 mm, 31.61 mm]], width: 12.5 mm)
+    s11 = stroke([[-125.81 mm, 16.61 mm], [-92.18 mm, 16.61 mm]], width: 12.5 mm)
+    s12 = stroke([[-78.17 mm, 38.22 mm], [-78.17 mm, -38.95 mm]], width: 12.5 mm)
+    s13 = stroke([[-59.25 mm, 38.22 mm], [-59.25 mm, -38.95 mm]], width: 12.5 mm)
+    s14 = stroke([[-78.17 mm, 1.47 mm], [-59.25 mm, 1.47 mm]], width: 12.5 mm)
+    s15 = stroke([[24.21 mm, 36.75 mm], [-22.7 mm, 36.75 mm], [-22.7 mm, 14.58 mm], [25.22 mm, 14.58 mm]], width: 12.5 mm)
+    s16 = stroke([[-35.03 mm, -1.47 mm], [35.03 mm, -1.47 mm]], width: 12.5 mm)
+    s17 = stroke([[0, -1.47 mm], [0, 8.47 mm]], width: 12.5 mm)
+    s18 = stroke([[26.96 mm, -11.76 mm], [-22.56 mm, -11.76 mm], [-22.56 mm, -36.75 mm], [28.02 mm, -36.75 mm]], width: 12.5 mm)
+    s19 = (polygon([[105.47 mm, 8.71 mm], [100.34 mm, 23.74 mm], [91.1 mm, 34.14 mm], [79.57 mm, 37.86 mm], [68.04 mm, 34.14 mm], [58.8 mm, 23.74 mm], [53.67 mm, 8.71 mm], [53.67 mm, -7.97 mm], [58.8 mm, -23.01 mm], [68.04 mm, -33.41 mm], [79.57 mm, -37.12 mm], [91.1 mm, -33.41 mm], [100.34 mm, -23.01 mm], [105.47 mm, -7.97 mm]]) - polygon([[93.28 mm, 5.93 mm], [90.57 mm, 15.95 mm], [85.67 mm, 22.88 mm], [79.57 mm, 25.36 mm], [73.46 mm, 22.88 mm], [68.57 mm, 15.95 mm], [65.85 mm, 5.93 mm], [65.85 mm, -5.19 mm], [68.57 mm, -15.21 mm], [73.46 mm, -22.15 mm], [79.57 mm, -24.62 mm], [85.67 mm, -22.15 mm], [90.57 mm, -15.21 mm], [93.28 mm, -5.19 mm]]))
+    s20 = stroke([[120.9 mm, 38.22 mm], [120.9 mm, -38.95 mm]], width: 12.5 mm)
+    s21 = stroke([[191.1 mm, 31.61 mm], [191.1 mm, -30.87 mm], [226.04 mm, -30.87 mm], [226.04 mm, 31.61 mm]], width: 12.5 mm)
+    s22 = stroke([[191.1 mm, 1.62 mm], [226.04 mm, 1.62 mm]], width: 12.5 mm)
+    s23 = stroke([[251.31 mm, 38.22 mm], [251.31 mm, -38.95 mm]], width: 12.5 mm)
+    s24 = stroke([[234.49 mm, 1.47 mm], [251.31 mm, 1.47 mm]], width: 12.5 mm)
+    s25 = stroke([[314.76 mm, 36.75 mm], [314.76 mm, 23.3 mm], [290.55 mm, -11.29 mm]], width: 12.5 mm)
+    s26 = stroke([[314.76 mm, 20.42 mm], [338.97 mm, -11.29 mm]], width: 12.5 mm)
+    s27 = stroke([[279.73 mm, -26.46 mm], [349.79 mm, -26.46 mm]], width: 12.5 mm)
+  }
+  letters = extrude(text_plan, 6 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

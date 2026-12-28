@@ -1,0 +1,117 @@
+{
+ "parts": {
+  "blue": {
+   "pivot": [
+    -0.08,
+    0,
+    0
+   ]
+  },
+  "red": {
+   "pivot": [
+    0.08,
+    0,
+    0
+   ]
+  }
+ },
+ "bodies": [
+  {
+   "match": "coat_blue",
+   "part": "blue",
+   "rough": 0.35,
+   "pattern": "paint",
+   "tol": 0.0014
+  },
+  {
+   "match": "gold_blue",
+   "part": "blue",
+   "rough": 0.3,
+   "metal": 0.6,
+   "tol": 0.0022
+  },
+  {
+   "match": "wool_1",
+   "part": "blue",
+   "rough": 0.75,
+   "tol": 0.0023
+  },
+  {
+   "match": "horns_1",
+   "part": "blue",
+   "rough": 0.45,
+   "tol": 0.0014
+  },
+  {
+   "match": "eyes_1",
+   "part": "blue",
+   "rough": 0.2,
+   "tol": 0.0004
+  },
+  {
+   "match": "face_1",
+   "part": "blue",
+   "rough": 0.6,
+   "tol": 0.0016
+  },
+  {
+   "match": "*_1",
+   "part": "blue",
+   "rough": 0.6,
+   "tol": 0.0013
+  },
+  {
+   "match": "coat_red",
+   "part": "red",
+   "rough": 0.35,
+   "pattern": "paint",
+   "tol": 0.0014
+  },
+  {
+   "match": "gold_red",
+   "part": "red",
+   "rough": 0.3,
+   "metal": 0.6,
+   "tol": 0.0022
+  },
+  {
+   "match": "wool_2",
+   "part": "red",
+   "rough": 0.75,
+   "tol": 0.0023
+  },
+  {
+   "match": "horns_2",
+   "part": "red",
+   "rough": 0.45,
+   "tol": 0.0014
+  },
+  {
+   "match": "eyes_2",
+   "part": "red",
+   "rough": 0.2,
+   "tol": 0.0004
+  },
+  {
+   "match": "face_2",
+   "part": "red",
+   "rough": 0.6,
+   "tol": 0.0016
+  },
+  {
+   "match": "*_2",
+   "part": "red",
+   "rough": 0.6,
+   "tol": 0.0013
+  }
+ ],
+ "wholeTol": true,
+ "cull": true,
+ "ao": {
+  "distance": 0.05,
+  "samples": 96,
+  "strength": 0.85,
+  "separate": true,
+  "floor": null
+ }
+}

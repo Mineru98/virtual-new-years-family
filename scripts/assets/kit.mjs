@@ -17,7 +17,9 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshBVH } from 'three-mesh-bvh';
 
 /** 셰이더가 그려 넣는 무늬 */
-export const PATTERN = { none: 0, plaster: 1, wood: 2, brick: 3, rooftile: 4, metal: 5, stone: 6, fabric: 7, window: 8, rope: 9, concrete: 10, leaf: 11, paint: 12, rubber: 13, ice: 14 };
+export const PATTERN = { none: 0, plaster: 1, wood: 2, brick: 3, rooftile: 4, metal: 5, stone: 6, fabric: 7, window: 8, rope: 9, concrete: 10, leaf: 11, paint: 12, rubber: 13, ice: 14, granite: 15 };
+/** 무늬 번호에 더하면 발광이 밤에만 켜진다. 등불이 비춘 자국을 모델에 구워 넣을 때 쓴다. */
+export const NIGHT = 32;
 
 const toStored = (hex) => {
   const c = new Color(hex);
@@ -31,7 +33,7 @@ export class Part {
 
   /**
    * geometry는 모델 좌표(피벗이 아님)로 넣는다. material은 'kit'(불투명), 'glass'(투명), 'leaf'(잎) 중 하나이다.
-   * color는 '#hex' 또는 (x, y, z, nx, ny, nz) => [r, g, b] (선형 0..1) 함수이다.
+   * color는 '#hex' 또는 (x, y, z, nx, ny, nz) => [r, g, b] (선형 0..1) 함수이다. emissive도 같은 인자를 받는 함수로 줄 수 있다.
    */
   add(geometry, { color = '#888888', rough = 0.8, metal = 0, emissive = 0, pattern = 0, material = 'kit', matrix = null, maxEdge = 0, bakeAO = true } = {}) {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -48,7 +50,7 @@ export class Part {
       rgb.set(c, i * 3);
     }
     const surf = new Float32Array(n * 4);
-    for (let i = 0; i < n; i++) surf.set([rough, metal, emissive, pattern / 255], i * 4);
+    for (let i = 0; i < n; i++) surf.set([rough, metal, typeof emissive === 'function' ? emissive(p.getX(i), p.getY(i), p.getZ(i), nor.getX(i), nor.getY(i), nor.getZ(i)) : emissive, pattern / 255], i * 4);
     const bake = new Float32Array(n).fill(bakeAO ? 1 : 0);
     const uv = material === 'leaf' && g.attributes.uv ? g.attributes.uv.array.slice(0, n * 2) : null;
     const list = this.groups.get(material) ?? [];
@@ -186,10 +188,10 @@ export async function exportKit(parts, file, { ao = {}, ratio = 1, error = 0.008
     }
   }
   const opaque = entries.filter((e) => e.material !== 'glass');
-  // separate이면 부품마다 따로 굽는다. 여러 모델이 같은 원점에 겹쳐 있는 모음 파일에 쓴다.
+  // separate이면 부품마다 따로 굽는다. 여러 모델이 같은 원점에 겹쳐 있는 모음 파일에 쓴다. 부품에 ao가 있으면 그 옵션을 덮어쓴다.
   const sets = ao?.separate ? parts.map((p) => opaque.filter((e) => e.part === p)).filter((s) => s.length) : [opaque];
   for (const set of sets) {
-    const baked = ao === false ? null : bakeAO(set.map((e) => e.g), ao);
+    const baked = ao === false ? null : bakeAO(set.map((e) => e.g), { ...ao, ...(ao?.separate ? set[0].part.ao : null) });
     set.forEach((e, i) => (e.ao = baked?.[i] ?? null));
   }
 

@@ -2,13 +2,53 @@
  * 월드를 여러 자리와 시간에서 찍는다. 브라우저 없이 WebGL2로 그린다.
  * 사용법: node scripts/headless/shots.mjs [이름,이름…|all] [--tier 0|1|2] [--clock 1.1,1.5] [--portrait] [--size 1280x720] [--out /tmp/shots] [--sheet /tmp/sheet.jpg] [--stats]
  *        node scripts/headless/shots.mjs at --from x,y,z --yaw 20 --pitch -3   (y는 땅에서의 높이, yaw는 +x에서 +z 쪽으로 도는 각도)
+ * 무대는 WORLD_MAP=village로 바꾼다. 하늘의 시간은 -2(저녁)..2(아침)이다.
  */
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { createEnv, createLoader } from './env.mjs';
 
+const mapId = process.env.WORLD_MAP === 'village' ? 'village' : 'gwangalli';
+
 /** 이름: [x, 땅에서의 높이, z, yaw(도), pitch(도), 시계] */
-const places = {
+const gwangalli = {
+  arrive: [22.6, 1.5, 2, 2, 1, 1.12],
+  beach: [50, 1.7, -6, 8, 1, 1.1],
+  shore: [58, 1.0, 14, -26, 1, 1.2],
+  bridge: [54, 1.6, 0, 9, 3, 0.98],
+  towers: [70, 1.5, -92, 34, 4, 1.05],
+  promenade: [25, 1.6, 40, -82, 0, 1.6],
+  promenadeS: [31, 1.7, -22, 76, 0, 1.6],
+  back: [56, 1.7, 4, 182, 5, 1.2],
+  sculpture: [36, 1.6, -18, -8, 1, 1.12],
+  parking: [32, 1.7, 22, 130, -3, 1.5],
+  deck: [406.6, 1.6, 40, -95, 2, 1.25],
+  deckwalk: [401, 1.6, 66, 60, -2, 1.05],
+  deckdrive: [405.8, 2.6, -150, 91, 1, 1.4],
+  ontobridge: [392, 2.4, -414, 20, 2, 1.5],
+  decktown: [404, 1.7, 30, 178, 1, 1.5],
+  harbor: [140, 3, -258, 20, -4, 1.3],
+  pier: [176, 2, -276, 40, -3, 1.2],
+  mole: [252, 1.6, -300, 92, 3, 1.3],
+  trail: [238, 1.8, 326, -72, -4, 1.3],
+  swing: [218, 2.2, 326, -50, -4, 1.15],
+  telescope: [262, 2, 332, -40, -6, 1.2],
+  bell: [46, 3, 250, 18, -2, 1.25],
+  knoll: [74, 1.8, 254, -46, -4, 1.1],
+  street: [30, 1.8, 74, -98, 2, 1.6],
+  shops: [18, 1.6, -34, 172, 4, 1.7],
+  mountain: [10, 30, 0, 178, 2, 1.8],
+  marine: [250, 2.4, -372, -20, 8, 1.6],
+  landing: [470, 12, -330, 200, -8, 1.6],
+  roof: [-20, 40, 0, 4, -6, 1.12],
+  aerial: [-60, 120, 160, -28, -24, 1.4],
+  map: [60, 640, 0, 0, -88, 1.8],
+  evening: [50, 1.7, -6, 8, 4, -1.85],
+  show: [48, 1.7, 0, 1, 11, -1.3],
+  city: [120, 14, 0, 180, 3, -1.45],
+};
+
+const village = {
   start: [106, 2.0, 5.6, 14, -3, 1.12],
   beach: [139, 1.7, 6, 20, -1, 1.12],
   shore: [146, 1.1, -20, 40, -4, 1.25],
@@ -46,6 +86,7 @@ const places = {
   aerial: [40, 90, -60, 30, -24, 1.4],
   map: [150, 420, 60, 180, -74, 1.8],
 };
+const places = { gwangalli, village }[mapId];
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -56,11 +97,11 @@ const out = option('out', '/tmp/shots');
 const clocks = option('clock', '');
 const settle = Number(option('settle', 1));
 const names = args[0] && !args[0].startsWith('--') ? args[0].split(',') : ['all'];
-if (names[0] === 'at') places.at = [...option('from', '139,1.7,6').split(',').map(Number), Number(option('yaw', 20)), Number(option('pitch', 0)), 1.2];
+if (names.includes('at')) places.at = [...option('from', '139,1.7,6').split(',').map(Number), Number(option('yaw', 20)), Number(option('pitch', 0)), 1.2];
 const chosen = names[0] === 'all' ? Object.keys(places) : names;
 
 await mkdir(out, { recursive: true });
-const env = await createEnv({ width, height, url: `http://localhost/virtual-new-years/?q=${tier}` });
+const env = await createEnv({ width, height, url: `http://localhost/virtual-new-years-family/?q=${tier}` });
 const { load } = await createLoader();
 const { Engine } = await load('/src/core/engine.ts');
 const { Assets } = await load('/src/core/assets.ts');
@@ -79,7 +120,7 @@ engine.camera.updateProjectionMatrix();
 
 if (args.includes('--who')) {
   // 크기를 가늠할 캐릭터 둘을 세운다. --who-at x,z,방향
-  const [x, z, heading] = option('who-at', '111,6,1.57').split(',').map(Number);
+  const [x, z, heading] = option('who-at', mapId === 'village' ? '111,6,1.57' : '29.5,2,1.57').split(',').map(Number);
   const { AnimationMixer } = await import('three');
   for (const [i, name] of ['character-a', 'character-b'].entries()) {
     const { scene, animations } = await assets.model(`${name}.glb`);
@@ -98,12 +139,13 @@ if (args.includes('--who')) {
 const play = args.includes('--play') ? (step) => {
   const { campfire, car, fireworks } = world.spots;
   world.light('campfire', campfire.clone().setY(campfire.y + 0.5), '#ff9446', 9, 13);
-  world.setCarLights(true, 0.6);
+  world.setCarLights(0, true, 0.6);
+  world.setCarLights(1, true, 0);
   if (step === 0) {
     for (let i = 0; i < 26; i++) world.prints.stamp(car.x + 8 + (i % 2) * 0.18, world.terrain.heightAt(car.x + 8, car.z - 6 + i * 0.35), car.z - 6 + i * 0.35, 0);
     world.particles.emit({ at: new Vector3(fireworks.x + 60, 46, fireworks.z - 20), spread: 16, color: '#ffcf70', size: 0.8, life: 2.2, gravity: 2, count: 420 });
     world.particles.emit({ at: new Vector3(fireworks.x + 90, 60, fireworks.z - 60), spread: 19, color: '#ff6a7a', size: 0.8, life: 2.4, gravity: 2, count: 420 });
-    world.hearts.emit(new Vector3(111, world.terrain.heightAt(111, 6), 6), 1.4);
+    world.hearts.emit(world.spots.spawn, 1.4);
     world.flash('#ffd9a0', 1);
   }
   world.particles.emit({ at: campfire.clone().setY(campfire.y + 0.4), velocity: new Vector3(0, 1.4, 0), spread: 0.5, color: '#ff9a40', size: 0.05, life: 1.2, count: 3 });
@@ -143,17 +185,30 @@ for (const name of chosen) {
   }
 }
 if (args.includes('--parts')) {
-  // 마지막 장면에서 삼각형을 많이 쓰는 물체
+  // 마지막 장면에서 화면에 걸리는 물체를 삼각형이 많은 순서로
+  const { Frustum, Matrix4, Sphere } = await import('three');
+  const { camera } = engine;
+  const frustum = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const list = [];
   engine.scene.traverseVisible((node) => {
-    if (!node.isMesh) return;
-    const { index, attributes } = node.geometry;
-    const triangles = ((index?.count ?? attributes.position.count) / 3) * (node.isInstancedMesh ? node.count : node.geometry.instanceCount ?? 1);
+    if (!(node.isMesh || node.isPoints || node.isLine) || !node.layers.test(camera.layers)) return;
+    const { index, attributes, boundingSphere, drawRange } = node.geometry;
+    const sphere = (node.isInstancedMesh ? node.boundingSphere : null) ?? boundingSphere;
+    if (node.frustumCulled && sphere && !frustum.intersectsSphere(new Sphere().copy(sphere).applyMatrix4(node.matrixWorld))) return;
+    const triangles = node.isMesh ? (Math.min(drawRange.count, index?.count ?? attributes.position.count) / 3) * (node.isInstancedMesh ? node.count : node.geometry.instanceCount === Infinity ? 1 : node.geometry.instanceCount ?? 1) : 0;
     const names = [];
     for (let up = node; up; up = up.parent) if (up.name) names.unshift(up.name);
     list.push([Math.round(triangles), node.material.name || node.material.type, names.join('/'), node.isInstancedMesh ? node.count : '']);
   });
-  for (const row of list.sort((a, b) => b[0] - a[0]).slice(0, 26)) console.log('  ', ...row);
+  const groups = {};
+  for (const [triangles, , name] of list) {
+    const key = name.split('/')[0].replace(/-?\d+$/, '') || '이름 없음';
+    const group = (groups[key] ??= [0, 0]);
+    group[0] += triangles;
+    group[1]++;
+  }
+  console.log('   묶음:', Object.entries(groups).sort((a, b) => b[1][0] - a[1][0]).map(([key, [triangles, count]]) => `${key} ${(triangles / 1000).toFixed(1)}k/${count}`).join(', '));
+  for (const row of list.sort((a, b) => b[0] - a[0]).slice(0, Number(option('rows', 24)))) console.log('  ', ...row);
   console.log(`   보이는 물체 ${list.length}개`);
 }
 const sheet = option('sheet');
