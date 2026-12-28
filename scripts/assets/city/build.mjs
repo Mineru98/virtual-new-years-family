@@ -10,7 +10,6 @@ import sharp from 'sharp';
 import { loadTerrain } from '../shore/terrain.mjs';
 import { buildGlyphs, COLUMNS, MARGIN, SIZE } from './glyphs.mjs';
 import { layout } from './layout.mjs';
-import { buildRooms, ROOMS } from './rooms.mjs';
 import { buildWalls, LAYERS } from './walls.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -32,7 +31,6 @@ const { names, data } = buildGlyphs(words);
 const json = {
   layers: LAYERS.map(([name, w, h]) => [name, w, h]),
   glyphs: { names, columns: COLUMNS, margin: MARGIN },
-  rooms: ROOMS,
   footprints,
   front: city.front.map((b) => ({ i: foot(b, heightOf(b)), style: b.style, floors: b.floors, shops: b.shops, tall: b.tall, roof: b.roof })),
   mid: city.mid.map((b) => [foot(b, heightOf(b)), b.style, b.floors, b.shops]),

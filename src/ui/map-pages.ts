@@ -39,6 +39,7 @@ export const mapPages: Record<MapId, MapPage> = {
     ],
     places: [
       { spot: 'view', name: '바다 앞 전망', what: '드론쇼와 해돋이가 가장 잘 보이는 곳' },
+      { spot: 'visit', name: '하늘 전망대', what: '승강기를 타고 꼭대기에서 광안대교 내려다보기' },
       { spot: 'campfire', name: '모닥불', what: '둘러앉아 가래떡 굽기' },
       { spot: 'foodtruck', name: '떡국 푸드트럭', what: '떡국 먹고 한 살 더 먹기' },
       { spot: 'yut', name: '윷놀이 마당', what: '두 편으로 나누어 윷놀이하기' },
@@ -72,6 +73,7 @@ export const mapPages: Record<MapId, MapPage> = {
     ],
     places: [
       { spot: 'view', name: '바다 앞 전망', what: '드론쇼와 해돋이가 가장 잘 보이는 곳' },
+      { spot: 'visit', name: '카페 해돋이', what: '창가에 앉아 코코아 마시기' },
       { spot: 'campfire', name: '모닥불', what: '둘러앉아 가래떡 굽기' },
       { spot: 'foodtruck', name: '떡국 푸드트럭', what: '떡국 먹고 한 살 더 먹기' },
       { spot: 'yut', name: '윷놀이 마당', what: '두 편으로 나누어 윷놀이하기' },

@@ -26,6 +26,7 @@ export const village: WorldMap = {
     mailbox: { x: 352, z: 286, heading: LAND },
     telescope: { x: 384, z: 262, heading: 1.22 },
     lighthouse: { x: 396, z: 296, heading: LAND },
+    visit: { x: 94.2, z: -206.6, heading: -1.91 },
     bell: { x: -206, z: 138, heading: SEA },
     benchNorth: { x: 113, z: -92, heading: SEA },
     benchSouth: { x: 112, z: 72, heading: SEA },

@@ -30,6 +30,7 @@ export const gwangalli: WorldMap = {
     mailbox: { x: 204, z: 304, heading: LAND },
     telescope: { x: 268, z: 326, heading: 2.3 },
     lighthouse: { x: 252, z: -262, heading: LAND },
+    visit: { x: 390.9, z: -456.6, heading: -2.79 },
     bell: { x: 62, z: 262, heading: 2.1 },
     benchNorth: { x: 38.6, z: -78, heading: 1.87 },
     benchSouth: { x: 50.5, z: 87, heading: 1.12 },

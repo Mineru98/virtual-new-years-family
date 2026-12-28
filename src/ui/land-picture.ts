@@ -21,8 +21,8 @@ const [FOOD, FUN, SHOP, HOME] = ['#eda75f', '#c794d6', '#79b7a6', '#e2a48b'];
 /** 들어갈 수 있는 건물의 색. 먹는 곳, 노는 곳, 가게, 집으로 나눈다. */
 export const roomColor = (kind: RoomKind): string => {
   if (['cafe', 'seafood', 'diner', 'bakery', 'icecream'].includes(kind)) return FOOD;
-  if (['karaoke', 'studio', 'lounge', 'hotel', 'classroom', 'books'].includes(kind)) return FUN;
-  if (['ondol', 'farmhouse', 'living', 'shed'].includes(kind)) return HOME;
+  if (['karaoke', 'studio', 'lounge', 'hotel', 'classroom', 'books', 'atrium', 'sky', 'deck'].includes(kind)) return FUN;
+  if (['ondol', 'farmhouse', 'living', 'shed', 'flat', 'suite', 'lobby'].includes(kind)) return HOME;
   return SHOP;
 };
 
@@ -93,7 +93,8 @@ export function landPicture(world: WorldApi): HTMLCanvasElement {
     context.stroke();
   };
   for (const [x, z, hx, hz, angle] of world.plots) box(x, z, hx, hz, angle, '#d9c7a6', '#bba47c');
-  for (const { kind, x, z, angle, w, d } of world.rooms.sites) box(x - (Math.sin(angle) * d) / 2, z - (Math.cos(angle) * d) / 2, w / 2, d / 2, angle, roomColor(kind), '#fffaf0');
+  // 위층의 방은 땅에 그리지 않는다.
+  for (const { kind, x, z, angle, w, d } of world.rooms.sites.filter(({ aloft }) => !aloft)) box(x - (Math.sin(angle) * d) / 2, z - (Math.cos(angle) * d) / 2, w / 2, d / 2, angle, roomColor(kind), '#fffaf0');
 
   // 자동차 도로는 꺾인 곳을 둥글게 이어 맨 위에 그린다.
   const count = roadLoop.length;

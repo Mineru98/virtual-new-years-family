@@ -4,7 +4,6 @@ export interface CityData {
   layers: [string, number, number][];
   /** 간판 글자의 순서. glyph 텍스처는 한 줄에 columns칸이다. */
   glyphs: { names: string[]; columns: number; margin: number };
-  rooms: string[];
   /** 건물이 앉은 자리 [x, z, 폭의 절반, 깊이의 절반, 방향, 높이]. 지형도 이 자리로 그늘을 만든다. */
   footprints: [number, number, number, number, number, number][];
   /** 해변 도로에 면한 건물 */

@@ -19,6 +19,8 @@ export const spotNames = [
   'harbor', 'boatA', 'boatB', 'boatC', 'candleRock',
   /** 드론쇼와 해돋이가 가장 잘 보이는 자리 */
   'view',
+  /** 들어가 볼 만한 건물의 문 앞. 광안리는 전망대가 있는 가장 높은 탑, 마을은 카페이다. */
+  'visit',
 ] as const;
 
 export type SpotName = (typeof spotNames)[number];
