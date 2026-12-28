@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three';
 import type { Sound } from '../core/sound';
-import type { GameEvent, Shared, Together, Who } from '../net/messages';
-import type { Sync } from '../net/sync';
+import type { Peer, SyncApi } from '../net/contract';
+import type { GameEvent, Shared } from '../net/messages';
 import type { Avatar, ClipName } from '../player/avatar';
 import type { CameraRig } from '../player/camera-rig';
 import type { Input } from '../player/input';
@@ -37,8 +37,18 @@ export interface Action {
   pressed?: boolean;
 }
 
-/** 손에 든 물건의 번호. 상대에게 보내서 같은 물건을 들려 준다. */
-export const ITEM = { none: 0, roast: 1, sparkler: 2, kite: 3, bread: 4, bowl: 5 } as const;
+/** 손에 든 물건의 번호. 다른 사람에게 보내서 같은 물건을 들려 준다. */
+export const ITEM = { none: 0, roast: 1, sparkler: 2, kite: 3, bread: 4, bowl: 5, envelope: 6, yut: 7 } as const;
+
+/** 같은 방에 있는 다른 가족 한 사람. 화면에 보이는 동안에만 목록에 들어 있다. */
+export interface Member {
+  readonly peer: Peer;
+  readonly id: string;
+  readonly name: string;
+  /** 위치와 자세, 앉은 자리, 손에 든 물건 */
+  readonly player: RemotePlayer;
+  readonly avatar: Avatar;
+}
 
 /** 놀거리들이 함께 쓰는 게임 기능 */
 export interface Stage {
@@ -48,12 +58,16 @@ export interface Stage {
   readonly motion: Motion;
   readonly input: Input;
   readonly rig: CameraRig;
-  readonly sync: Sync;
+  readonly sync: SyncApi;
   readonly seats: Seats;
-  readonly who: Who;
   readonly me: Avatar;
-  readonly partner: RemotePlayer | null;
-  readonly partnerName: string;
+  /** 나를 뺀 가족. 매 프레임 새로 만들지 않는 배열이다. */
+  readonly family: readonly Member[];
+  member(id: string): Member | null;
+  /** at에서 가장 가까운 사람. range(m)보다 멀면 null이다. accept가 false를 돌려주는 사람은 건너뛴다. */
+  nearest(at: Vector3, range: number, accept?: (member: Member) => boolean): Member | null;
+  /** 그 자리에 앉아 있는 다른 사람 */
+  sitter(place: number): Member | null;
   say(text: string): void;
   /** 월드의 한 자리에서 떠오르는 짧은 글 */
   float(text: string, at: Vector3): void;
@@ -67,8 +81,8 @@ export interface Stage {
   sit(place: number, force?: boolean): boolean;
   /** 일어나서 (x, z)에 선다. 정하지 않으면 앉아 있던 자리의 앞에 선다. */
   stand(x?: number, z?: number, heading?: number): void;
-  /** 상대의 옆자리로 가서 함께 포즈를 취한다. */
-  join(pose: Together): void;
+  /** 정한 자리로 걸어가서 자세를 취한다. 가족사진을 찍을 때 쓴다. */
+  walkTo(at: Vector3, heading: number, clip: ClipName | null): void;
   /** 하던 일을 멈추고 두 손을 비운다. 앉기처럼 새로운 일을 시작할 때 부른다. */
   dropEverything(): void;
   /** 화면 전체를 쓰는 창을 연다. 이미 다른 화면이 열려 있으면 build를 부르지 않고 false를 돌려준다. */
@@ -88,11 +102,14 @@ export interface Activity {
   update(dt: number, time: number): void;
   /** 자세가 정해진 뒤에 부른다. 손에 든 물건처럼 손의 자리가 필요한 것을 여기에서 옮긴다. */
   late?(dt: number, time: number): void;
-  /** 상대에게 자세와 함께 보내는 값: 손에 든 물건의 번호와 놀거리마다 뜻이 다른 값 두 개 */
+  /** 다른 사람에게 자세와 함께 보내는 값: 손에 든 물건의 번호와 놀거리마다 뜻이 다른 값 두 개 */
   readonly item?: number;
   readonly a?: number;
   readonly b?: number;
-  onEvent?(event: GameEvent): void;
+  /** 다른 사람이 보낸 사건. 내가 보낸 것은 오지 않는다. */
+  onEvent?(event: GameEvent, from: Member): void;
+  /** 누가 나갔을 때 그 사람과 하던 일을 정리한다. */
+  onLeave?(id: string): void;
   onShared?(shared: Shared, first: boolean): void;
   /** 다른 일을 시작하기 전에 정리한다. */
   drop?(): void;

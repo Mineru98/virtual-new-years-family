@@ -26,7 +26,7 @@ export interface Terrain {
   addPlatform?(platform: { x: number; z: number; half: [number, number]; angle: number; y: number; surface: Surface }): void;
 }
 
-/** 새벽부터 아침까지의 시간. 0은 별이 보이는 새벽, 1은 해가 수평선에 걸리는 순간, 2는 해가 높이 뜬 아침이다. */
+/** 저녁부터 새해 아침까지의 시간. 값의 뜻은 timeline.ts에 있다. */
 export interface SkyClock {
   value: number;
   /** 1초에 value가 늘어나는 양. 0이면 멈춘다. */
@@ -63,7 +63,7 @@ export interface WorldApi {
   waterAt(x: number, z: number): number;
   /** props.glb의 이름으로 새 물체를 만든다. 게임이 group에 직접 붙인다. */
   prop(name: string): Object3D;
-  /** 월드에 놓인 모델에서 움직이는 부품. 예: 'bell.bell', 'swing.seat', 'car.wheel-fl' */
+  /** 월드에 놓인 모델에서 움직이는 부품. 예: 'bell.bell', 'swing.seat', 'car.wheel-fl', 'bus.body' */
   part(name: string): Object3D | null;
   /** 월드가 이미 놓아 둔 소품의 이름('campfire-pot', 'bench', 'letter-box'). 여기에 있으면 게임은 같은 자리에 놓지 않는다. */
   readonly placed?: ReadonlySet<string>;
@@ -74,7 +74,7 @@ export interface WorldApi {
   light(id: string, at: Vector3, color: string, intensity: number, radius: number): void;
   /** 하늘 전체가 잠깐 밝아지는 효과(불꽃놀이) */
   flash(color: string, strength: number): void;
-  /** 자동차의 전조등과 후미등. brake는 0..1이다. */
-  setCarLights(on: boolean, brake: number): void;
+  /** 차의 전조등과 후미등. vehicle은 0이 가족 버스, 1이 오픈카이고 brake는 0..1이다. */
+  setCarLights(vehicle: number, on: boolean, brake: number): void;
   update(dt: number, time: number, camera: Vector3, focus: Vector3): void;
 }
