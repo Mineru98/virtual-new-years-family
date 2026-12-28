@@ -3,6 +3,7 @@ import type { Avatar } from '../player/avatar';
 import type { CameraRig } from '../player/camera-rig';
 import type { HudView } from '../ui/hud';
 import type { WorldApi } from '../world/api';
+import { outward } from '../world/indoors/site';
 import type { SpotName } from '../world/layout';
 import type { Member } from './activity';
 import type { Crew } from './crew';
@@ -67,7 +68,10 @@ export class Travel {
     const mine = walker.motion.position;
     // 그 사람의 왼쪽이나 오른쪽 가운데 내가 온 쪽에 나란히 선다.
     const left = (mine.x - position.x) * Math.cos(heading) - (mine.z - position.z) * Math.sin(heading) >= 0 ? SIDE_BY_SIDE : -SIDE_BY_SIDE;
-    const spot = clearOf(world.terrain, { x: position.x + Math.cos(heading) * left, z: position.z - Math.sin(heading) * left, heading });
+    // 건물 안에 있는 사람에게 가면 그 방의 문 안쪽에 선다.
+    const room = world.rooms.at(position.x, position.z);
+    const door = room ? outward(room, room.door.x, -0.8) : null;
+    const spot = room && door ? { ...door, heading: room.angle + Math.PI } : clearOf(world.terrain, { x: position.x + Math.cos(heading) * left, z: position.z - Math.sin(heading) * left, heading });
     if (mine.distanceTo(position) > STROLL) {
       this.jump(spot);
       return;

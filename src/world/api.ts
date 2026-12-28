@@ -1,4 +1,6 @@
 import type { Color, Group, Object3D, Vector3 } from 'three';
+import type { RoomSwitches } from './indoors/keeper';
+import type { RoomMap, RoomSite } from './indoors/site';
 import type { SpotName } from './layout';
 
 /** 발밑의 재질. 발소리와 먼지, 차의 속도를 정할 때 쓴다. */
@@ -6,9 +8,12 @@ export type Surface = 'sand' | 'wet' | 'grass' | 'road' | 'rock' | 'snow' | 'woo
 
 /** 원기둥이나 돌린 상자 모양의 장애물. y는 보지 않는다. */
 export type Collider =
-  | { type: 'circle'; x: number; z: number; r: number }
+  | { type: 'circle'; x: number; z: number; r: number; for?: Blocks }
   /** half는 가로와 세로의 절반, angle은 y축으로 돌린 각도이다. */
-  | { type: 'box'; x: number; z: number; half: [number, number]; angle: number };
+  | { type: 'box'; x: number; z: number; half: [number, number]; angle: number; for?: Blocks };
+
+/** 몸만 막거나 카메라만 막는 장애물. 적지 않으면 둘 다 막는다. 들어갈 수 있는 건물은 벽이 몸을, 건물 전체가 카메라를 막는다. */
+type Blocks = 'body' | 'camera';
 
 export interface Terrain {
   heightAt(x: number, z: number): number;
@@ -59,6 +64,14 @@ export interface WorldApi {
   readonly spots: Record<SpotName, Vector3>;
   readonly headings: Record<SpotName, number>;
   readonly pouches: readonly Vector3[];
+  /** 들어갈 수 있는 건물의 방 */
+  readonly rooms: RoomMap;
+  /** 방의 등과 화면을 켜고 끈다. */
+  switchRoom(id: number, switches: RoomSwitches): void;
+  /** 가까이 가면 가게의 문이 열리는 사람들의 자리 */
+  guests: readonly Vector3[];
+  /** 가게의 문이 열리거나 닫힐 때 부른다. */
+  onDoor: ((site: RoomSite, open: boolean) => void) | null;
   /** 해변 바다의 높이(파도 포함) */
   waterAt(x: number, z: number): number;
   /** props.glb의 이름으로 새 물체를 만든다. 게임이 group에 직접 붙인다. */

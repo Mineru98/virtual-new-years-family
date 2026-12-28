@@ -4,6 +4,23 @@ import { SUN_AZIMUTH } from './layout';
 /** 가까운 불빛 몇 개만 셰이더에서 계산한다. */
 export const LAMPS = 4;
 
+/** 창은 방마다 세 개까지 있다. */
+export const OPENINGS = 3;
+
+/** 방 하나의 자리와 창, 등불 */
+export function roomUniforms() {
+  return {
+    /** 앞벽 안쪽 가운데의 바닥 x, y, z와 천장의 높이 */
+    uRoomAt: { value: new Vector4(0, -999, 0, 0) },
+    /** 돌린 각도의 cos, sin, 폭의 절반, 깊이. 깊이가 0이면 방이 없다. */
+    uRoomTurn: { value: new Vector4(1, 0, 0, 0) },
+    /** 창의 [x0, y0, x1, y1] */
+    uRoomOpen: { value: Array.from({ length: OPENINGS }, () => new Vector4(0, 0, 0, 0)) },
+    /** 방 안에 고르게 번진 등불의 빛 */
+    uRoomGlow: { value: new Color(0, 0, 0) },
+  };
+}
+
 /** 모든 재질이 함께 쓰는 빛과 대기의 값. 같은 객체를 uniform으로 공유하므로 한 번만 바꾸면 된다. 색에는 노출이 곱해져 있다. */
 export const light = {
   uTime: { value: 0 },
@@ -63,6 +80,8 @@ export const light = {
   uNoise: { value: null as Texture | null },
   /** [법선 x, 법선 z, 높이, 주변광 차폐] */
   uLand: { value: null as Texture | null },
+  /** 지금 들어와 있거나 들여다보는 방. 사람과 물건이 그 안에서는 방의 빛을 받는다(roomChunk). */
+  ...roomUniforms(),
 };
 
 /** 파노라마는 해 쪽과 지평선 쪽에 화소를 더 많이 쓴다. 아래 두 상수는 atmosphere.ts의 역변환과 같아야 한다. */
@@ -191,6 +210,45 @@ float sunVisible(vec2 xz, float lift, float sunAngle) {
   float h = texture2D(uExtra, worldUv(xz)).r;
   float horizon = h * h * 0.42 - lift * 0.022;
   return smoothstep(horizon - 0.012, horizon + 0.022, sunAngle);
+}`;
+
+/** 방 안의 빛. litChunk와 shadowChunk 뒤에 넣는다. */
+export const roomChunk = /* glsl */ `
+uniform vec4 uRoomAt, uRoomTurn, uRoomOpen[${OPENINGS}];
+uniform vec3 uRoomGlow;
+/** 월드의 자리를 방의 좌표로 바꾼다. */
+vec3 roomLocal(vec3 P) {
+  vec2 d = P.xz - uRoomAt.xz;
+  return vec3(d.x * uRoomTurn.x - d.y * uRoomTurn.y, P.y - uRoomAt.y, d.x * uRoomTurn.y + d.y * uRoomTurn.x);
+}
+vec3 roomTurned(vec3 v) { return vec3(v.x * uRoomTurn.x - v.z * uRoomTurn.y, v.y, v.x * uRoomTurn.y + v.z * uRoomTurn.x); }
+float roomShare(vec3 q) {
+  return step(0.01, uRoomTurn.w) * step(abs(q.x), uRoomTurn.z + 0.05) * step(q.z, 0.0) * step(-uRoomTurn.w - 0.05, q.z) * step(-0.4, q.y) * step(q.y, uRoomAt.w);
+}
+/** q에서 d 쪽을 볼 때 창으로 바깥이 보이는 정도 */
+float roomOutlook(vec3 q, vec3 d, float soft) {
+  if (d.z < 0.02) return 0.0;
+  vec2 hit = q.xy - d.xy * q.z / d.z;
+  float sum = 0.0;
+  for (int i = 0; i < ${OPENINGS}; i++) {
+    vec4 o = uRoomOpen[i];
+    if (o.z <= o.x) continue;
+    vec2 a = smoothstep(o.xy - soft, o.xy + soft, hit), b = 1.0 - smoothstep(o.zw - soft, o.zw + soft, hit);
+    sum += a.x * a.y * b.x * b.y;
+  }
+  return min(sum, 1.0);
+}
+/** 창으로 들어와 q에 닿는 햇빛 */
+vec3 roomSun(vec3 P, vec3 q, float sunAngle) {
+  float beam = roomOutlook(q, roomTurned(uSunDir), 0.03 - q.z * 0.012);
+  if (beam <= 0.0) return vec3(0.0);
+  vec2 front = P.xz + uSunDir.xz * (-q.z / max(roomTurned(uSunDir).z, 0.05));
+  return uSun * (beam * sunVisible(front, max(q.y, 0.0) + 0.5, sunAngle) * 0.85);
+}
+vec3 roomFront() { return vec3(uRoomTurn.y, 0.0, uRoomTurn.x); }
+vec3 roomLight(vec3 q, vec3 N) {
+  float face = dot(N, roomFront()) * 0.55 + 0.55;
+  return uRoomGlow * (0.8 + 0.3 * N.y) + ambient(roomFront()) * (face * 0.8 / (1.0 - q.z * 0.42));
 }`;
 
 /** 물에 비친 다리와 도시, 드론의 불빛. rgb는 빛, a는 뒤의 하늘을 가리는 정도이다. */

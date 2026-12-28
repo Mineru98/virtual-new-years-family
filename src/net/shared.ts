@@ -1,6 +1,6 @@
 import { spots, type Spot } from '../world/layout';
 import type { Counts, Letter, Shared, Vec3 } from './messages';
-import { COUNTS_KEPT, LETTERS_KEPT } from './validate';
+import { COUNTS_KEPT, LETTERS_KEPT, ROOMS_KEPT } from './validate';
 
 type Marks = NonNullable<Shared['marks']>;
 
@@ -14,6 +14,7 @@ export const newShared = (): Shared => ({
   bowls: {},
   cairn: { round: 0, stones: [] },
   yut: null,
+  rooms: {},
   marks: [0, 0, 0, 0],
 });
 
@@ -28,6 +29,17 @@ function mergeCounts(a: Counts, b: Counts): Counts {
   if (entries.length > COUNTS_KEPT) entries.sort(([k, n], [l, m]) => m - n || (k < l ? -1 : 1));
   // 순서까지 같아야 두 상태가 같은지 글자로 비교할 수 있다.
   return Object.fromEntries(entries.slice(0, COUNTS_KEPT).sort(([k], [l]) => (k < l ? -1 : 1)));
+}
+
+/** 방마다 나중에 바꾼 쪽을 남긴다. 너무 많아지면 자주 바꾼 방부터 남긴다. */
+function mergeRooms(a: Shared['rooms'] = {}, b: Shared['rooms'] = {}): NonNullable<Shared['rooms']> {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])];
+  const entries = keys.map((key): [string, [number, number]] => {
+    const [p, q] = [a[key] ?? [-1, 0], b[key] ?? [-1, 0]];
+    return [key, p[0] > q[0] || (p[0] === q[0] && p[1] >= q[1]) ? [p[0], p[1]] : [q[0], q[1]]];
+  });
+  if (entries.length > ROOMS_KEPT) entries.sort(([k, p], [l, q]) => q[0] - p[0] || Number(k) - Number(l));
+  return Object.fromEntries(entries.slice(0, ROOMS_KEPT).sort(([k], [l]) => Number(k) - Number(l)));
 }
 
 /** score가 큰 쪽. 같으면 내용으로 정해서, 누가 합쳐도 같은 쪽이 남는다. */
@@ -52,6 +64,7 @@ export function mergeShared(a: Shared, b: Shared): Shared {
     bowls: mergeCounts(a.bowls, b.bowls),
     cairn: pick(a.cairn, b.cairn, size(a) - size(b)),
     yut: pick(a.yut, b.yut, step(a) - step(b)),
+    rooms: mergeRooms(a.rooms, b.rooms),
     marks: [Math.max(m[0], n[0]), Math.max(m[1], n[1]), Math.max(m[2], n[2]), Math.max(m[3], n[3])],
   };
 }

@@ -1,3 +1,4 @@
+import type { RoomMap } from '../world/indoors/site';
 import { areaAt } from './areas';
 import { ITEM, type Member } from './activity';
 import { isDriver, PLACE, vehicleOf } from './seats';
@@ -11,9 +12,10 @@ const holding: Partial<Record<number, string>> = {
 };
 
 /** 가족 목록에 보여 줄, 지금 있는 곳이나 하고 있는 일 */
-export function whereabouts(place: number, item: number, x: number, z: number): string {
+export function whereabouts(place: number, item: number, x: number, z: number, room: string | null = null): string {
   const vehicle = vehicleOf(place);
   if (vehicle >= 0) return `${vehicle === 0 ? '버스' : '오픈카'} ${isDriver(place) ? '운전하는 중' : '타는 중'}`;
+  if (room) return item === ITEM.treat ? `${room}에서 먹는 중` : `${room} 안`;
   if (place >= PLACE.mat) return '윷놀이 하는 중';
   const doing = holding[item];
   if (doing) return doing;
@@ -23,4 +25,10 @@ export function whereabouts(place: number, item: number, x: number, z: number): 
   return areaAt(x, z) ?? '산책하는 중';
 }
 
-export const whereIs = ({ player, peer }: Member): string => (peer.profile.away ? '잠시 자리를 비웠어요' : whereabouts(player.place, player.item, player.position.x, player.position.z));
+export const whereIs = ({ player, peer }: Member, rooms: RoomMap): string => {
+  const { x, z } = player.position;
+  return peer.profile.away ? '잠시 자리를 비웠어요' : whereabouts(player.place, player.item, x, z, roomName(rooms, x, z));
+};
+
+/** 건물 안이면 그 이름 */
+export const roomName = (rooms: RoomMap, x: number, z: number): string | null => (rooms.roofAt(x, z) ? '호텔 옥상 전망대' : (rooms.at(x, z)?.name ?? null));

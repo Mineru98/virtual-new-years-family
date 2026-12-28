@@ -35,11 +35,12 @@ import { NameTags } from './name-tags';
 import { createPlayground, type Playground } from './playground';
 import { Prompter } from './prompter';
 import { ScenicTour } from './scenic-tour';
-import { groupOf, inBack, isDriver, PLACE, Seats, vehicleOf } from './seats';
+import { groupOf, inBack, isDriver, onFloor, PLACE, Seats, vehicleOf } from './seats';
 import { load, save } from './settings';
 import { startHour, SunClock } from './sun-clock';
 import { Travel } from './travel';
 import { Walker } from './walker';
+import { roomName as nameOfRoom } from './whereabouts';
 import { Windows } from './windows';
 
 type Mode = 'lobby' | 'play' | 'photo' | 'sheet' | 'tour' | 'models';
@@ -214,7 +215,7 @@ export class Game {
     const sync = new Sync(this.connect(invite), roomName(invite), creator, { name, figure, tint, away: false });
     sync.readClock = () => this.clock.data;
     const stage = this.createStage(sync);
-    const play = createPlayground(stage, { onPhoto: () => this.startPhoto() });
+    const play = createPlayground(stage, { onPhoto: () => this.startPhoto(), onLook: () => this.session?.windows.look() });
     this.walker.follow = (dt, pushed) => play.hands.follow(dt, pushed);
     this.walker.leader = () => play.hands.lead;
     this.session = {
@@ -326,6 +327,7 @@ export class Game {
         return walker.place;
       },
       say: (text) => hud.say(text),
+      blink: (run) => hud.blink(run),
       float: (text, at) => {
         const screen = this.engine.project(at);
         if (screen) hud.float(text, screen.x, screen.y);
@@ -473,7 +475,7 @@ export class Game {
     const [first, count] = groupOf(place);
     for (let step = 1; step < count; step++) {
       const next = first + ((place - first + step) % count);
-      if (isDriver(next) || this.crew.sitter(next)) continue;
+      if (isDriver(next) || this.crew.sitter(next) || !this.seats.find(next)) continue;
       this.sit(next, true);
       return;
     }
@@ -648,7 +650,7 @@ export class Game {
     play.fireworks.update(dt);
     play.fleet.update(dt, time);
     moments.update(clock);
-    this.rig.interest = moments.watch(clock, motion.position);
+    this.rig.interest = play.visits.here ? null : moments.watch(clock, motion.position);
     me.update(dt);
     crew.pose(dt, this.engine.camera.position);
     for (const activity of play.activities) activity.late?.(dt, time);
@@ -689,13 +691,14 @@ export class Game {
     sync.sendClock(clock.data);
   }
 
-  private follow({ rides }: Playground, dt: number): void {
+  private follow({ rides, visits }: Playground, dt: number): void {
     const { subject, walker, rig, me, crew } = this;
     const { motion } = walker;
     const ride = rides.current;
+    rig.indoors = this.mode === 'tour' || this.mode === 'models' ? null : visits.here;
     subject.heading = motion.heading;
     subject.speed = motion.speed;
-    subject.eyes = walker.place >= PLACE.mat ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
+    subject.eyes = onFloor(walker.place) ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
     subject.spread = ride ? 0 : crew.company(motion.position, subject.company);
     subject.car = ride?.body ?? null;
     subject.driving = rides.driving && !rides.autopilot;
@@ -721,7 +724,7 @@ export class Game {
   }
 
   /** 물가에 가까울수록 파도 소리가 커지고, 새로운 구역에 들어서면 이름을 보여 준다. */
-  private listen({ rides }: Playground, dt: number): void {
+  private listen({ rides, visits }: Playground, dt: number): void {
     this.sinceArea += dt;
     if (this.sinceArea < AREA_EVERY) return;
     this.sinceArea = 0;
@@ -734,9 +737,11 @@ export class Game {
         break;
       }
     }
+    // 건물 안에서는 파도 소리가 멀어진다.
+    if (visits.here) shore *= 0.2;
     this.sound.setPlace(shore, Math.max(0, y), Math.abs(rides.current?.body.speed ?? 0));
     const { position } = this.walker.motion;
-    const area = areaAt(position.x, position.z);
+    const area = nameOfRoom(this.world.rooms, position.x, position.z) ?? areaAt(position.x, position.z);
     if (area === null || area === this.area || this.mode !== 'play') return;
     this.area = area;
     this.hud.showPlace(area);

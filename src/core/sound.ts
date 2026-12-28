@@ -83,7 +83,7 @@ export class Sound {
   private hornGain!: GainNode;
   private ambient!: GainNode;
   private radio!: { tone: BiquadFilterNode; gain: GainNode };
-  private readonly radios = [0, 1].map(() => ({ station: 0, near: 0, inside: false }));
+  private readonly radios = [0, 1, 2].map(() => ({ station: 0, near: 0, inside: false }));
   /** 라디오가 얼마나 크게 들리는지(0..1). 그만큼 다른 음악을 줄인다. */
   private radioHeard = 0;
   private music: MusicPlayer | null = null;
@@ -456,6 +456,21 @@ export class Sound {
     if (this.context) this.burst(this.context.currentTime, 0.18, 120, 0.8, Math.min(1, strength * 0.16), 'lowpass');
   }
 
+  /** 가게의 유리문이 옆으로 미끄러진다. */
+  slide(near: number): void {
+    const { context } = this;
+    if (!context) return;
+    this.burst(context.currentTime, 0.42, 900, 0.7, 0.05 * near);
+    this.burst(context.currentTime + 0.36, 0.09, 240, 1, 0.08 * near);
+  }
+
+  /** 계산대의 작은 종 */
+  ding(near: number): void {
+    if (!this.context) return;
+    this.chime(2093, 0.09 * near, 0.9, 0);
+    this.chime(4228, 0.03 * near, 0.4, 0);
+  }
+
   door(): void {
     const { context } = this;
     if (!context) return;
@@ -466,10 +481,11 @@ export class Sound {
   // 음악
 
   /** 차마다 라디오를 튼다. near는 그 차와 가까운 정도, inside는 내가 그 차 안에 있는지 여부이다. 크게 들리는 한 대의 소리만 난다. */
+  /** vehicle은 0 버스, 1 오픈카이고 2는 내가 들어와 있는 방이다. */
   setRadio(station: number, near: number, inside: boolean, vehicle = BUS): void {
     Object.assign(this.radios[vehicle], { station, near: station > 0 ? near : 0, inside });
     if (!this.context) return;
-    const best = this.radios[0].near >= this.radios[1].near ? this.radios[0] : this.radios[1];
+    const best = this.radios.reduce((found, radio) => (radio.near > found.near ? radio : found));
     if (best.station !== (this.broadcast?.station ?? 0)) this.tune(best.station);
     this.set(this.radio.gain.gain, best.near * 0.75, 0.25);
     this.set(this.radio.tone.frequency, best.inside ? 7000 : 1100, 0.3);

@@ -1,6 +1,8 @@
 import { AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DoubleSide, Euler, Group, InstancedMesh, LineSegments, Matrix4, Mesh, Quaternion, ShaderMaterial, Vector3, type Object3D } from 'three';
 import type { Collider } from './api';
 import type { Lamp } from './lamps';
+import { houseRooms, openHouses } from './indoors/rooms';
+import type { RoomSite } from './indoors/site';
 import { createHalos, LampField } from './lamplight';
 import type { Land, Placement, Platform } from './land';
 import { airChunk, light, outputChunk, panoChunk } from './light';
@@ -77,6 +79,8 @@ interface Cell {
   count: number;
   /** 이어 붙인 물건마다, 가까운 모습이 들어 있는 구역의 가운데 */
   homes: { count: number; at: Vector3 }[];
+  /** 이어 붙인 집마다 꼭짓점 순서의 길이 */
+  parts: { house: number; size: number }[];
 }
 
 /** 꼭짓점마다 구역의 가운데 [x, z]를 적는다. */
@@ -98,6 +102,10 @@ export class Village {
   readonly lamps: Lamp[] = [];
   /** 굴뚝에서 연기가 나는 자리 */
   readonly smoke: Vector3[];
+  /** 들어갈 수 있는 집 */
+  readonly rooms: RoomSite[];
+  /** 집마다 가까운 모습이 들어 있는 자리 */
+  private readonly shells = new Map<number, { mesh: Mesh; start: number; count: number }[]>();
   private readonly cells: { mesh: Mesh; center: Vector3; from: number; to: number }[] = [];
 
   /** detail은 자세한 모습을 그리는 거리의 배율 */
@@ -139,15 +147,16 @@ export class Village {
           const own = keyOf(kind === 'kit' || field ? size : size * 3);
           const key = wide ? keyOf(WIDE_CELL) : own;
           let cell = cells.get(key);
-          if (!cell) cells.set(key, (cell = { kind, builder: new Builder(kind === 'leaf', true), sum: new Vector3(), count: 0, homes: [] }));
+          if (!cell) cells.set(key, (cell = { kind, builder: new Builder(kind === 'leaf', true), sum: new Vector3(), count: 0, homes: [], parts: [] }));
           if (wide) cell.homes.push({ count: geometry.getAttribute('position').count, at: centers.get(own) ?? new Vector3(item.x, 0, item.z) });
           cell.sum.add(new Vector3().setFromMatrixPosition(matrix));
           cell.count++;
+          if (level === 0 && list === buildings) cell.parts.push({ house: buildings.indexOf(item), size: geometry.getIndex()?.count ?? geometry.getAttribute('position').count });
           cell.builder.add(geometry, matrix, [Math.cos(item.heading), Math.sin(item.heading), (OFFSETS[item.type] ?? 0.6) / 12]);
         }
         if (level === 0) this.collectLamp(item, matrix);
       }
-      for (const [key, { kind, builder, sum, count, homes }] of cells) {
+      for (const [key, { kind, builder, sum, count, homes, parts }] of cells) {
         const geometry = builder.build();
         field?.bake(geometry);
         if (wide && level === 1) geometry.setAttribute('home', homesOf(homes));
@@ -158,6 +167,12 @@ export class Village {
         if (field && kind !== 'glass' && level !== 2 && (wide || list !== buildings)) mesh.layers.enable(SHADOW_LAYER);
         const center = sum.divideScalar(count);
         if (from === 0) centers.set(key, center);
+        let start = 0;
+        for (const { house, size: length } of parts) {
+          const own = this.shells.get(house) ?? [];
+          this.shells.set(house, [...own, { mesh, start, count: length }]);
+          start += length;
+        }
         const slack = size * 0.35;
         this.cells.push({ mesh, center, from: level === 2 ? from : from && !wide ? from + slack : 0, to: wide ? to : to + slack });
         this.group.add(mesh);
@@ -172,7 +187,8 @@ export class Village {
       if (field) build(buildings.filter(({ type }) => !SMALL.test(type)), beyond, Infinity, 2);
     } else build(buildings, 0, Infinity, 0);
     build(data?.items ?? [], 0, (data?.reach ?? 150) * detail, 0);
-    for (const collider of data?.colliders ?? []) land.add(collider);
+    this.rooms = houseRooms(buildings, (x, z) => land.groundAt(x, z));
+    for (const collider of openHouses(data?.colliders ?? [], this.rooms)) land.add(collider);
     this.smoke = (data?.smoke ?? []).map(({ x, y, z, over }) => new Vector3(x, levelOf(land, { y, over }), z));
     if (data?.wires) this.group.add(createWires(land, data));
     if (data?.tetrapods) this.addTetrapods(models, data.tetrapods, detail);
@@ -199,6 +215,21 @@ export class Village {
       }
     }
   }
+
+  /** 안에 들어가 있는 집의 겉모습을 감춘다. */
+  hide(house: number, on: boolean): void {
+    for (const { mesh, start, count } of this.shells.get(house) ?? []) {
+      const index = mesh.geometry.getIndex();
+      if (!index) continue;
+      let kept = this.kept.get(mesh);
+      if (!kept) this.kept.set(mesh, (kept = (index.array as Uint16Array | Uint32Array).slice()));
+      if (on) index.array.fill(0, start, start + count);
+      else (index.array as Uint16Array).set(kept.subarray(start, start + count), start);
+      index.addUpdateRange(start, count);
+      index.needsUpdate = true;
+    }
+  }
+  private readonly kept = new Map<Mesh, Uint16Array | Uint32Array>();
 
   update(eye: Vector3): void {
     for (const { near, far, box, reach } of this.coast) {

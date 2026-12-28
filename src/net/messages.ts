@@ -54,6 +54,8 @@ export interface Shared {
   /** round는 돌탑을 새로 쌓기 시작할 때마다 커진다. */
   cairn: { round: number; stones: Stone[] };
   yut: YutState | null;
+  /** 건물의 방마다 켜 놓은 것 [바꾼 횟수, 상태]. 상태의 비트: 1 전등을 끔, 2 화면, 4 색색의 조명, 8 세탁기. 16부터는 틀어 놓은 노래의 번호이다. */
+  rooms?: Record<string, [number, number]>;
   /**
    * [버스, 오픈카, 버스 라디오, 오픈카 라디오]를 바꾼 횟수. 따로 세어야 두 사람이 차를 한 대씩 동시에 세워도 둘 다 남는다.
    * Sync가 채우므로 게임은 신경 쓰지 않아도 된다.
@@ -95,7 +97,11 @@ export type GameEvent =
   | { type: 'swing'; angle: number; velocity: number }
   /** 자리 바꾸기 */
   | { type: 'swap'; step: 'ask' | 'accept' | 'decline'; to: string }
-  | { type: 'horn'; vehicle: number; down: boolean };
+  | { type: 'horn'; vehicle: number; down: boolean }
+  /** 건물 안에서 한 일. 종 울리기, 물고기 밥 주기, 인형 뽑기, 노래가 끝난 뒤의 박수 */
+  | { type: 'room'; room: number; act: 'bell' | 'feed' | 'claw' | 'clap' }
+  /** 들고 있는 음식이나 꽃다발을 건넨다. treat은 src/game/treats.ts의 번호이다. */
+  | { type: 'treat'; treat: number; to: string };
 
 export type Message =
   /** id는 열려 있는 창마다 다른 번호이다. rank가 가장 큰 사람이 방장이 되어 의견이 갈릴 때 결정한다. */

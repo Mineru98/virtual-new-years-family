@@ -19,6 +19,8 @@ import {
 import { map, SUN_AZIMUTH, pouchSpots, ROAD_HALF_WIDTH, spots, WORLD_HALF, type SpotName } from './layout';
 import { currentMap } from './map-choice';
 import { vehicles, type VehicleSpec } from '../player/vehicles';
+import type { RoomSwitches } from './indoors/keeper';
+import { outward, RoomMap, wallsOf, type RoomKind, type RoomSite } from './indoors/site';
 import type { Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
 
 /**
@@ -108,6 +110,7 @@ export class MockTerrain implements Terrain {
   resolve(position: Vector3, radius: number): boolean {
     let hit = false;
     for (const collider of this.colliders) {
+      if (collider.for === 'camera') continue;
       if (collider.type === 'box') {
         hit = this.leaveBox(collider, position, radius) || hit;
         continue;
@@ -172,7 +175,29 @@ const box = (name: string, size: [number, number, number], at: [number, number, 
   return mesh;
 };
 
+/** 시험에 쓰는 방 몇 개. 도로와 놀거리에서 떨어진 뒤쪽 땅에 나란히 있다. */
+function mockRooms(): RoomSite[] {
+  const kinds: RoomKind[] = ['cafe', 'karaoke', 'mart', 'hotel', 'ondol'];
+  const { z } = spots.spawn;
+  const row = kinds.map((_, i) => z - 26 + i * 12);
+  let { x } = spots.spawn;
+  while (row.some((at) => nearRoad(x, at).gap < 24 || dry.some((spot) => Math.hypot(spot.x - x, spot.z - at) < 18))) x -= 4;
+  return kinds.map((kind, id) => {
+    const glass = kind !== 'ondol';
+    const [w, d] = kind === 'hotel' ? [9, 7] : [6, 8];
+    return {
+      id, kind, name: kind, x, y: LAND + 0.1, z: row[id], angle: Math.PI / 2, w, d, h: 3, door: { x: 0, w: 1.4 }, glass,
+      windows: [[-w / 2, 0.2, w / 2, 3]], trim: '#333333', seed: id + 1,
+      ...(kind === 'hotel' ? { roof: { area: [-4, -d - 7, 4, -d - 0.5] as const, y: LAND + 40 } } : {}),
+    };
+  });
+}
+
 export class MockWorld implements WorldApi {
+  readonly rooms = new RoomMap(mockRooms());
+  readonly switched = new Map<number, RoomSwitches>();
+  guests: readonly Vector3[] = [];
+  onDoor: WorldApi['onDoor'] = null;
   readonly group = new Group();
   readonly terrain = new MockTerrain();
   readonly spots: Record<SpotName, Vector3>;
@@ -205,6 +230,12 @@ export class MockWorld implements WorldApi {
     this.spots = Object.fromEntries(names.map((name) => [name, place(spots[name].x, spots[name].z)])) as Record<SpotName, Vector3>;
     this.headings = Object.fromEntries(names.map((name) => [name, spots[name].heading])) as Record<SpotName, number>;
     this.pouches = pouchSpots.map(({ x, z }) => place(x, z));
+    for (const room of this.rooms.sites) {
+      for (const wall of wallsOf(room)) this.terrain.add(wall);
+      if (!room.roof) continue;
+      const [x0, z0, x1, z1] = room.roof.area;
+      this.terrain.addPlatform({ ...outward(room, (x0 + x1) / 2, (z0 + z1) / 2), half: [(x1 - x0) / 2, (z1 - z0) / 2], angle: room.angle, y: room.roof.y, surface: 'wood' });
+    }
 
     const edge = currentMap() === 'gwangalli' ? 60 : 150;
     const land = new Mesh(new PlaneGeometry(WORLD_HALF + edge, WORLD_HALF * 2).rotateX(-Math.PI / 2), paint('#b9a37f'));
@@ -316,6 +347,9 @@ export class MockWorld implements WorldApi {
     return 0;
   }
 
+  switchRoom(id: number, switches: RoomSwitches): void {
+    this.switched.set(id, switches);
+  }
   prop(name: string): Object3D {
     return this.models.get(name)?.clone() ?? new Group();
   }

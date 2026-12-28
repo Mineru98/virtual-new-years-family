@@ -142,7 +142,10 @@ export interface CarChoice {
 }
 
 /** 어느 차를 부를지 고른다. */
-export function carSheet(choices: readonly CarChoice[], onClose: () => void): HTMLElement {
+export const carSheet = (choices: readonly CarChoice[], onClose: () => void): HTMLElement => choiceSheet('차 부르기', choices, onClose);
+
+/** 몇 가지 가운데 하나를 고르는 창 */
+export function choiceSheet(title: string, choices: readonly CarChoice[], onClose: () => void): HTMLElement {
   const items = choices.map(({ name, note, icon: picture, onPick }) =>
     h(
       'button',
@@ -158,7 +161,7 @@ export function carSheet(choices: readonly CarChoice[], onClose: () => void): HT
       h('span', {}, h('b', {}, name), h('small', {}, note)),
     ),
   );
-  return sheet({ title: '차 부르기', body: h('div', { class: 'choices' }, ...items), onClose });
+  return sheet({ title, body: h('div', { class: 'choices' }, ...items), onClose });
 }
 
 /** 조작 방법. 지금 쓰는 기기에 맞는 것만 보여 준다. */

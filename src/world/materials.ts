@@ -1,6 +1,6 @@
 import { AddEquation, CustomBlending, DoubleSide, FrontSide, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, type Material, type MeshStandardMaterial, type Texture } from 'three';
 import { BAKED_MAX } from './lamplight';
-import { airChunk, leafChunk, light, litChunk, outputChunk, panoChunk, shadowChunk } from './light';
+import { airChunk, leafChunk, light, litChunk, outputChunk, panoChunk, roomChunk, shadowChunk } from './light';
 
 export type KitKind = 'kit' | 'glass' | 'leaf';
 
@@ -31,7 +31,7 @@ export const setLeafAtlas = (texture: Texture): void => {
 };
 
 /** kit.mjs의 무늬 번호에 맞춰 색과 거칠기, 높이를 바꾼다. */
-const patternChunk = /* glsl */ `
+export const patternChunk = /* glsl */ `
 uniform sampler2D uNoise;
 void applyPattern(int id, vec3 at, vec3 n, inout vec3 albedo, inout float rough, out float height, out float cavity) {
   height = 0.0;
@@ -248,6 +248,10 @@ ${shadowChunk}
 #ifndef LEAF
 ${patternChunk}
 #endif
+#if !defined(MERGED) && !defined(LEAF)
+#define ROOMY
+${roomChunk}
+#endif
 ${reflectChunk}
 void main() {
   vec3 N = normalize(vN.xyz);
@@ -297,12 +301,25 @@ void main() {
   vec3 f0 = mix(vec3(0.04), albedo, metal);
   vec3 F = fresnelOf(f0, rough, nv);
   vec3 lit = ambient(N) * ao + uSun * max(dot(N, uSunDir), 0.0) * seen + lampLight(vAt.xyz, N, 0.12);
+  float inRoom = 0.0;
+  #ifdef ROOMY
+  vec3 q = roomLocal(vAt.xyz);
+  inRoom = roomShare(q);
+  if (inRoom > 0.0) {
+    lit = roomLight(q, N) * ao + roomSun(vAt.xyz, q, uSunAngle) * max(dot(N, uSunDir), 0.0);
+    seen = 0.0;
+  }
+  #endif
   #ifdef MERGED
   lit += farLamps(dist);
   #endif
   vec3 color = albedo * (1.0 - metal) * lit * (1.0 - F);
   vec3 R = reflect(-V, N);
-  color += mirrored(R, rough) * F * min(ao * 1.15, 1.0);
+  vec3 around = mirrored(R, rough);
+  #ifdef ROOMY
+  if (inRoom > 0.0) around = mix(lit * 0.45, around, roomOutlook(q, roomTurned(R), 0.2));
+  #endif
+  color += around * F * min(ao * 1.15, 1.0);
   vec3 gloss = uSun * seen * specular(N, V, uSunDir, max(rough, 0.09));
   for (int i = 0; i < 2; i++) {
     vec3 to = uLampAt[i].xyz - vAt.xyz;
@@ -330,7 +347,7 @@ void main() {
   color += vAlbedo.rgb * emit * 2.4;
   #ifdef GLASS
   alpha = clamp(max(F.r, 0.16) + dot(gloss * F, vec3(0.3)) + emit, 0.0, 1.0);
-  color = mirrored(R, rough) * F + gloss * F * 1.4 + albedo * lit * 0.12 + vAlbedo.rgb * emit * 2.4;
+  color = around * F + gloss * F * 1.4 + albedo * lit * 0.12 + vAlbedo.rgb * emit * 2.4;
   color = mix(color, vAir * alpha, vFog);
   #endif
   #endif
@@ -392,7 +409,7 @@ export function lightStandard(material: Material, shadows: boolean): void {
   vAirTint = airColor(vWorldAt - cameraPosition);`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWorldAt, vAirTint;\nvarying float vAirShare, vLift;\nuniform float uSunAngle;\n${panoChunk}\n${litChunk}\n${shadowChunk}\n${reflectChunk}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWorldAt, vAirTint;\nvarying float vAirShare, vLift;\nuniform float uSunAngle;\n${panoChunk}\n${litChunk}\n${shadowChunk}\n${roomChunk}\n${reflectChunk}`)
       .replace(
         '#include <opaque_fragment>',
         /* glsl */ `
@@ -409,9 +426,15 @@ export function lightStandard(material: Material, shadows: boolean): void {
     // 해를 등진 얼굴이 어둡지 않게, 카메라 쪽에서 반사판을 댄 것처럼 비춘다.
     lit += (uAmbUp * 0.4 + uAmbAway * 0.8 + uAmbSun * 0.12) * nv * (0.45 + 0.35 * max(dot(-V, uSunDir), 0.0));
     float rim = pow(1.0 - nv, 3.0);
+    vec3 q = roomLocal(vWorldAt);
+    float inRoom = roomShare(q);
+    if (inRoom > 0.0) {
+      lit = roomLight(q, N) * (0.78 + 0.32 * nv) + roomSun(vWorldAt, q, uSunAngle) * wrap;
+      seen = 0.0;
+    }
     vec3 back = uSun * seen * rim * pow(max(dot(-V, uSunDir), 0.0), 2.0) * 1.6;
     outgoingLight = diffuseColor.rgb * (lit + back) + totalEmissiveRadiance;
-    outgoingLight += skyAt(normalize(vec3(N.x, abs(N.y) + 0.1, N.z)), 5.0) * rim * 0.1 * grounded;
+    outgoingLight += skyAt(normalize(vec3(N.x, abs(N.y) + 0.1, N.z)), 5.0) * rim * 0.1 * grounded * (1.0 - inRoom);
     outgoingLight += uSun * seen * specular(N, V, uSunDir, max(roughnessFactor, 0.35)) * 0.06;
     outgoingLight = mix(outgoingLight, vAirTint, vAirShare);
   }

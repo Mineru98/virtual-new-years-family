@@ -12,9 +12,12 @@ import { createFar } from './far';
 import { Garage, SHADOW_BIAS } from './garage';
 import { Grass } from './grass';
 import { Ground, groundUniforms } from './ground';
+import { RoomKeeper, type RoomSwitches } from './indoors/keeper';
+import { digUnder, houseRooms } from './indoors/rooms';
+import { contains, outward, RoomMap, type RoomSite } from './indoors/site';
 import { LampBoard } from './lamps';
 import { Land } from './land';
-import { map, mapFolder, pouchSpots, spots, type SpotName } from './layout';
+import { map, mapFolder, pouchSpots, spots, WORLD_HALF, type SpotName } from './layout';
 import { light } from './light';
 import { currentMap } from './map-choice';
 import { lightStandard, setLeafAtlas, type KitOptions } from './materials';
@@ -65,11 +68,14 @@ export class World implements WorldApi {
   readonly particles: Particles;
   readonly hearts: Hearts;
   readonly prints: Prints;
+  readonly rooms: RoomMap;
+  guests: readonly Vector3[] = [];
 
   private readonly parts = new Map<string, Object3D>();
   private readonly boats: { object: Object3D; heading: number; phase: number }[] = [];
   private readonly lamps = new LampBoard();
   private readonly garage: Garage;
+  private readonly keeper: RoomKeeper;
   private readonly view = new LazyView();
   private readonly shadows: DynamicShadows | null;
   private readonly show: DroneShow;
@@ -135,12 +141,26 @@ export class World implements WorldApi {
     for (const place of [this.bridge, city]) if (place) this.group.add(place.group);
     if (currentMap() === 'village') this.group.add(createParking(terrain));
     this.placeHeroes();
+    this.rooms = new RoomMap([...(city?.rooms ?? []), ...village.rooms]);
+    addFloors(terrain, this.rooms.sites);
     this.group.traverse((node) => {
       if (NIGHT_ONLY.has(node.name)) this.nightly.push(node);
     });
     this.show = new DroneShow(engine);
     this.mirror = new Mirror(engine);
     this.group.add(this.show.points);
+    // 게임이 나중에 붙이는 물건은 방 안에서도 보여야 하므로 바깥 풍경만 따로 묶는다.
+    const outside = new Group();
+    outside.add(...this.group.children);
+    this.group.add(outside);
+    this.keeper = new RoomKeeper({
+      rooms: this.rooms,
+      parent: this.group,
+      outside,
+      tier: quality.tier,
+      shadows: quality.shadow > 0,
+      reveal: ({ id, house }, on) => (house === undefined ? city?.open(id, on) : village.hide(house, on)),
+    });
     engine.scene.add(this.group);
   }
 
@@ -177,6 +197,7 @@ export class World implements WorldApi {
       land.add({ type: 'circle', x: pine[0], z: pine[1], r: 0.26 * pine[4] });
     }
     if (models.has('bell')) addPavilionFloor(land);
+    clearPlants(land, [...(city?.rooms ?? []), ...houseRooms(village?.buildings ?? [], () => 0)]);
     const clock = new Atmosphere(renderer, table, quality.sky);
     const world = new World(
       engine,
@@ -199,6 +220,7 @@ export class World implements WorldApi {
     const { scene, camera, renderer } = this.engine;
     camera.position.copy(this.spots.spawn).add(this.rise);
     camera.updateMatrixWorld();
+    this.keeper.warm();
     this.update(0, 0, camera.position, camera.position);
     const before: [Object3D, boolean, boolean, number][] = [];
     scene.traverse((node) => {
@@ -215,6 +237,17 @@ export class World implements WorldApi {
       node.frustumCulled = culled;
       if (count === 0) (node as InstancedMesh).count = 0;
     }
+  }
+
+  switchRoom(id: number, switches: RoomSwitches): void {
+    this.keeper.set(id, switches);
+  }
+
+  get onDoor() {
+    return this.keeper.onDoor;
+  }
+  set onDoor(call: ((site: RoomSite, open: boolean) => void) | null) {
+    this.keeper.onDoor = call;
   }
 
   waterAt(x: number, z: number): number {
@@ -259,6 +292,7 @@ export class World implements WorldApi {
     this.village.update(camera);
     this.bridge?.update(camera, time);
     this.city?.update(camera);
+    this.keeper.update(dt, view, focus, this.guests);
     if (this.view.update(view)) {
       this.woods.update(this.view, camera);
       this.grass.update(this.view, camera, view.getWorldDirection(this.ahead));
@@ -462,6 +496,27 @@ function addPavilionFloor(land: Land): void {
   const step = (lz: number, half: [number, number], y: number) => land.addPlatform({ x: x + lz * Math.sin(angle), z: z + lz * Math.cos(angle), half, angle, y: ground + y, surface: 'rock' });
   step(0, [3.3, 3.3], 0.61);
   for (const side of [-1, 1]) for (const [lz, y] of [[3.55, 0.45], [3.87, 0.3], [4.19, 0.15]]) step(side * lz, [1.15, 0.18], y);
+}
+
+/** 방 안에 돋아난 풀과 돌을 치운다. */
+function clearPlants(land: Land, rooms: readonly RoomSite[]): void {
+  const map = new RoomMap(rooms);
+  const outdoors = ([x, z]: readonly number[]) => !map.near(x, z).some((room) => contains(room, x, z, 0.6));
+  land.data.shrubs = land.data.shrubs.filter(outdoors);
+  land.data.rocks = land.data.rocks.filter(outdoors);
+}
+
+/** 방과 옥상의 바닥 */
+function addFloors(land: Land, rooms: readonly RoomSite[]): void {
+  digUnder(land.heights, WORLD_HALF * 2, WORLD_HALF, rooms.filter((room) => !room.glass));
+  for (const room of rooms) {
+    // 가게는 문턱까지 바닥이 이어진다.
+    const front = room.glass ? 0.44 : 0;
+    land.addPlatform({ ...outward(room, 0, (front - room.d) / 2), half: [room.w / 2, (front + room.d) / 2], angle: room.angle, y: room.y, surface: 'wood' });
+    if (!room.roof) continue;
+    const [x0, z0, x1, z1] = room.roof.area;
+    land.addPlatform({ ...outward(room, (x0 + x1) / 2, (z0 + z1) / 2), half: [(x1 - x0) / 2, (z1 - z0) / 2], angle: room.angle, y: room.roof.y, surface: 'wood' });
+  }
 }
 
 /** 땅 위로 올라가서 걸을 수 있는 구조물 */

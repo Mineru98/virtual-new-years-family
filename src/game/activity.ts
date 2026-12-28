@@ -38,7 +38,7 @@ export interface Action {
 }
 
 /** 손에 든 물건의 번호. 다른 사람에게 보내서 같은 물건을 들려 준다. */
-export const ITEM = { none: 0, roast: 1, sparkler: 2, kite: 3, bread: 4, bowl: 5, envelope: 6, yut: 7 } as const;
+export const ITEM = { none: 0, roast: 1, sparkler: 2, kite: 3, bread: 4, bowl: 5, envelope: 6, yut: 7, treat: 8 } as const;
 
 /** 같은 방에 있는 다른 가족 한 사람. 화면에 보이는 동안에만 목록에 들어 있다. */
 export interface Member {
@@ -71,6 +71,8 @@ export interface Stage {
   say(text: string): void;
   /** 월드의 한 자리에서 떠오르는 짧은 글 */
   float(text: string, at: Vector3): void;
+  /** 화면을 잠깐 어둡게 한 사이에 run을 한다. 문을 지나 다른 곳으로 옮길 때 쓴다. */
+  blink(run: () => void): void;
   /** 걷기 대신 유지하고 있는 동작 */
   readonly held: ClipName | null;
   /** 걷기 대신 정해진 동작을 유지한다. null이면 다시 걷는다. */

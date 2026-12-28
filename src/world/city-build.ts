@@ -1,5 +1,6 @@
 import type { Collider } from './api';
 import type { Shopfront } from './city-data';
+import type { RoomSite } from './indoors/site';
 import { seeded } from './city-data';
 import { Frame, KIND, tintOf, type Paint, type Shell } from './city-mesh';
 import { BULB, DARK, FROST, METAL, plain, WHITE, WOOD, type Parts, type SignStyle } from './city-parts';
@@ -74,11 +75,22 @@ export interface Site {
   /** 늘 그리는 것과 가까이에서만 그리는 것 */
   base: Shell;
   near: Shell;
+  /** 1층의 가게마다 들어갈 수 있는 방. 없으면 문을 닫은 가게이다. */
+  rooms?: readonly (RoomSite | undefined)[];
+}
+
+/** 멀리서 가게의 안쪽을 대신하는 그림 한 장. 진짜 방이 보이는 동안 숨긴다. */
+export interface ShopPanel {
+  shell: Shell;
+  quad: number;
 }
 
 const pick = <T>(r: () => number, list: readonly T[]): T => list[Math.floor(r() * list.length)];
 
 export class Mason {
+  /** 방의 번호마다 가게의 그림 */
+  readonly panels = new Map<number, ShopPanel>();
+
   constructor(private readonly parts: Parts) {}
 
   /** 앞이 트인 옆벽과 뒷벽에는 창을 낸다. 골목에 가린 벽은 창이 거의 없는 채로 둔다. */
@@ -110,7 +122,12 @@ export class Mason {
       const look = LOOKS[room] ?? LOOKS.mart;
       const a = x0 + i * unit;
       const b = a + unit;
-      parts.shop(base, frame, a + 0.24, b - 0.24, 0.1, deep, room, look.glass, r() < 0.94 ? 0.85 + r() * 0.15 : 0.12, seed + i * 11);
+      const inside = site.rooms?.[i];
+      if (inside) this.panels.set(inside.id, { shell: base, quad: base.quads });
+      // 들어갈 수 없는 가게는 불이 꺼져 있다.
+      parts.shop(base, frame, a + 0.24, b - 0.24, 0.1, deep, room, look.glass, inside ? 0.85 + r() * 0.15 : 0.08, seed + i * 11);
+      // 문 앞을 비워 두는 자리(건물 좌표의 x)
+      const door = inside ? (a + b) / 2 + inside.door.x : null;
       for (const [p, q] of [[a, a + 0.24], [b - 0.24, b]]) {
         base.quad(frame, [p, 0, z], [q, 0, z], [q, 3.2, z], [p, 3.2, z], [p / 3.6, 0, q / 3.6, 1], { ...trim, ao: [0.75, 1] });
       }
@@ -128,13 +145,14 @@ export class Mason {
         near.box(frame, x - 0.07, 2.98, z + 0.1, x + 0.07, 3.03, z + 0.24, BULB, 'fd');
         parts.glow(frame, [x, 2.95, z + 0.2], '#ffc47a', 0.9, 0.5);
       }
-      this.terrace(site, room, [a, b], z, r);
+      this.terrace(site, room, [a, b], z, r, door);
       if (r() < 0.35 && ICONS[word]) parts.sign(near, frame.inner(b - 0.3, 2.55, z + 0.5, Math.PI / 2), '', { size: 0.42, mode: 0, board: style.board, ink: style.ink, icon: ICONS[word], power: 0.7, depth: 0.12 });
     });
   }
 
   /** 가게 앞의 작은 물건들 */
-  private terrace(site: Site, room: string, [a, b]: readonly [number, number], z: number, r: () => number): void {
+  private terrace(site: Site, room: string, [a, b]: readonly [number, number], z: number, r: () => number, door: number | null): void {
+    const clear = (x: number, half: number) => door === null || Math.abs(x - door) > half + 0.75;
     const { frame, near } = site;
     const { parts } = this;
     const solid = (x: number, d: number, radius: number): Collider => {
@@ -155,6 +173,7 @@ export class Mason {
     const mid = (a + b) / 2;
     if (room === 'cafe' || room === 'bakery') {
       for (const x of [a + 0.9, b - 0.9]) {
+        if (!clear(x, 0.85)) continue;
         const d = z + 1.35;
         near.tube(frame, [x, 0, d], 0.03, [x, 0.72, d], 0.03, 5, DARK);
         near.tube(frame, [x, 0.7, d], 0.36, [x, 0.74, d], 0.36, 10, WOOD, true);
@@ -170,6 +189,7 @@ export class Mason {
     } else if (room === 'seafood') {
       // 가게 앞에 내놓은 수족관
       for (let i = 0, x = a + 0.35; x < mid - 0.5 && i < 3; i++, x += 1.25) {
+        if (!clear(x + 0.57, 0.6)) continue;
         near.box(frame, x, 0, z + 0.05, x + 1.15, 0.5, z + 0.75, METAL, 'frl');
         near.box(frame, x, 0.5, z + 0.05, x + 1.15, 1.2, z + 0.75, plain('#3fb6c8', { rough: 0.12, e: 0.55 }), 'frlt');
         near.box(frame, x - 0.02, 1.2, z + 0.03, x + 1.17, 1.27, z + 0.77, METAL);
@@ -181,13 +201,14 @@ export class Mason {
     } else if (room === 'flower') {
       for (let i = 0; i < 5; i++) {
         const x = a + 0.5 + i * 0.42;
+        if (!clear(x, 0.15)) continue;
         near.box(frame, x - 0.15, 0, z + 0.12, x + 0.15, 0.34, z + 0.42, plain(pick(r, ['#8d9399', '#c9bfae', '#a5694a'])));
         near.tube(frame, [x, 0.34, z + 0.27], 0.2, [x, 0.62, z + 0.27], 0.1, 6, plain(pick(r, ['#c94f63', '#e7b8c4', '#e3c14e', '#f1efe8', '#9a62ac']), { rough: 0.9 }), true);
       }
     } else if (r() < 0.7) pot(r() < 0.5 ? a + 0.2 : b - 0.2, z + 0.5, 0.85);
     if (r() < 0.55) {
       // 입간판
-      const x = mid + (r() - 0.5) * 1.6;
+      const x = door === null ? mid + (r() - 0.5) * 1.6 : door + (door > mid ? -1 : 1) * (1.15 + r() * 0.3);
       const at = frame.inner(x, 0, z + 1.9, (r() - 0.5) * 0.5);
       parts.solids.push(solid(x, z + 1.9, 0.28));
       for (const side of [0, Math.PI]) {
@@ -403,7 +424,7 @@ export class Mason {
   private canopy(site: Site): void {
     const { frame, hx, hz, near } = site;
     const { parts } = this;
-    const x = -hx + (2 * hx) / 4;
+    const x = site.rooms?.[0] ? -hx + 0.24 + site.rooms[0].w / 2 + site.rooms[0].door.x : -hx + (2 * hx) / 4;
     near.box(frame, x - 2, 3.05, hz, x + 2, 3.24, hz + 2.4, plain('#2f2a26', { rough: 0.4, metal: 0.3 }), 'frltd');
     near.box(frame, x - 1.8, 3.03, hz + 0.2, x + 1.8, 3.055, hz + 2.2, plain('#ffdcae', { e: 0.8 }), 'd');
     this.led(near, frame, x - 2, 3.1, hz + 2.41, x + 2, 3.18, hz + 2.41, '#ffce8c', 0, 1, 0.9);

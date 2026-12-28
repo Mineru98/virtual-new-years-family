@@ -12,8 +12,10 @@ import { Parts } from './city-parts';
 import { Skyline } from './city-skyline';
 import { Street } from './city-street';
 import type { Lamp } from './lamps';
+import { digUnder, shopKey, shopRooms, shopWalls } from './indoors/rooms';
+import type { RoomSite } from './indoors/site';
 import type { Land } from './land';
-import { mapFolder } from './layout';
+import { mapFolder, WORLD_HALF } from './layout';
 import { dataTexture, release } from './textures';
 
 export interface City {
@@ -24,6 +26,10 @@ export interface City {
   colliders: Collider[];
   /** 가까운 곳의 자세한 모습만 켠다. eye는 카메라의 자리이다. */
   update(eye: Vector3): void;
+  /** 들어갈 수 있는 가게 */
+  rooms: RoomSite[];
+  /** 가게의 그림을 감추고 진짜 방이 보이게 한다. */
+  open(room: number, on: boolean): void;
 }
 
 export interface CityOptions {
@@ -45,6 +51,7 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   const parts = new Parts(data);
   const mason = new Mason(parts);
   const skyline = new Skyline(land, data);
+  const rooms = shopRooms(data, (i) => skyline.groundOf(i), (x, z) => land.groundAt(x, z));
   const interior = quality.tier > 0;
   const cells = data.layers.map(([, w, h]) => [w, h] as const);
   const material = cityMaterial(textures, cells, { interior, loft: parts.layer('loft') });
@@ -66,21 +73,21 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   };
   const nearAt = (x: number, z: number) => shell(nears, nearKey(x, z));
 
-  const site = (i: number, base: Shell, near: Shell): Site => {
+  const site = (i: number, base: Shell, near: Shell, shops: readonly string[] = []): Site => {
     const [x, z, hx, hz, a, height] = footprints[i];
     const y = skyline.groundOf(i);
     base.shade = near.shade = skyline.shadeOf(i);
     base.ground = near.ground = y;
-    return { frame: new Frame(x, y, z, a), hx, hz, height, foot: Math.max(0.3, y - skyline.footOf(i) + 0.4), seed: i * 13 + 5, base, near };
+    return { frame: new Frame(x, y, z, a), hx, hz, height, foot: Math.max(0.3, y - skyline.footOf(i) + 0.4), seed: i * 13 + 5, base, near, rooms: shops.map((_, k) => rooms.get(shopKey(i, k))) };
   };
 
   for (const front of data.front) {
     const [x, z] = footprints[front.i];
-    mason.front(site(front.i, shell(bases, `row/${wedge(x, z, 6)}`), nearAt(x, z)), front);
+    mason.front(site(front.i, shell(bases, `row/${wedge(x, z, 6)}`), nearAt(x, z), front.shops), front);
   }
   for (const [i, style, floors, shops] of data.mid) {
     const [x, z] = footprints[i];
-    mason.middle(site(i, shell(bases, x > 190 ? 'marine' : `row/${wedge(x, z, 6)}`), nearAt(x, z)), style, floors, shops);
+    mason.middle(site(i, shell(bases, x > 190 ? 'marine' : `row/${wedge(x, z, 6)}`), nearAt(x, z), shops), style, floors, shops);
   }
   const district = (z: number) => `town/${z < -150 ? 'north' : z > 150 ? 'south' : 'hill'}`;
   for (const [i, slab, floors, number] of data.blocks) {
@@ -115,10 +122,12 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
     return made;
   };
   const homes: Mesh[] = [];
+  const built = new Map<Shell, Mesh>();
   for (const [key, from] of bases) {
     if (from.empty) continue;
     const made = mesh(from, `city/${key}`, material, 6);
     if (/^homes.*(north|south)$/.test(key)) homes.push(made);
+    built.set(from, made);
   }
   const details = [...nears].filter(([, from]) => !from.empty).map(([key, from]) => ({ made: mesh(from, `city-near/${key}`, material, 4), back: key.endsWith('1') }));
   mesh(floor, 'city-floor', floorMaterial, 19);
@@ -132,13 +141,33 @@ export async function createCity({ assets, land, quality, pointScale }: CityOpti
   }
 
   const colliders: Collider[] = [...street.colliders, ...parts.solids];
-  for (const [x, z, hx, hz, a] of footprints) colliders.push({ type: 'box', x, z, half: [hx, hz], angle: a });
+  const shopsOf = new Map<number, readonly string[]>([...data.front.map(({ i, shops }) => [i, shops] as const), ...data.mid.map(([i, , , shops]) => [i, shops] as const)]);
+  footprints.forEach((footprint, i) => {
+    const [x, z, hx, hz, a] = footprint;
+    const inside = (shopsOf.get(i) ?? []).map((_, k) => rooms.get(shopKey(i, k)));
+    if (inside.some(Boolean)) colliders.push(...shopWalls(footprint, inside));
+    else colliders.push({ type: 'box', x, z, half: [hx, hz], angle: a });
+  });
+  // 건물의 높이를 모두 잰 뒤에 땅을 고른다.
+  digUnder(land.heights, 1024, WORLD_HALF, rooms.values());
   const { lamps } = street;
   const reach = REACH[quality.tier];
   return {
     group,
     lamps,
     colliders,
+    rooms: [...rooms.values()],
+    open(room, on) {
+      const panel = mason.panels.get(room);
+      const index = panel && built.get(panel.shell)?.geometry.getIndex();
+      if (!panel || !index) return;
+      const first = panel.quad * 4;
+      const start = panel.quad * 6;
+      // 넓이가 없는 삼각형은 그려지지 않는다.
+      (index.array as Uint16Array).set(on ? [first, first, first, first, first, first] : [first, first + 1, first + 2, first, first + 2, first + 3], start);
+      index.addUpdateRange(start, 6);
+      index.needsUpdate = true;
+    },
     update(eye) {
       // 해변과 산책로에서는 앞줄의 건물이 가려서 멀리 있는 낮은 집이 보이지 않는다.
       const hidden = eye.y < 13 && eye.x > 2 && eye.x < 150 && Math.abs(eye.z) < 190;

@@ -1,12 +1,13 @@
 import { Quaternion, Vector3 } from 'three';
+import { ROOM_SEATS, SEATS_PER_ROOM } from '../world/indoors/site';
 import type { Avatar } from '../player/avatar';
 
 /**
  * 앉은 자리의 번호. 이 번호를 보내면 다른 화면에서도 정확히 그 자리에 앉는다.
  * 여러 명이 앉는 것은 첫 번째 번호이다. 버스는 10(운전석)..17, 오픈카는 20(운전석)..21, 그네는 30..31, 모닥불은 40..47,
- * 벤치는 하나에 두 자리씩 50부터, 윷놀이 돗자리는 70..77이다.
+ * 벤치는 하나에 두 자리씩 50부터, 윷놀이 돗자리는 70..77, 건물 안의 자리는 방마다 열여섯 자리씩 1000부터이다.
  */
-export const PLACE = { ground: 0, bus: 10, roadster: 20, swing: 30, fire: 40, bench: 50, mat: 70 } as const;
+export const PLACE = { ground: 0, bus: 10, roadster: 20, swing: 30, fire: 40, bench: 50, mat: 70, room: ROOM_SEATS } as const;
 
 /** 차에 탄 자리이면 차의 번호(0 버스, 1 오픈카), 아니면 -1 */
 export const vehicleOf = (place: number): number => (place >= PLACE.bus && place < PLACE.bus + 8 ? 0 : place >= PLACE.roadster && place < PLACE.roadster + 2 ? 1 : -1);
@@ -18,6 +19,7 @@ export const inBack = (place: number): boolean => place >= PLACE.bus + 2 && plac
 
 /** 함께 앉는 자리의 묶음 [첫 번째 번호, 자리의 수]. 자리가 겹치면 같은 묶음의 빈자리로 옮긴다. */
 export function groupOf(place: number): readonly [first: number, count: number] {
+  if (place >= PLACE.room) return [place - ((place - PLACE.room) % SEATS_PER_ROOM), SEATS_PER_ROOM];
   if (place >= PLACE.mat) return [PLACE.mat, 8];
   if (place >= PLACE.bench) return [place - ((place - PLACE.bench) % 2), 2];
   if (place >= PLACE.fire) return [PLACE.fire, 8];
@@ -27,7 +29,12 @@ export function groupOf(place: number): readonly [first: number, count: number] 
 }
 
 /** 다리를 펴고 앉는 의자가 아니라 바닥에 앉는 자리인지 여부 */
-export const onFloor = (place: number): boolean => place >= PLACE.mat && place < PLACE.mat + 8;
+export const onFloor = (place: number): boolean => (place >= PLACE.mat && place < PLACE.mat + 8) || cushions.has(place);
+/** 온돌방의 방석처럼 바닥에 앉는 실내의 자리. 방에 다가갈 때 채워진다(visits.ts). */
+export const cushions = new Set<number>();
+
+/** 방의 번호. 실내의 자리가 아니면 -1이다. */
+export const roomOf = (place: number): number => (place >= PLACE.room ? Math.floor((place - PLACE.room) / SEATS_PER_ROOM) : -1);
 
 export interface Seat {
   /** 앉는 면의 가운데. 키가 다른 사람도 엉덩이가 이 자리에 닿도록, 캐릭터의 원점은 avatar.seatHeight만큼 아래에 놓는다. */
@@ -43,6 +50,9 @@ const UP = new Vector3(0, 1, 0);
 export class Seats {
   private readonly places = new Map<number, { locate: Locate; seat: Seat }>();
 
+  /** 아직 모르는 자리를 물으면 부른다. 건물 안의 자리는 필요할 때 만든다. */
+  prepare: ((place: number) => void) | null = null;
+
   add(place: number, locate: Locate): void {
     this.places.set(place, { locate, seat: { at: new Vector3(), turn: new Quaternion() } });
   }
@@ -56,6 +66,7 @@ export class Seats {
   }
 
   find(place: number): Seat | null {
+    if (!this.places.has(place)) this.prepare?.(place);
     const entry = this.places.get(place);
     if (!entry) return null;
     entry.locate(entry.seat);

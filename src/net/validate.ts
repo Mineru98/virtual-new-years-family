@@ -14,7 +14,9 @@ export const POUCHES = 12;
 /** 사람마다 세는 표에 남기는 사람 수. 다녀간 사람까지 넉넉히 담는다. */
 export const COUNTS_KEPT = 16;
 
-const SEATS = 100;
+/** 자리의 번호는 이보다 작다(src/game/seats.ts). */
+const SEATS = 10000;
+export const ROOMS_KEPT = 48;
 /** 2100년. 엉터리 시각이 적힌 편지가 늘 가장 새것이 되어 다른 편지를 밀어내지 않게 한다. */
 const LATEST_TIME = 4.1e12;
 
@@ -68,6 +70,12 @@ const isYut = (value: unknown): value is YutState =>
   value.pieces.every(isPieces) &&
   isWhole(value.winner, -1, 1);
 
+const isRooms = (value: unknown): value is NonNullable<Shared['rooms']> => {
+  if (!isObject(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= ROOMS_KEPT && entries.every(([key, state]) => /^\d{1,4}$/.test(key) && Array.isArray(state) && state.length === 2 && isCount(state[0], 1e9) && isCount(state[1], 255));
+};
+
 const isPair = <T>(value: unknown, check: (item: unknown) => item is T): value is [T, T] => Array.isArray(value) && value.length === 2 && value.every(check);
 
 export const isShared = (value: unknown): value is Shared =>
@@ -81,6 +89,7 @@ export const isShared = (value: unknown): value is Shared =>
   isCount(value.cairn.round) &&
   isList(value.cairn.stones, STONES, isStone) &&
   (value.yut === null || isYut(value.yut)) &&
+  (value.rooms === undefined || isRooms(value.rooms)) &&
   (value.marks === undefined || (Array.isArray(value.marks) && value.marks.length === 4 && value.marks.every((mark) => isCount(mark, 1e9))));
 
 export const isClock = (value: unknown): value is ClockData => isTuple(value, 3) && isCount(value[0]) && isCount(value[1], 1) && value[2] >= -2 && value[2] <= 2;
@@ -115,6 +124,10 @@ const isEvent = (value: unknown): value is GameEvent => {
       return oneOf(value.step, 'ask', 'accept', 'decline') && isId(value.to);
     case 'horn':
       return isCount(value.vehicle, 1) && typeof value.down === 'boolean';
+    case 'room':
+      return isCount(value.room, 9999) && oneOf(value.act, 'bell', 'feed', 'claw', 'clap');
+    case 'treat':
+      return isCount(value.treat, 99) && isId(value.to);
     default:
       return false;
   }

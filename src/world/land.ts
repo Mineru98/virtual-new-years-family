@@ -231,6 +231,7 @@ export class Land implements Terrain {
   /** 카메라가 큰 장애물 안으로 들어가는지 본다. 가는 나무나 기둥은 무시한다. */
   private blocked(x: number, y: number, z: number, radius: number): boolean {
     for (const c of this.grid[cell(z) * CELLS + cell(x)] ?? []) {
+      if (c.for === 'body') continue;
       if (c.type === 'circle') {
         if (c.r > 0.9 && Math.hypot(x - c.x, z - c.z) < c.r + radius && y < this.groundAt(c.x, c.z) + c.r * 1.6) return true;
         continue;
@@ -320,6 +321,7 @@ const cell = (v: number): number => Math.max(0, Math.min(CELLS - 1, Math.floor((
 const cellOf = (x: number, z: number): number => cell(z) * CELLS + cell(x);
 
 function pushOut(c: Collider, position: Vector3, radius: number): boolean {
+  if (c.for === 'camera') return false;
   const dx = position.x - c.x;
   const dz = position.z - c.z;
   if (c.type === 'circle') {

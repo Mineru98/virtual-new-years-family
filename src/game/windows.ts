@@ -14,7 +14,7 @@ import { pouchNotes } from './pouches';
 import type { SunClock } from './sun-clock';
 import type { Travel } from './travel';
 import type { Walker } from './walker';
-import { whereabouts, whereIs } from './whereabouts';
+import { roomName, whereabouts, whereIs } from './whereabouts';
 
 export interface WindowParts {
   sync: SyncApi;
@@ -44,11 +44,11 @@ export class Windows {
     const { me } = sync;
     const { x, z } = walker.motion.position;
     return [
-      { id: sync.id, name: me.name, figure: me.figure, tint: me.tint, away: false, where: whereabouts(walker.place, 0, x, z), go: null },
+      { id: sync.id, name: me.name, figure: me.figure, tint: me.tint, away: false, where: whereabouts(walker.place, 0, x, z, roomName(this.parts.world.rooms, x, z)), go: null },
       ...sync.peers.map(({ id, profile }) => {
         const { name, figure, tint, away } = profile;
         const member = crew.member(id);
-        return { id, name, figure, tint, away, where: member ? whereIs(member) : '들어오는 중', go: member ? travel.wayTo(member) : null };
+        return { id, name, figure, tint, away, where: member ? whereIs(member, this.parts.world.rooms) : '들어오는 중', go: member ? travel.wayTo(member) : null };
       }),
     ];
   }
@@ -58,7 +58,7 @@ export class Windows {
     open((close) => familySheet({ read: () => this.people(), limit: FAMILY_LIMIT, onGo: (id) => travel.goBeside(id), onLook: () => this.look(), onInvite, onClose: close }));
   }
 
-  private look(): void {
+  look(): void {
     const { open, sync, me, onLook } = this.parts;
     const taken = () => new Map(sync.peers.map(({ profile }) => [profile.tint, profile.name]));
     open((close) => lookSheet({ figure: me.figure, tint: me.tint }, taken, onLook, close));

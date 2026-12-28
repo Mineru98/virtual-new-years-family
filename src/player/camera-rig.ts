@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import type { Terrain } from '../world/api';
+import { inward, outward, type RoomSite } from '../world/indoors/site';
 import type { CarBody } from './car-physics';
 import type { Input } from './input';
 import { wrapAngle } from './motion';
@@ -28,6 +29,8 @@ const CHASE = { backBySpeed: 0.11, look: 0.58 };
 const EYE = { ahead: 0.02, tilt: 0.21, tiltTall: 0.17 };
 /** 볼거리를 바라보기 시작할 때까지 화면을 건드리지 않고 기다리는 시간(초) */
 const CURIOUS_AFTER = 2.6;
+/** 방 안에서 물러서는 거리(m) */
+const INDOORS = 3.3;
 
 const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 
@@ -59,6 +62,9 @@ export class CameraRig {
   calm = false;
   /** 드론쇼나 해돋이처럼 모두가 바라볼 만한 것의 방향. 화면을 끌지 않고 가만히 있으면 천천히 그쪽을 본다. */
   interest: { yaw: number; pitch: number } | null = null;
+
+  /** 들어와 있는 방. 카메라가 벽과 천장을 뚫고 나가지 않는다. */
+  indoors: RoomSite | null = null;
 
   private readonly position = new Vector3();
   private readonly target = new Vector3();
@@ -132,6 +138,7 @@ export class CameraRig {
       this.goal.copy(shot.position);
       this.goalTarget.copy(shot.target);
       rigid = shot.rigid ?? false;
+      if (this.indoors) this.keepInside(this.indoors);
       if (shot.fov !== undefined) fov = shot.fov - this.baseFov;
     } else if (view === 'cabin' && subject.seat && subject.turn) {
       fov = this.cabin(dt, subject.seat, subject.turn, subject.car?.heading ?? subject.heading, subject.driving);
@@ -213,11 +220,38 @@ export class CameraRig {
     }
 
     this.goalTarget.set(focus.x + company.x, focus.y + eyes + (sitting ? -0.14 : ABOVE_EYES), focus.z + company.z);
-    const distance = this.distance + spread;
+    const distance = this.indoors ? Math.min(this.distance, INDOORS) : this.distance + spread;
     const flat = Math.cos(this.pitch) * distance;
     const height = 0.55 - Math.sin(this.pitch) * distance;
     this.goal.set(this.goalTarget.x - Math.sin(this.yaw) * flat, this.goalTarget.y + height, this.goalTarget.z - Math.cos(this.yaw) * flat);
-    this.keepClear(MIN_CLEARANCE, 0.35);
+    if (this.indoors) this.keepInside(this.indoors);
+    else this.keepClear(MIN_CLEARANCE, 0.35);
+  }
+
+  /** 방 안에 머물게 한다. 유리로 된 앞면으로는 나가서 안을 들여다볼 수 있다. */
+  private keepInside(site: RoomSite): void {
+    const { goal, goalTarget } = this;
+    const from = inward(site, goalTarget.x, goalTarget.z);
+    const to = inward(site, goal.x, goal.z);
+    const [dx, dy, dz] = [to.x - from.x, goal.y - goalTarget.y, to.z - from.z];
+    const [low, high] = [site.y + 0.35, site.y + site.h - 0.22];
+    const until = (at: number, step: number, limit: number) => (Math.abs(step) < 1e-4 ? 1 : Math.max(0, (limit - at) / step));
+    let t = Math.min(1, until(from.x, dx, Math.sign(dx) * (site.w / 2 - 0.24)), dz < 0 ? until(from.z, dz, -site.d + 0.24) : 1);
+    if (dz > 0) {
+      const glass = until(from.z, dz, -0.12);
+      if (glass < t && !site.glass) t = glass;
+      else if (glass < t) {
+        // 문턱을 막 넘었을 때만 유리 밖에서 따라간다. 문틀이 화면을 가리는 자리에는 멈추지 않는다.
+        const outside = this.view === 'walk' && from.z > -0.95;
+        const past = until(from.z, dz, 0.6);
+        t = outside && past < 1 ? t : until(from.z, dz, -0.42);
+      }
+    }
+    const length = Math.hypot(dx, dz) * t;
+    const p = outward(site, from.x + dx * t, from.z + dz * t);
+    // 벽에 바짝 다가서면 위로 올라가서 내려다본다.
+    const lift = Math.max(0, 1.5 - length) * 0.55;
+    goal.set(p.x, clamp(goalTarget.y + dy * t + lift, low, high), p.z);
   }
 
   /** 장애물이나 언덕에 가리면 카메라를 앞으로 당기고, 땅속으로 들어가지 않게 한다. */
@@ -228,7 +262,9 @@ export class CameraRig {
       this.goalTarget.y + (this.goal.y - this.goalTarget.y) * (0.4 + 0.6 * clear),
       this.goalTarget.z + (this.goal.z - this.goalTarget.z) * clear,
     );
-    this.goal.y = Math.max(this.goal.y, Math.max(0, this.terrain.heightAt(this.goal.x, this.goal.z)) + above);
+    // 호텔 옥상의 바닥처럼 까마득히 높은 것은 땅으로 치지 않는다.
+    const ground = this.terrain.heightAt(this.goal.x, this.goal.z);
+    if (ground < this.goalTarget.y + 9) this.goal.y = Math.max(this.goal.y, Math.max(0, ground) + above);
   }
 
   /** 차를 탄 동안 둘러본다. 한동안 끌지 않으면 볼거리가 있는 쪽이나 앞을 본다. front는 차가 향한 방향이다. */

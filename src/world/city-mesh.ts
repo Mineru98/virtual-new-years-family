@@ -77,6 +77,11 @@ export class Shell {
   shade: Shade = open;
   ground = 0;
 
+  /** 지금까지 만든 면의 수. 다음에 만들 면의 번호이다. */
+  get quads(): number {
+    return this.count / 4;
+  }
+
   get empty(): boolean {
     return this.count === 0;
   }
