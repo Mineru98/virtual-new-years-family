@@ -9,6 +9,7 @@ import { createCity, type City } from './city';
 import { Hearts, Particles, Prints } from './effects';
 import { DroneShow } from './drone-show';
 import { createFar } from './far';
+import { BikePark } from './bikes';
 import { Garage, SHADOW_BIAS } from './garage';
 import { Grass } from './grass';
 import { Ground, groundUniforms } from './ground';
@@ -77,6 +78,8 @@ export class World implements WorldApi {
   private readonly boats: { object: Object3D; heading: number; phase: number }[] = [];
   private readonly lamps = new LampBoard();
   private readonly garage: Garage;
+  private readonly park: BikePark;
+  readonly bikes: WorldApi['bikes'];
   private readonly keeper: RoomKeeper;
   private readonly view = new LazyView();
   private readonly shadows: DynamicShadows | null;
@@ -114,6 +117,8 @@ export class World implements WorldApi {
     this.hearts = new Hearts(pointScale);
     this.prints = new Prints();
     this.garage = new Garage(models, (x, z) => terrain.heightAt(x, z), quality.tier);
+    this.park = new BikePark(models, (x, z) => terrain.heightAt(x, z), quality.tier);
+    this.bikes = this.park.bikes;
     for (const [name, part] of this.garage.parts) this.parts.set(name, part);
     this.bridge = map.bridge && models.has('bridge') ? createBridge(quality, terrain.data.road, models, map.bridge) : null;
     for (const place of [village, this.bridge, city]) if (place) this.lamps.add(place.lamps);
@@ -136,6 +141,7 @@ export class World implements WorldApi {
       grass.group,
       village.group,
       this.garage.group,
+      this.park.group,
       this.prints.mesh,
       this.hearts.points,
       ...this.particles.objects,
@@ -187,7 +193,7 @@ export class World implements WorldApi {
       picture('textures/pine-far-normal.webp', { mipmaps: true }),
       assets.optional(`${mapFolder}/village.json`, () => assets.json<VillageData>(`${mapFolder}/village.json`)),
       landing.then((ground) => assets.optional(`${mapFolder}/city.json`, () => createCity({ assets, land: ground, quality, pointScale: () => engine.pointScale }))),
-      models.load(['nature', 'far', 'car-low', 'bus-low', ...(tier === 0 ? [] : ['car', 'bus']), 'boat', ...LOCAL[currentMap()], ...HEROES.map((hero) => hero.model), ...PROPS]),
+      models.load(['nature', 'far', 'car-low', 'bus-low', 'bicycle', 'bicycle-low', 'motorbike', 'motorbike-low', ...(tier === 0 ? [] : ['car', 'bus']), 'boat', ...LOCAL[currentMap()], ...HEROES.map((hero) => hero.model), ...PROPS]),
     ]);
     groundUniforms.uGroundColor.value = textures.color;
     groundUniforms.uGroundNormal.value = textures.normal;
@@ -307,6 +313,7 @@ export class World implements WorldApi {
     this.lamps.update(dt, focus);
     for (const node of this.nightly) node.visible = light.uNight.value > 0.03;
     this.garage.update(focus, camera);
+    this.park.update(camera);
     this.flashPower *= Math.exp(-dt * 3.2);
     light.uFlash.value.copy(this.flashColor).multiplyScalar(this.flashPower < 0.002 ? 0 : this.flashPower * 0.05);
     if (this.beacon) this.beacon.rotation.y = -time * 0.42;

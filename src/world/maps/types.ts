@@ -1,3 +1,5 @@
+import type { BikeKind } from '../../player/vehicles';
+
 /** heading은 캐릭터와 같은 규칙이다. 0이면 +z, π/2이면 +x(바다)를 바라본다. */
 export interface Spot {
   x: number;
@@ -28,6 +30,14 @@ export interface SkyStage {
   /** 드론 그림의 가운데 높이와 너비(m) */
   y: number;
   width: number;
+}
+
+/** 거리에 놓인 자전거나 오토바이. down은 -1이면 왼쪽, 1이면 오른쪽으로 누워 있고 0이면 서 있다. */
+export interface BikeSpot extends Spot {
+  kind: BikeKind;
+  down: -1 | 0 | 1;
+  /** 칠한 색. 적지 않으면 모델의 색 그대로이다. */
+  paint?: string;
 }
 
 export interface Area {
@@ -68,5 +78,6 @@ export interface WorldMap {
   road: readonly (readonly [number, number, number])[];
   stage: SkyStage;
   areas: readonly Area[];
+  bikes: readonly BikeSpot[];
   bridge: Bridge | null;
 }

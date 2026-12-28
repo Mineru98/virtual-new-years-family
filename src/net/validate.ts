@@ -1,4 +1,5 @@
 import { FAMILY_LIMIT, isFigure } from '../player/family';
+import { BIKES, VEHICLES } from './messages';
 import type { ClockData, Counts, GameEvent, Letter, Message, Profile, Shared, Stone, Vec3, YutState } from './messages';
 
 /** 다른 화면이 고장 났거나 예전 버전이어도 내 화면이 멈추지 않도록, 받은 메시지의 모양을 먼저 확인한다. */
@@ -76,6 +77,12 @@ const isRooms = (value: unknown): value is NonNullable<Shared['rooms']> => {
   return entries.length <= ROOMS_KEPT && entries.every(([key, state]) => /^\d{1,4}$/.test(key) && Array.isArray(state) && state.length === 2 && isCount(state[0], 1e9) && isCount(state[1], 255));
 };
 
+const isBikes = (value: unknown): value is NonNullable<Shared['bikes']> => {
+  if (!isObject(value)) return false;
+  const entries = Object.entries(value);
+  return entries.length <= BIKES && entries.every(([key, state]) => /^\d{1,2}$/.test(key) && Number(key) < BIKES && isTuple(state, 5) && Math.abs(state[0]) < 1e4 && Math.abs(state[1]) < 1e4 && [-1, 0, 1].includes(state[3]) && isCount(state[4], 1e9));
+};
+
 const isPair = <T>(value: unknown, check: (item: unknown) => item is T): value is [T, T] => Array.isArray(value) && value.length === 2 && value.every(check);
 
 export const isShared = (value: unknown): value is Shared =>
@@ -90,6 +97,7 @@ export const isShared = (value: unknown): value is Shared =>
   isList(value.cairn.stones, STONES, isStone) &&
   (value.yut === null || isYut(value.yut)) &&
   (value.rooms === undefined || isRooms(value.rooms)) &&
+  (value.bikes === undefined || isBikes(value.bikes)) &&
   (value.marks === undefined || (Array.isArray(value.marks) && value.marks.length === 4 && value.marks.every((mark) => isCount(mark, 1e9))));
 
 export const isClock = (value: unknown): value is ClockData => isTuple(value, 3) && isCount(value[0]) && isCount(value[1], 1) && value[2] >= -2 && value[2] <= 2;
@@ -97,7 +105,7 @@ export const isClock = (value: unknown): value is ClockData => isTuple(value, 3)
 /** 자세와 차의 상태. 첫 번째 값은 시각이고 나머지는 숫자이다. */
 const isRow = (value: unknown): value is number[] => Array.isArray(value) && value.length === 10 && isTime(value[0]) && value.slice(1).every((item) => isNumber(item, 1e4));
 const isPose = (value: unknown): boolean => isRow(value) && isCount(value[4], 200) && isCount(value[5], 50) && isCount(value[6], SEATS) && isCount(value[7], FAMILY_LIMIT);
-const isCar = (value: unknown): boolean => isRow(value) && isCount(value[8], 255) && isCount(value[9], 1);
+const isCar = (value: unknown): boolean => isRow(value) && isCount(value[8], 255) && isCount(value[9], VEHICLES + BIKES - 1);
 
 const isEvent = (value: unknown): value is GameEvent => {
   if (!isObject(value)) return false;
@@ -123,7 +131,9 @@ const isEvent = (value: unknown): value is GameEvent => {
     case 'swap':
       return oneOf(value.step, 'ask', 'accept', 'decline') && isId(value.to);
     case 'horn':
-      return isCount(value.vehicle, 1) && typeof value.down === 'boolean';
+      return isCount(value.vehicle, VEHICLES + BIKES - 1) && typeof value.down === 'boolean';
+    case 'snatch':
+      return isCount(value.bike, BIKES - 1) && isId(value.to);
     case 'room':
       return isCount(value.room, 9999) && oneOf(value.act, 'bell', 'feed', 'claw', 'clap');
     case 'treat':

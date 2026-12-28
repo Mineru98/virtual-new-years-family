@@ -2,6 +2,7 @@ import { POUCHES } from '../net/validate';
 import type { Activity, Stage } from './activity';
 import { Bell } from './bell';
 import { Benches } from './benches';
+import { Bikes } from './bikes';
 import { Bows } from './bows';
 import { Cairn } from './cairn';
 import { Campfire } from './campfire';
@@ -31,6 +32,7 @@ export interface Playground {
   /** update를 부르는 순서. 뒤에 있는 것이 같은 손을 쓰면 뒤의 것이 이긴다. */
   activities: readonly Activity[];
   rides: Rides;
+  bikes: Bikes;
   bows: Bows;
   family: FamilyPhoto;
   fire: Campfire;
@@ -53,6 +55,7 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
   const gestures = new Gestures(stage);
   const hands = new Hands(stage, gestures);
   const rides = new Rides(stage, gestures, options);
+  const bikes = new Bikes(stage, gestures, rides, options);
   const fire = new Campfire(stage);
   const letters = new Letters(stage);
   const pouches = new Pouches(stage, fireworks);
@@ -62,6 +65,7 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
   const visits = new Visits(stage, options);
   const activities: Activity[] = [
     rides,
+    bikes,
     new Swing(stage, gestures),
     fire,
     new Benches(stage),
@@ -85,5 +89,5 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
     family,
   ];
   if (world.pouches.length !== POUCHES) console.warn(`복주머니 자리가 ${world.pouches.length}개입니다`);
-  return { activities, rides, bows, family, fire, fireworks, fleet, gestures, hands, letters, photo: new PhotoMode(stage, gestures), pouches, visits, yut };
+  return { activities, rides, bikes, bows, family, fire, fireworks, fleet, gestures, hands, letters, photo: new PhotoMode(stage, gestures), pouches, visits, yut };
 }

@@ -1,0 +1,11 @@
+partdown 3
+part "뒷자리 방석" {
+  material "Wool" (density: 300 kg/m3)
+  color "#3f6d73"
+  made by form
+  sketch flat_1_plan on xy(584 mm) { shape = rect(200 mm, 290 mm, center: [0, 480 mm], corner: 46 mm) }
+  flat_1 = extrude(flat_1_plan, 48 mm)
+  flat_1_soft = fillet(edges(flat_1.end), 18 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

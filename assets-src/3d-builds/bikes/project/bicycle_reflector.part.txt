@@ -1,0 +1,10 @@
+partdown 3
+part "뒤 반사판" {
+  material "Polycarbonate"
+  color "#d8321f"
+  made by form
+  sketch dot on xz(-640 mm) { disc = circle(r: 27 mm, center: [0, 552 mm]) }
+  dot_body = extrude(dot, 18 mm, both: true)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

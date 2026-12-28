@@ -1,0 +1,11 @@
+partdown 3
+part "두툼한 타이어" {
+  material "Rubber" (density: 1100 kg/m3)
+  color "#2e2b2a"
+  made by form
+  frame turned_1_seat = place(origin: [0, 560 mm, 290 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch turned_1_half on turned_1_seat { half = polygon([[196 mm, -40 mm], [232 mm, -56 mm], [268 mm, -50 mm], [286 mm, -28 mm], [290 mm, 0], [286 mm, 28 mm], [268 mm, 50 mm], [232 mm, 56 mm], [196 mm, 40 mm]]) }
+  turned_1 = revolve(turned_1_half, axis: y)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

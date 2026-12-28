@@ -1,0 +1,15 @@
+partdown 3
+part "기름통 띠" {
+  material "1018 steel"
+  color "#f1e6cf"
+  made by form
+  sketch hull_1_s0 on xz(352 mm) { ring = rect(170 mm, 24 mm, center: [0, 716 mm], corner: 7.2 mm) }
+  sketch hull_1_s1 on xz(330 mm) { ring = rect(219 mm, 30 mm, center: [0, 716 mm], corner: 9 mm) }
+  sketch hull_1_s2 on xz(230 mm) { ring = rect(299 mm, 34 mm, center: [0, 712 mm], corner: 10.2 mm) }
+  sketch hull_1_s3 on xz(90 mm) { ring = rect(291 mm, 32 mm, center: [0, 700 mm], corner: 9.6 mm) }
+  sketch hull_1_s4 on xz(-30 mm) { ring = rect(219 mm, 26 mm, center: [0, 676 mm], corner: 7.8 mm) }
+  sketch hull_1_s5 on xz(-70 mm) { ring = rect(172 mm, 18 mm, center: [0, 664 mm], corner: 5.4 mm) }
+  hull_1 = loft([hull_1_s0, hull_1_s1, hull_1_s2, hull_1_s3, hull_1_s4, hull_1_s5])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

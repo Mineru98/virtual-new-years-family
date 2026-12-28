@@ -1,6 +1,8 @@
 {
  "models/bell.glb": 261924,
  "models/bench.glb": 33452,
+ "models/bicycle-low.glb": 17484,
+ "models/bicycle.glb": 60676,
  "models/boat.glb": 98768,
  "models/bridge.glb": 97908,
  "models/bus-low.glb": 75120,
@@ -21,6 +23,8 @@
  "models/letter-box.glb": 29644,
  "models/lighthouse.glb": 144752,
  "models/lucky-pouch.glb": 28848,
+ "models/motorbike-low.glb": 24972,
+ "models/motorbike.glb": 86672,
  "models/nature.glb": 500304,
  "models/photo-frame.glb": 26880,
  "models/sculpture.glb": 70440,

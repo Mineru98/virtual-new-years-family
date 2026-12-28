@@ -1,0 +1,11 @@
+partdown 3
+part "크랭크" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#b9bec2"
+  made by form
+  axle_1 = tube(along: [[-88 mm, 60 mm, 250 mm], [88 mm, 60 mm, 250 mm]], d: 20 mm)
+  rod_2 = tube(along: [[-84 mm, 60 mm, 250 mm], [-90 mm, 60 mm, 148 mm]], d: 20 mm)
+  rod_3 = tube(along: [[84 mm, 60 mm, 250 mm], [90 mm, 60 mm, 352 mm]], d: 20 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

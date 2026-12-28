@@ -1,0 +1,175 @@
+{
+ "parts": {
+  "body": {},
+  "steering": {
+   "pivot": [
+    0,
+    0.65,
+    0.366
+   ],
+   "parent": "body"
+  },
+  "wheel-f": {
+   "pivot": [
+    0,
+    0.27,
+    0.48
+   ],
+   "parent": "steering"
+  },
+  "wheel-r": {
+   "pivot": [
+    0,
+    0.27,
+    -0.44
+   ],
+   "parent": "body"
+  },
+  "crank": {
+   "pivot": [
+    0,
+    0.25,
+    -0.06
+   ],
+   "parent": "body"
+  }
+ },
+ "bodies": [
+  {
+   "match": "bicycle.tyre_front",
+   "part": "wheel-f",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "bicycle.rim_front",
+   "part": "wheel-f",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.tyre_rear",
+   "part": "wheel-r",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "bicycle.rim_rear",
+   "part": "wheel-r",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.frame",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.fork",
+   "part": "steering",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.guard_front",
+   "part": "steering",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.guard_rear",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.chain_cover",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.chrome",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.bars",
+   "part": "steering",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.grips",
+   "part": "steering",
+   "rough": 0.5
+  },
+  {
+   "match": "bicycle.lamp",
+   "part": "steering",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.lens",
+   "part": "steering",
+   "rough": 0.15,
+   "emissive": 0.5
+  },
+  {
+   "match": "bicycle.basket",
+   "part": "steering",
+   "rough": 0.85,
+   "pattern": "rope"
+  },
+  {
+   "match": "bicycle.saddle",
+   "part": "body",
+   "rough": 0.5
+  },
+  {
+   "match": "bicycle.cushion",
+   "part": "body",
+   "rough": 0.95,
+   "pattern": "fabric"
+  },
+  {
+   "match": "bicycle.reflector",
+   "part": "body",
+   "rough": 0.2,
+   "emissive": 0.25
+  },
+  {
+   "match": "bicycle.crank",
+   "part": "crank",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.pedals",
+   "part": "crank",
+   "rough": 0.92,
+   "pattern": "rubber"
+  }
+ ],
+ "pick": "bicycle.*",
+ "offset": [
+  350,
+  0,
+  0
+ ],
+ "tol": 0.0016,
+ "wholeTol": true,
+ "ratio": 1,
+ "error": 0.002,
+ "ao": {
+  "distance": 0.5,
+  "samples": 96,
+  "strength": 0.8,
+  "separate": true,
+  "floor": null
+ },
+ "out": "bicycle.glb"
+}

@@ -1,0 +1,12 @@
+partdown 3
+part "발판 고무" {
+  material "Rubber" (density: 1100 kg/m3)
+  color "#2e2b2a"
+  made by form
+  peg_1 = tube(along: [[108 mm, 40 mm, 236 mm], [184 mm, 40 mm, 236 mm]], d: 36 mm)
+  peg_2 = tube(along: [[-108 mm, 40 mm, 236 mm], [-184 mm, 40 mm, 236 mm]], d: 36 mm)
+  pillion_peg_3 = tube(along: [[104 mm, 330 mm, 330 mm], [176 mm, 330 mm, 330 mm]], d: 32 mm)
+  pillion_peg_4 = tube(along: [[-104 mm, 330 mm, 330 mm], [-176 mm, 330 mm, 330 mm]], d: 32 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

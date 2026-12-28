@@ -1,0 +1,12 @@
+partdown 3
+part "페달" {
+  material "Rubber" (density: 1100 kg/m3)
+  color "#3a3531"
+  made by form
+  sketch side_1_plan on yz(-172 mm) { shape = rect(64 mm, 22 mm, center: [60 mm, 148 mm], corner: 6 mm) }
+  side_1 = extrude(side_1_plan, 84 mm)
+  sketch side_2_plan on yz(88 mm) { shape = rect(64 mm, 22 mm, center: [60 mm, 352 mm], corner: 6 mm) }
+  side_2 = extrude(side_2_plan, 84 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

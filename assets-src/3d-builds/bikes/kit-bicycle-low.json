@@ -1,0 +1,139 @@
+{
+ "parts": {
+  "body": {}
+ },
+ "bodies": [
+  {
+   "match": "bicycle.tyre_front",
+   "part": "body",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "bicycle.rim_front",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.tyre_rear",
+   "part": "body",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "bicycle.rim_rear",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.frame",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.fork",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.guard_front",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.guard_rear",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.chain_cover",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.chrome",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.bars",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "bicycle.grips",
+   "part": "body",
+   "rough": 0.5
+  },
+  {
+   "match": "bicycle.lamp",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "bicycle.lens",
+   "skip": true
+  },
+  {
+   "match": "bicycle.basket",
+   "part": "body",
+   "rough": 0.85,
+   "pattern": "rope"
+  },
+  {
+   "match": "bicycle.saddle",
+   "part": "body",
+   "rough": 0.5
+  },
+  {
+   "match": "bicycle.cushion",
+   "part": "body",
+   "rough": 0.95,
+   "pattern": "fabric"
+  },
+  {
+   "match": "bicycle.reflector",
+   "part": "body",
+   "rough": 0.2,
+   "emissive": 0.25
+  },
+  {
+   "match": "bicycle.crank",
+   "skip": true
+  },
+  {
+   "match": "bicycle.pedals",
+   "part": "body",
+   "rough": 0.92,
+   "pattern": "rubber"
+  }
+ ],
+ "pick": "bicycle.*",
+ "offset": [
+  350,
+  0,
+  0
+ ],
+ "tol": 0.007,
+ "wholeTol": true,
+ "ratio": 0.6,
+ "error": 0.02,
+ "ao": {
+  "distance": 0.5,
+  "samples": 64,
+  "strength": 0.8,
+  "separate": true,
+  "floor": null
+ },
+ "out": "bicycle-low.glb"
+}

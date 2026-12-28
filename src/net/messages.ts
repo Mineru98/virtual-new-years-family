@@ -20,6 +20,11 @@ export type Counts = Record<string, number>;
 /** 0은 가족 버스, 1은 오픈카 */
 export const VEHICLES = 2;
 
+/** 거리에 놓을 수 있는 자전거와 오토바이의 수 */
+export const BIKES = 12;
+
+export type BikeState = [number, number, number, number, number];
+
 /**
  * 윷놀이 판. step이 큰 쪽이 새것이다. 두 편(0 청, 1 홍)이 말 두 개씩을 쓴다.
  * 말의 자리: 0은 아직 나가지 않은 말, 1..29는 판 위의 자리(src/game/yut-board.ts), 30은 난 말
@@ -57,6 +62,11 @@ export interface Shared {
   /** 건물의 방마다 켜 놓은 것 [바꾼 횟수, 상태]. 상태의 비트: 1 전등을 끔, 2 화면, 4 색색의 조명, 8 세탁기. 16부터는 틀어 놓은 노래의 번호이다. */
   rooms?: Record<string, [number, number]>;
   /**
+   * 처음 있던 곳에서 옮겨진 자전거와 오토바이 [x, z, 방향, 누운 쪽, 바꾼 횟수]. 키는 무대의 bikes 순서이고,
+   * 누운 쪽은 -1 왼쪽, 0 서 있음, 1 오른쪽이다.
+   */
+  bikes?: Record<string, BikeState>;
+  /**
    * [버스, 오픈카, 버스 라디오, 오픈카 라디오]를 바꾼 횟수. 따로 세어야 두 사람이 차를 한 대씩 동시에 세워도 둘 다 남는다.
    * Sync가 채우므로 게임은 신경 쓰지 않아도 된다.
    */
@@ -72,7 +82,7 @@ export type ClockData = [number, number, number];
  */
 export type PoseData = [number, number, number, number, number, number, number, number, number, number];
 
-/** [보낸 쪽의 시각(ms), x, z, 방향, 앞 속도, 옆 속도, 회전 속도, 핸들, 상태 비트, 차의 번호] */
+/** [보낸 쪽의 시각(ms), x, z, 방향, 앞 속도, 옆 속도, 회전 속도, 핸들, 상태 비트, 번호]. 번호는 0 버스, 1 오픈카, 2부터는 자전거와 오토바이이다. */
 export type CarData = [number, number, number, number, number, number, number, number, number, number];
 
 export type FireworkKind = 'chrysanthemum' | 'willow' | 'heart' | 'ring' | 'palm';
@@ -98,6 +108,8 @@ export type GameEvent =
   /** 자리 바꾸기 */
   | { type: 'swap'; step: 'ask' | 'accept' | 'decline'; to: string }
   | { type: 'horn'; vehicle: number; down: boolean }
+  /** 천천히 가는 자전거나 오토바이의 핸들을 넘겨받는다. 타고 있던 사람은 뒷자리로 옮겨 앉는다. */
+  | { type: 'snatch'; bike: number; to: string }
   /** 건물 안에서 한 일. 종 울리기, 물고기 밥 주기, 인형 뽑기, 노래가 끝난 뒤의 박수 */
   | { type: 'room'; room: number; act: 'bell' | 'feed' | 'claw' | 'clap' }
   /** 들고 있는 음식이나 꽃다발을 건넨다. treat은 src/game/treats.ts의 번호이다. */

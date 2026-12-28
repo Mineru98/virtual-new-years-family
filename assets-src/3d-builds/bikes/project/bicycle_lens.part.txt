@@ -1,0 +1,11 @@
+partdown 3
+part "전조등 유리" {
+  material "Polycarbonate"
+  color "#ffe6b4"
+  made by form
+  sketch lens_plan on xz(484 mm) { disc = circle(r: 41 mm, center: [0, 640 mm]) }
+  lens = extrude(lens_plan, 10 mm)
+  lens_soft = fillet(edges(lens.end), 7 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

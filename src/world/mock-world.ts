@@ -18,10 +18,11 @@ import {
 } from 'three';
 import { map, SUN_AZIMUTH, pouchSpots, ROAD_HALF_WIDTH, spots, WORLD_HALF, type SpotName } from './layout';
 import { currentMap } from './map-choice';
-import { vehicles, type VehicleSpec } from '../player/vehicles';
+import { bikeSpecs, vehicles, type VehicleSpec } from '../player/vehicles';
+import type { BikeSpot } from './maps/types';
 import type { RoomSwitches } from './indoors/keeper';
 import { outward, RoomMap, wallsOf, type RoomKind, type RoomSite } from './indoors/site';
-import type { Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
+import type { BikeModel, Collider, ParticleOptions, SkyClock, Surface, Terrain, WorldApi } from './api';
 
 /**
  * 진짜 월드가 없어도 게임을 실행하고 시험하기 위한 간단한 세상.
@@ -193,9 +194,30 @@ function mockRooms(): RoomSite[] {
   });
 }
 
+/** 부품 자리만 맞춘 단순한 자전거 */
+function mockBike(spot: BikeSpot): BikeModel {
+  const { wheelBase, wheelRadius, head } = bikeSpecs[spot.kind];
+  const root = new Group();
+  root.position.set(spot.x, LAND, spot.z);
+  const steering = new Group();
+  steering.position.set(head.at[0], head.at[1], head.at[2]);
+  const wheel = (z: number) => {
+    const node = new Group();
+    node.add(new Mesh(new CylinderGeometry(wheelRadius, wheelRadius, 0.06, 12).rotateZ(Math.PI / 2), paint('#222222')));
+    node.position.set(0, wheelRadius, z);
+    return node;
+  };
+  const [front, rear] = [wheel(wheelBase / 2), wheel(-wheelBase / 2)];
+  front.position.sub(steering.position);
+  steering.add(front);
+  root.add(box('frame', [0.08, 0.3, wheelBase], [0, wheelRadius + 0.15, 0], '#c8452f'), steering, rear);
+  return { spot, root, steering, front, rear, crank: null };
+}
+
 export class MockWorld implements WorldApi {
   readonly rooms = new RoomMap(mockRooms());
   readonly plots = [];
+  readonly bikes: readonly BikeModel[] = map.bikes.map(mockBike);
   readonly lanes = [];
   readonly switched = new Map<number, RoomSwitches>();
   guests: readonly Vector3[] = [];
@@ -244,6 +266,7 @@ export class MockWorld implements WorldApi {
     land.position.set((edge - WORLD_HALF) / 2, LAND, 0);
     const sea = new Mesh(new PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), paint('#31507a'));
     this.group.add(land, sea);
+    this.group.add(...this.bikes.map(({ root }) => root));
     for (const spec of vehicles) if (!this.place(spec.model, spec.model)) this.buildVehicle(spec);
     if (!this.place('bell', 'bell')) this.buildBell();
     if (!this.place('swing', 'swing')) this.buildSwing();

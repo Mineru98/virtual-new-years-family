@@ -1,0 +1,10 @@
+partdown 3
+part "손잡이" {
+  material "Rubber" (density: 1100 kg/m3)
+  color "#2e2b2a"
+  made by form
+  grip_1 = tube(along: [[300 mm, -186 mm, 876 mm], [252 mm, -262 mm, 890 mm]], d: 40 mm)
+  grip_2 = tube(along: [[-300 mm, -186 mm, 876 mm], [-252 mm, -262 mm, 890 mm]], d: 40 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

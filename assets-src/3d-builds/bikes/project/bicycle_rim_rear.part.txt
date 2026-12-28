@@ -1,0 +1,28 @@
+partdown 3
+part "림과 살" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#cfd3d6"
+  made by form
+  frame turned_1_seat = place(origin: [0, 440 mm, 270 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch turned_1_half on turned_1_seat { half = polygon([[208 mm, -15 mm], [226 mm, -18 mm], [226 mm, 18 mm], [208 mm, 15 mm]]) }
+  turned_1 = revolve(turned_1_half, axis: y)
+  frame hub_2_seat = place(origin: [0, 440 mm, 270 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch hub_2_half on hub_2_seat { half = polygon([[0, -44 mm], [14 mm, -44 mm], [14 mm, -30 mm], [22 mm, -30 mm], [22 mm, 30 mm], [14 mm, 30 mm], [14 mm, 44 mm], [0, 44 mm]]) }
+  hub_2 = revolve(hub_2_half, axis: y)
+  spoke_3 = tube(along: [[-24 mm, 429.72 mm, 282.26 mm], [0, 440 mm, 484 mm]], d: 5 mm)
+  spoke_4 = tube(along: [[24 mm, 425.42 mm, 276.58 mm], [0, 347.15 mm, 462.81 mm]], d: 5 mm)
+  spoke_5 = tube(along: [[-24 mm, 424 mm, 269.6 mm], [0, 272.69 mm, 403.43 mm]], d: 5 mm)
+  spoke_6 = tube(along: [[24 mm, 425.76 mm, 262.7 mm], [0, 231.37 mm, 317.62 mm]], d: 5 mm)
+  spoke_7 = tube(along: [[-24 mm, 430.34 mm, 257.25 mm], [0, 231.36 mm, 222.38 mm]], d: 5 mm)
+  spoke_8 = tube(along: [[24 mm, 436.83 mm, 254.32 mm], [0, 272.68 mm, 136.58 mm]], d: 5 mm)
+  spoke_9 = tube(along: [[-24 mm, 443.95 mm, 254.49 mm], [0, 347.14 mm, 77.2 mm]], d: 5 mm)
+  spoke_10 = tube(along: [[24 mm, 450.28 mm, 257.74 mm], [0, 439.99 mm, 56 mm]], d: 5 mm)
+  spoke_11 = tube(along: [[-24 mm, 454.58 mm, 263.42 mm], [0, 532.84 mm, 77.19 mm]], d: 5 mm)
+  spoke_12 = tube(along: [[24 mm, 456 mm, 270.4 mm], [0, 607.31 mm, 136.57 mm]], d: 5 mm)
+  spoke_13 = tube(along: [[-24 mm, 454.24 mm, 277.3 mm], [0, 648.63 mm, 222.37 mm]], d: 5 mm)
+  spoke_14 = tube(along: [[24 mm, 449.66 mm, 282.75 mm], [0, 648.64 mm, 317.61 mm]], d: 5 mm)
+  spoke_15 = tube(along: [[-24 mm, 443.17 mm, 285.68 mm], [0, 607.32 mm, 403.42 mm]], d: 5 mm)
+  spoke_16 = tube(along: [[24 mm, 436.05 mm, 285.51 mm], [0, 532.86 mm, 462.8 mm]], d: 5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

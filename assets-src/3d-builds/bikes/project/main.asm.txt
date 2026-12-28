@@ -1,0 +1,10 @@
+partdown 3
+assembly "해돋이 월드 자전거와 오토바이" {
+  use bicycle = assembly("bicycle.asm")
+  use motorbike = assembly("motorbike.asm")
+  // 나란히 세워 놓고 본다
+  frame bicycle_spot = place(origin: [-350 mm, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame motorbike_spot = place(origin: [350 mm, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint bicycle_stand = fixed(bicycle_spot, bicycle.tyre_front.origin, same_way: true)
+  joint motorbike_stand = fixed(motorbike_spot, motorbike.tyre_front.origin, same_way: true)
+}

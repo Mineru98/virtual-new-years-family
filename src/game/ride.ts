@@ -1,6 +1,6 @@
 import { Vector2, type Vector3 } from 'three';
 import type { Vec3 } from '../net/messages';
-import { CarBody, type CarInput } from '../player/car-physics';
+import { CarBody, type CarInput, type Frame } from '../player/car-physics';
 import { CarView } from '../player/car-view';
 import { wrapAngle } from '../player/motion';
 import { RemoteCar } from '../player/remote-car';
@@ -16,18 +16,13 @@ const round = (value: number, digits: number): number => Math.round(value * 10 *
 const same = (a: Vec3, b: Vec3): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
 /**
- * 차 한 대. 움직임은 한 화면에서만 계산하고 나머지 화면은 받아서 따라간다.
+ * 여럿이 함께 보는 탈것 하나의 움직임. 한 화면에서만 계산하고 나머지 화면은 받아서 따라간다.
  * 계산하던 화면이 바뀌거나 끊겨도 튀지 않도록, 그 순간의 차이를 slip에 담아 두고 천천히 줄인다.
  */
-export class Ride {
-  readonly spec: VehicleSpec;
+export class Rolling {
   readonly body: CarBody;
-  readonly view: CarView;
   readonly remote = new RemoteCar();
-  /** 전조등을 직접 켜거나 껐으면 그 상태 */
-  lights: boolean | null = null;
-  shownLights = '';
-  /** 누군가 몰던 차가 아직 다 서지 않았으면 true */
+  /** 누군가 몰던 것이 아직 다 서지 않았으면 true */
   rolling = false;
   sinceDust = 0;
   /** 마지막으로 보낸 상태와, 보내고 지난 시간(초) */
@@ -43,28 +38,15 @@ export class Ride {
   private readonly braking: CarInput = { throttle: 0, steer: 0, handbrake: false };
   readonly smooth = new Vector2();
 
-  constructor(
-    readonly index: number,
-    world: WorldApi,
-    at: Vec3,
-  ) {
-    this.spec = vehicles[index];
-    this.body = new CarBody(world.terrain, this.spec);
-    this.view = new CarView(world, this.spec);
+  constructor(world: WorldApi, spec: Frame, at: Vec3) {
+    this.body = new CarBody(world.terrain, spec);
     this.parked = at;
     this.body.place(...at);
-    this.view.apply(this.body);
   }
 
   get here(): Vec3 {
     const { position, heading } = this.body;
     return [round(position.x, 2), round(position.z, 2), round(heading, 3)];
-  }
-
-  /** 자리의 번호(PLACE)를 이 차의 몇 번째 자리인지로 바꾼다. 이 차의 자리가 아니면 -1이다. */
-  seatOf(place: number): number {
-    const index = place - this.spec.firstPlace;
-    return index >= 0 && index < this.spec.seats.length ? index : -1;
   }
 
   /** 운전하는 화면에서 소식이 끊겼는지 여부 */
@@ -155,6 +137,32 @@ export class Ride {
     if (same(here, this.parked)) return false;
     this.parked = here;
     return true;
+  }
+}
+
+/** 버스나 오픈카 한 대 */
+export class Ride extends Rolling {
+  readonly spec: VehicleSpec;
+  readonly view: CarView;
+  /** 전조등을 직접 켜거나 껐으면 그 상태 */
+  lights: boolean | null = null;
+  shownLights = '';
+
+  constructor(
+    readonly index: number,
+    world: WorldApi,
+    at: Vec3,
+  ) {
+    super(world, vehicles[index], at);
+    this.spec = vehicles[index];
+    this.view = new CarView(world, this.spec);
+    this.view.apply(this.body);
+  }
+
+  /** 자리의 번호(PLACE)를 이 차의 몇 번째 자리인지로 바꾼다. 이 차의 자리가 아니면 -1이다. */
+  seatOf(place: number): number {
+    const index = place - this.spec.firstPlace;
+    return index >= 0 && index < this.spec.seats.length ? index : -1;
   }
 
   /** 차 안의 좌표로 바꾼 자리. x는 옆(왼쪽이 +), y는 앞이다. */

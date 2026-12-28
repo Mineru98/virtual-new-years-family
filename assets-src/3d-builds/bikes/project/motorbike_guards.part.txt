@@ -1,0 +1,11 @@
+partdown 3
+part "흙받이" {
+  material "1018 steel"
+  color "#2f6f8f"
+  made by form
+  frame turned_1_seat = place(origin: [0, 560 mm, 290 mm], z: [0, 0.866025, 0.5], x: [0, -0.5, 0.866025])
+  sketch turned_1_half on turned_1_seat { half = polygon([[306 mm, -66 mm], [318 mm, -62 mm], [324 mm, 0], [318 mm, 62 mm], [306 mm, 66 mm], [314 mm, 0]]) }
+  turned_1 = revolve(turned_1_half, axis: y, angle: 126 deg)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

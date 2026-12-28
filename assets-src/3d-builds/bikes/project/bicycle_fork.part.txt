@@ -1,0 +1,11 @@
+partdown 3
+part "앞바퀴 포크" {
+  material "1018 steel"
+  color "#c8452f"
+  made by form
+  crown_1 = tube(along: [[-46 mm, -393 mm, 560 mm], [46 mm, -393 mm, 560 mm]], d: 32 mm)
+  blade_2 = tube(along: spline([[46 mm, -393 mm, 562 mm], [48 mm, -424 mm, 450 mm], [50 mm, -462 mm, 345 mm], [48 mm, -480 mm, 266 mm]]), d: 22 mm)
+  blade_3 = tube(along: spline([[-46 mm, -393 mm, 562 mm], [-48 mm, -424 mm, 450 mm], [-50 mm, -462 mm, 345 mm], [-48 mm, -480 mm, 266 mm]]), d: 22 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

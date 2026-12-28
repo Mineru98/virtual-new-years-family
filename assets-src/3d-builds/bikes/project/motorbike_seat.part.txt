@@ -1,0 +1,11 @@
+partdown 3
+part "긴 안장" {
+  material "Leather" (density: 860 kg/m3)
+  color "#7a4a2c"
+  made by form
+  sketch seat_side on yz(-118 mm) { seat = path([64 mm, 590 mm], line([600 mm, 612 mm]), spline([[628 mm, 640 mm], [600 mm, 668 mm]]), line([330 mm, 650 mm]), spline([[290 mm, 632 mm], [250 mm, 624 mm]], smooth: start), line([96 mm, 626 mm]), spline([[62 mm, 612 mm], [64 mm, 590 mm]])) }
+  seat = extrude(seat_side, 236 mm)
+  seat_soft = fillet(edges(seat.start) + edges(seat.end), 16 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

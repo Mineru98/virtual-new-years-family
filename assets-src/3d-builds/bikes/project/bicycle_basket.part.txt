@@ -1,0 +1,23 @@
+partdown 3
+part "등나무 바구니" {
+  material "Rattan" (density: 600 kg/m3)
+  color "#c79a5e"
+  made by form
+  // 핸들과 함께 돈다
+  sketch low on xy(672 mm) { ring = rect(270 mm, 196 mm, center: [0, -552 mm], corner: 40 mm) }
+  sketch high on xy(842 mm) { ring = rect(330 mm, 250 mm, center: [0, -560 mm], corner: 52 mm) }
+  body = loft([low, high])
+  sketch low_in on xy(684 mm) { ring = rect(250 mm, 176 mm, center: [0, -552 mm], corner: 32 mm) }
+  sketch high_in on xy(850 mm) { ring = rect(312 mm, 232 mm, center: [0, -560 mm], corner: 44 mm) }
+  hollow = cut(loft: [low_in, high_in])
+  sketch band_0 on xy(702 mm) { band = rect(289.8 mm, 214.72 mm, center: [0, -553.44 mm], corner: 50 mm) - rect(263.8 mm, 188.72 mm, center: [0, -553.44 mm], corner: 38 mm) }
+  weave_0 = extrude(band_0, 12 mm)
+  sketch band_1 on xy(742 mm) { band = rect(303.6 mm, 227.14 mm, center: [0, -555.28 mm], corner: 50 mm) - rect(277.6 mm, 201.14 mm, center: [0, -555.28 mm], corner: 38 mm) }
+  weave_1 = extrude(band_1, 12 mm)
+  sketch band_2 on xy(782 mm) { band = rect(318 mm, 240.1 mm, center: [0, -557.2 mm], corner: 50 mm) - rect(292 mm, 214.1 mm, center: [0, -557.2 mm], corner: 38 mm) }
+  weave_2 = extrude(band_2, 12 mm)
+  sketch band_3 on xy(838 mm) { band = rect(352 mm, 272 mm, center: [0, -560 mm], corner: 50 mm) - rect(326 mm, 246 mm, center: [0, -560 mm], corner: 38 mm) }
+  weave_3 = extrude(band_3, 18 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,19 @@
+partdown 3
+part "핸들과 거울" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#d3d6d8"
+  made by form
+  tube_1 = tube(along: [[88 mm, -529.41 mm, 530 mm], [88 mm, -448.24 mm, 806 mm]], d: 34 mm)
+  tube_2 = tube(along: [[-88 mm, -529.41 mm, 530 mm], [-88 mm, -448.24 mm, 806 mm]], d: 34 mm)
+  bar_3 = tube(along: spline([[-296 mm, -196 mm, 878 mm], [-250 mm, -262 mm, 890 mm], [-140 mm, -400 mm, 872 mm], [0, -440 mm, 826 mm], [140 mm, -400 mm, 872 mm], [250 mm, -262 mm, 890 mm], [296 mm, -196 mm, 878 mm]]), d: 25 mm)
+  mirror_arm_4 = tube(along: [[206 mm, -322 mm, 884 mm], [262 mm, -330 mm, 1010 mm]], d: 11 mm)
+  mirror_arm_5 = tube(along: [[-206 mm, -322 mm, 884 mm], [-262 mm, -330 mm, 1010 mm]], d: 11 mm)
+  mirror_6 = tube(along: [[262 mm, -346 mm, 1034 mm], [262 mm, -318 mm, 1034 mm]], d: 104 mm)
+  mirror_7 = tube(along: [[-262 mm, -346 mm, 1034 mm], [-262 mm, -318 mm, 1034 mm]], d: 104 mm)
+  sketch ring_plan on xz(612 mm) { ring = circle(r: 96 mm, center: [0, 704 mm]) - circle(r: 78 mm, center: [0, 704 mm]) }
+  ring = extrude(ring_plan, 20 mm)
+  dial_l_8 = tube(along: [[-52 mm, -470 mm, 850 mm], [-52 mm, -446 mm, 880 mm]], d: 66 mm)
+  dial_r_9 = tube(along: [[52 mm, -470 mm, 850 mm], [52 mm, -446 mm, 880 mm]], d: 66 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

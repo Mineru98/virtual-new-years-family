@@ -1,0 +1,11 @@
+partdown 3
+part "안장" {
+  material "Leather" (density: 860 kg/m3)
+  color "#8a5533"
+  made by form
+  sketch saddle_plan on xy(590 mm) { seat = spline([[0, 8 mm], [30 mm, 40 mm], [44 mm, 100 mm], [88 mm, 172 mm], [92 mm, 226 mm], [48 mm, 256 mm], [0, 260 mm], [-48 mm, 256 mm], [-92 mm, 226 mm], [-88 mm, 172 mm], [-44 mm, 100 mm], [-30 mm, 40 mm]]) }
+  saddle = extrude(saddle_plan, 40 mm)
+  saddle_soft = fillet(edges(saddle.end), 20 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

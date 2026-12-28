@@ -1,0 +1,16 @@
+partdown 3
+part "핸들" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#cfd3d6"
+  made by form
+  stem_1 = tube(along: [[0, -343 mm, 730 mm], [0, -320 mm, 812 mm]], d: 28 mm)
+  bar_2 = tube(along: spline([[-216 mm, -140 mm, 886 mm], [-212 mm, -214 mm, 890 mm], [-130 mm, -300 mm, 858 mm], [0, -322 mm, 814 mm], [130 mm, -300 mm, 858 mm], [212 mm, -214 mm, 890 mm], [216 mm, -140 mm, 886 mm]]), d: 22 mm)
+  lamp_arm_3 = tube(along: [[0, -396 mm, 640 mm], [0, -452 mm, 640 mm]], d: 16 mm)
+  frame bell_4_seat = place(origin: [0, -292 mm, 868 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch bell_4_half on bell_4_seat { half = polygon([[0, 74 mm], [24 mm, 74 mm], [26 mm, 84 mm], [20 mm, 98 mm], [8 mm, 104 mm], [0, 105 mm]]) }
+  bell_4 = revolve(bell_4_half, axis: y)
+  basket_arm_5 = tube(along: [[70 mm, -392 mm, 700 mm], [90 mm, -440 mm, 664 mm]], d: 10 mm)
+  basket_arm_6 = tube(along: [[-70 mm, -392 mm, 700 mm], [-90 mm, -440 mm, 664 mm]], d: 10 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

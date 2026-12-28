@@ -20,6 +20,8 @@ async function client({ relay, hash, storage }) {
   const { env, find } = app;
   const { loader } = app;
   const { MIDNIGHT, SHOW_RATE } = await loader.load('/src/world/timeline.ts');
+  const { furnish } = await loader.load('/src/world/indoors/plan.ts');
+  const { outward } = await loader.load('/src/world/indoors/site.ts');
   const { figureIds } = await loader.load('/src/player/family.ts');
   const frames = { count: 0, spent: 0, slowest: [] };
   const crossed = { midnight: 0, sunrise: 0 };
@@ -99,6 +101,25 @@ async function client({ relay, hash, storage }) {
       action.act(true);
       return actions.map((item) => item.label);
     },
+    /** 가까이 있는 것 가운데 이름에 label이 들어 있는 것을 쓴다. */
+    use(label) {
+      const { session, walker } = app.debug;
+      const prompts = session.play.activities.flatMap((activity) => [...(activity.prompts?.(walker.motion.position) ?? [])]);
+      const prompt = prompts.find((item) => item.label.includes(label));
+      if (!prompt) throw new Error(`'${label}'이 없습니다: ${prompts.map((item) => item.label).join(', ')}`);
+      prompt.act();
+      return prompt.label;
+    },
+    /** 방에서 문이나 물건, 자리의 앞을 알려 준다. */
+    room(kind, thing) {
+      const site = window.game.world.rooms.sites.find((one) => one.kind === kind);
+      const put = (x, z) => ({ at: flat(outward(site, x, z)), heading: site.angle + Math.PI, id: site.id, name: site.name });
+      if (thing === 'door') return put(site.door.x, 2);
+      const { things, seats } = furnish(site, false);
+      if (typeof thing === 'number') return put(seats[thing].x, seats[thing].z + 0.3);
+      const found = things.find((one) => one.kind === thing);
+      return put(found.x, Math.min(-0.5, found.z + 0.7));
+    },
     /** 놀거리의 값을 읽는다. */
     peek: (path) => JSON.parse(JSON.stringify(path.split('.').reduce((object, name) => object[name], app.debug.session.play) ?? null)),
     /** 놀거리에 딸린 함수를 직접 부른다. 버튼이 없는 화면을 시험할 때 쓴다. */
@@ -143,6 +164,8 @@ async function client({ relay, hash, storage }) {
         clip: walker.held,
         family: Object.fromEntries(crew.family.map(({ id, player }) => [id, { at: flat(player.position), place: player.place, item: player.item, lead: player.lead, speed: round(player.speed) }])),
         rides: play.rides.list.map(({ body }) => ({ at: flat(body.position), heading: round(body.heading), speed: round(body.speed), y: round(body.position.y) })),
+        bikes: play.bikes.list.map(({ body, down }) => ({ at: flat(body.position), speed: round(body.speed), down })),
+        here: play.visits.here?.id ?? null,
         autopilot: play.rides.autopilot,
         lead: play.hands.lead,
         shared: sync.shared,

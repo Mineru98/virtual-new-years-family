@@ -1,3 +1,6 @@
+import { VEHICLES } from '../net/messages';
+import { bikeSpecs } from '../player/vehicles';
+import { map } from '../world/layout';
 import type { RoomMap } from '../world/indoors/site';
 import { areaAt } from './areas';
 import { ITEM, type Member } from './activity';
@@ -11,9 +14,12 @@ const holding: Partial<Record<number, string>> = {
   [ITEM.bowl]: '떡국 먹는 중',
 };
 
+const name = (bike: number): string => (map.bikes[bike] ? bikeSpecs[map.bikes[bike].kind].name : '자전거');
+
 /** 가족 목록에 보여 줄, 지금 있는 곳이나 하고 있는 일 */
 export function whereabouts(place: number, item: number, x: number, z: number, room: string | null = null): string {
   const vehicle = vehicleOf(place);
+  if (vehicle >= VEHICLES) return `${name(vehicle - VEHICLES)} ${isDriver(place) ? '타는 중' : '뒤에 탄 중'}`;
   if (vehicle >= 0) return `${vehicle === 0 ? '버스' : '오픈카'} ${isDriver(place) ? '운전하는 중' : '타는 중'}`;
   if (room) return item === ITEM.treat ? `${room}에서 먹는 중` : `${room} 안`;
   if (place >= PLACE.mat) return '윷놀이 하는 중';

@@ -937,6 +937,14 @@ body {
   translate: -50% 0;
 }
 
+/* 좁은 화면에서는 작은 지도의 왼쪽에 놓는다. */
+@media (max-width: 600px) and (orientation: portrait) {
+  .hint {
+    left: calc((100vw - var(--map) - var(--safe-right)) / 2);
+    max-width: calc(100vw - var(--map) - 40px);
+  }
+}
+
 .tips {
   position: absolute;
   left: 50%;

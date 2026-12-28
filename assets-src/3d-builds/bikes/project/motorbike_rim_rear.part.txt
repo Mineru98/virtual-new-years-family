@@ -1,0 +1,30 @@
+partdown 3
+part "림과 살" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#cfd3d6"
+  made by form
+  frame turned_1_seat = place(origin: [0, 560 mm, 290 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch turned_1_half on turned_1_seat { half = polygon([[178 mm, -34 mm], [200 mm, -42 mm], [200 mm, 42 mm], [178 mm, 34 mm]]) }
+  turned_1 = revolve(turned_1_half, axis: y)
+  frame hub_2_seat = place(origin: [0, 560 mm, 290 mm], z: [0, 1, 0], x: [0, 0, 1])
+  sketch hub_2_half on hub_2_seat { half = polygon([[0, -70 mm], [16 mm, -70 mm], [16 mm, -52 mm], [44 mm, -48 mm], [44 mm, 40 mm], [92 mm, 44 mm], [92 mm, 52 mm], [16 mm, 56 mm], [16 mm, 70 mm], [0, 70 mm]]) }
+  hub_2 = revolve(hub_2_half, axis: y)
+  spoke_3 = tube(along: [[-34 mm, 544.54 mm, 324.71 mm], [0, 560 mm, 476 mm]], d: 7 mm)
+  spoke_4 = tube(along: [[34 mm, 532.44 mm, 316.16 mm], [0, 488.82 mm, 461.84 mm]], d: 7 mm)
+  spoke_5 = tube(along: [[-34 mm, 546.38 mm, 325.48 mm], [0, 428.48 mm, 421.52 mm]], d: 7 mm)
+  spoke_6 = tube(along: [[34 mm, 533.84 mm, 317.56 mm], [0, 388.16 mm, 361.18 mm]], d: 7 mm)
+  spoke_7 = tube(along: [[-34 mm, 525.29 mm, 274.54 mm], [0, 374 mm, 290 mm]], d: 7 mm)
+  spoke_8 = tube(along: [[34 mm, 533.84 mm, 262.44 mm], [0, 388.16 mm, 218.82 mm]], d: 7 mm)
+  spoke_9 = tube(along: [[-34 mm, 524.52 mm, 276.38 mm], [0, 428.48 mm, 158.48 mm]], d: 7 mm)
+  spoke_10 = tube(along: [[34 mm, 532.44 mm, 263.84 mm], [0, 488.82 mm, 118.16 mm]], d: 7 mm)
+  spoke_11 = tube(along: [[-34 mm, 575.46 mm, 255.29 mm], [0, 560 mm, 104 mm]], d: 7 mm)
+  spoke_12 = tube(along: [[34 mm, 587.56 mm, 263.84 mm], [0, 631.18 mm, 118.16 mm]], d: 7 mm)
+  spoke_13 = tube(along: [[-34 mm, 573.62 mm, 254.52 mm], [0, 691.52 mm, 158.48 mm]], d: 7 mm)
+  spoke_14 = tube(along: [[34 mm, 586.16 mm, 262.44 mm], [0, 731.84 mm, 218.82 mm]], d: 7 mm)
+  spoke_15 = tube(along: [[-34 mm, 594.71 mm, 305.46 mm], [0, 746 mm, 290 mm]], d: 7 mm)
+  spoke_16 = tube(along: [[34 mm, 586.16 mm, 317.56 mm], [0, 731.84 mm, 361.18 mm]], d: 7 mm)
+  spoke_17 = tube(along: [[-34 mm, 595.48 mm, 303.62 mm], [0, 691.52 mm, 421.52 mm]], d: 7 mm)
+  spoke_18 = tube(along: [[34 mm, 587.56 mm, 316.16 mm], [0, 631.18 mm, 461.84 mm]], d: 7 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

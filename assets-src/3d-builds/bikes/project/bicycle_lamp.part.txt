@@ -1,0 +1,11 @@
+partdown 3
+part "전조등 갓" {
+  material "1018 steel"
+  color "#f1e6cf"
+  made by form
+  sketch lamp_half on xz(430 mm) { cup = circle(r: 30 mm, center: [0, 640 mm]) }
+  sketch lamp_wide on xz(486 mm) { cup = circle(r: 47 mm, center: [0, 640 mm]) }
+  lamp = loft([lamp_half, lamp_wide])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

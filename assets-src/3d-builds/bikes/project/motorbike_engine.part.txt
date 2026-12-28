@@ -1,0 +1,34 @@
+partdown 3
+part "공랭 엔진" {
+  material "6061-T6"
+  color "#b9b5ac"
+  made by form
+  sketch case_1_plan on yz(-104 mm) { shape = polygon([[-250 mm, 250 mm], [-60 mm, 206 mm], [130 mm, 222 mm], [176 mm, 330 mm], [120 mm, 430 mm], [-200 mm, 430 mm]], corner: 40 mm) }
+  case_1 = extrude(case_1_plan, 208 mm)
+  case_1_soft = fillet(edges(case_1.start) + edges(case_1.end), 16 mm)
+  sketch cover_2_plan on yz(100 mm) { shape = circle(r: 74 mm, center: [-120 mm, 320 mm]) }
+  cover_2 = extrude(cover_2_plan, 26 mm)
+  cover_2_soft = fillet(edges(cover_2.end), 8 mm)
+  sketch clutch_3_plan on yz(-128 mm) { shape = circle(r: 88 mm, center: [66 mm, 318 mm]) }
+  clutch_3 = extrude(clutch_3_plan, 28 mm)
+  clutch_3_soft = fillet(edges(clutch_3.start), 8 mm)
+  sketch cylinder_4_plan on xy(420 mm) { shape = rect(120 mm, 130 mm, center: [0, -130 mm], corner: 20 mm) }
+  cylinder_4 = extrude(cylinder_4_plan, 160 mm)
+  sketch fin_5_plan on xy(440 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_5 = extrude(fin_5_plan, 9 mm)
+  sketch fin_6_plan on xy(462 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_6 = extrude(fin_6_plan, 9 mm)
+  sketch fin_7_plan on xy(484 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_7 = extrude(fin_7_plan, 9 mm)
+  sketch fin_8_plan on xy(506 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_8 = extrude(fin_8_plan, 9 mm)
+  sketch fin_9_plan on xy(528 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_9 = extrude(fin_9_plan, 9 mm)
+  sketch fin_10_plan on xy(550 mm) { shape = rect(184 mm, 188 mm, center: [0, -130 mm], corner: 26 mm) }
+  fin_10 = extrude(fin_10_plan, 9 mm)
+  sketch head_11_plan on xy(566 mm) { shape = rect(160 mm, 160 mm, center: [0, -130 mm], corner: 30 mm) }
+  head_11 = extrude(head_11_plan, 40 mm)
+  head_11_soft = fillet(edges(head_11.end), 12 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

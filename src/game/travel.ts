@@ -7,7 +7,9 @@ import { outward } from '../world/indoors/site';
 import type { SpotName } from '../world/layout';
 import type { Member } from './activity';
 import type { Crew } from './crew';
+import type { Bikes } from './bikes';
 import type { Rides } from './rides';
+import { VEHICLES } from '../net/messages';
 import { vehicleOf } from './seats';
 import { arcPlace, clearOf, type Standing } from './spawn';
 import type { Walker } from './walker';
@@ -28,6 +30,7 @@ export interface TravelParts {
   crew: Crew;
   me: Avatar;
   rides: () => Rides | null;
+  bikes: () => Bikes | null;
   dropEverything: () => void;
 }
 
@@ -41,7 +44,7 @@ export class Travel {
   wayTo({ player }: Member): string | null {
     const { walker } = this.parts;
     const vehicle = vehicleOf(player.place);
-    if (vehicle >= 0) return vehicle === vehicleOf(walker.place) ? null : vehicle === 0 ? '버스에 타기' : '오픈카에 타기';
+    if (vehicle >= 0) return vehicle === vehicleOf(walker.place) ? null : (['버스에 타기', '오픈카에 타기'][vehicle] ?? '뒤에 타기');
     return walker.motion.position.distanceTo(player.position) < 3 ? null : '옆으로 가기';
   }
 
@@ -60,7 +63,9 @@ export class Travel {
     const vehicle = vehicleOf(member.player.place);
     if (vehicle >= 0) {
       hud.blink(() => {
-        if (!this.parts.rides()?.hop(vehicle)) hud.say('빈자리가 없어요.');
+        const { rides, bikes } = this.parts;
+        const sat = vehicle < VEHICLES ? rides()?.hop(vehicle) : bikes()?.hop(vehicle - VEHICLES);
+        if (!sat) hud.say('빈자리가 없어요.');
       });
       return;
     }

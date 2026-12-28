@@ -1,0 +1,14 @@
+partdown 3
+part "옆 덮개" {
+  material "1018 steel"
+  color "#2f6f8f"
+  made by form
+  sketch side_1_plan on yz(84 mm) { shape = polygon([[112 mm, 540 mm], [330 mm, 556 mm], [290 mm, 400 mm], [170 mm, 372 mm]], corner: 26 mm) }
+  side_1 = extrude(side_1_plan, 26 mm)
+  side_1_soft = fillet(edges(side_1.start) + edges(side_1.end), 7 mm)
+  sketch side_2_plan on yz(-110 mm) { shape = polygon([[112 mm, 540 mm], [330 mm, 556 mm], [290 mm, 400 mm], [170 mm, 372 mm]], corner: 26 mm) }
+  side_2 = extrude(side_2_plan, 26 mm)
+  side_2_soft = fillet(edges(side_2.start) + edges(side_2.end), 7 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

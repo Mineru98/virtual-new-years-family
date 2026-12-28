@@ -1,10 +1,8 @@
 /**
- * 차의 치수와 성격. 길이는 m, 각도는 라디안, 속도는 m/s이다.
+ * 탈것의 치수와 성격. 길이는 m, 각도는 라디안, 속도는 m/s이다.
  * 자리는 차체의 원점(바닥 가운데)을 기준으로 하며, 차가 +z를 볼 때 +x가 차의 왼쪽(운전석)이다.
  */
-export interface VehicleSpec {
-  /** 월드에서 부품을 찾는 이름. part(`${model}.body`) */
-  model: 'bus' | 'car';
+export interface BodySpec {
   name: string;
   /** 첫 번째 자리의 번호(PLACE). 0번 자리가 운전석이다. */
   firstPlace: number;
@@ -12,9 +10,6 @@ export interface VehicleSpec {
   seats: readonly { at: readonly [number, number, number]; turn: number }[];
   /** 등받이에 기대는 각도 */
   recline: number;
-  /** 바닥이 앉은 면과 가까워서 다리를 앞으로 뻗어야 하는 차에서 발이 놓이는 자리. 앉는 면의 가운데에서 [옆, 아래, 앞]으로 떨어진 거리이다. */
-  foot?: readonly [number, number, number];
-  steeringWheel: { at: readonly [number, number, number]; radius: number; tilt: number };
   halfWidth: number;
   halfLength: number;
   /** 부딪힘을 검사하는 원들의 앞뒤 자리(z)와 반지름 */
@@ -31,8 +26,18 @@ export interface VehicleSpec {
   slowSteer: number;
   /** 1이면 가볍고, 클수록 핸들이 천천히 꺾이고 차체가 느리게 출렁인다. */
   heft: number;
+  /** 가벼워서 모래나 풀밭에서도 덜 느려지는 정도(0..1). 적지 않으면 0이다. */
+  nimble?: number;
   /** 뒤따르는 카메라의 거리와 높이 */
   camera: { back: number; up: number };
+}
+
+export interface VehicleSpec extends BodySpec {
+  /** 월드에서 부품을 찾는 이름. part(`${model}.body`) */
+  model: 'bus' | 'car';
+  /** 바닥이 앉은 면과 가까워서 다리를 앞으로 뻗어야 하는 차에서 발이 놓이는 자리. 앉는 면의 가운데에서 [옆, 아래, 앞]으로 떨어진 거리이다. */
+  foot?: readonly [number, number, number];
+  steeringWheel: { at: readonly [number, number, number]; radius: number; tilt: number };
 }
 
 export const vehicles: readonly [VehicleSpec, VehicleSpec] = [
@@ -94,3 +99,75 @@ export const vehicles: readonly [VehicleSpec, VehicleSpec] = [
     camera: { back: 6, up: 2.4 },
   },
 ];
+
+export type BikeKind = 'bicycle' | 'motorbike';
+
+/** 두 바퀴 탈것. 모델(assets-src/3d-builds/bikes)과 같은 자리를 쓴다. */
+export interface BikeSpec extends Omit<BodySpec, 'firstPlace'> {
+  /** 핸들이 도는 축의 자리와 뒤로 누운 각도 */
+  head: { at: readonly [number, number, number]; rake: number };
+  /** 왼손이 잡는 자리와, 앞사람과 뒷사람의 왼발이 놓이는 자리. 오른쪽은 x의 부호를 바꾼다. */
+  grip: readonly [number, number, number];
+  pegs: readonly [readonly [number, number, number], readonly [number, number, number]];
+  /** 페달이 도는 반지름. 0이면 발판에 그대로 올려 둔다. */
+  crank: number;
+  /** 옆으로 누웠을 때의 각도 */
+  fall: number;
+}
+
+export const bikeSpecs: Record<BikeKind, BikeSpec> = {
+  bicycle: {
+    name: '자전거',
+    seats: [
+      { at: [0, 0.615, -0.15], turn: 0 },
+      { at: [0, 0.625, -0.47], turn: 0 },
+    ],
+    recline: -0.06,
+    head: { at: [0, 0.65, 0.366], rake: 0.276 },
+    grip: [0.214, 0.89, 0.16],
+    pegs: [[0.13, 0.25, -0.06], [0.1, 0.3, -0.42]],
+    crank: 0.1,
+    fall: 1.3,
+    halfWidth: 0.24,
+    halfLength: 0.75,
+    probes: [0.42, -0.42],
+    probeRadius: 0.32,
+    wheelBase: 0.92,
+    track: 0.3,
+    wheelRadius: 0.27,
+    doorStep: 0.75,
+    topSpeed: 8.6,
+    acceleration: 3.6,
+    slowSteer: 0.72,
+    heft: 0.6,
+    nimble: 0.6,
+    camera: { back: 4.1, up: 1.95 },
+  },
+  motorbike: {
+    name: '오토바이',
+    seats: [
+      { at: [0, 0.62, -0.17], turn: 0 },
+      { at: [0, 0.655, -0.47], turn: 0 },
+    ],
+    recline: -0.08,
+    head: { at: [0, 0.72, 0.474], rake: 0.286 },
+    grip: [0.28, 0.885, 0.215],
+    pegs: [[0.17, 0.26, -0.02], [0.15, 0.35, -0.33]],
+    crank: 0,
+    fall: 1.22,
+    halfWidth: 0.32,
+    halfLength: 0.9,
+    probes: [0.52, -0.52],
+    probeRadius: 0.36,
+    wheelBase: 1.16,
+    track: 0.34,
+    wheelRadius: 0.29,
+    doorStep: 0.85,
+    topSpeed: 17.5,
+    acceleration: 5.4,
+    slowSteer: 0.62,
+    heft: 0.75,
+    nimble: 0.55,
+    camera: { back: 4.7, up: 2.05 },
+  },
+};

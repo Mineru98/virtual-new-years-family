@@ -15,6 +15,7 @@ export const newShared = (): Shared => ({
   cairn: { round: 0, stones: [] },
   yut: null,
   rooms: {},
+  bikes: {},
   marks: [0, 0, 0, 0],
 });
 
@@ -42,6 +43,12 @@ function mergeRooms(a: Shared['rooms'] = {}, b: Shared['rooms'] = {}): NonNullab
   return Object.fromEntries(entries.slice(0, ROOMS_KEPT).sort(([k], [l]) => Number(k) - Number(l)));
 }
 
+/** 자전거마다 나중에 옮긴 쪽을 남긴다. */
+function mergeBikes(a: Shared['bikes'] = {}, b: Shared['bikes'] = {}): NonNullable<Shared['bikes']> {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort((k, l) => Number(k) - Number(l));
+  return Object.fromEntries(keys.map((key) => [key, a[key] && b[key] ? pick(a[key], b[key], a[key][4] - b[key][4]) : (a[key] ?? b[key])]));
+}
+
 /** score가 큰 쪽. 같으면 내용으로 정해서, 누가 합쳐도 같은 쪽이 남는다. */
 function pick<T>(a: T, b: T, score: number): T {
   if (score !== 0) return score > 0 ? a : b;
@@ -65,6 +72,7 @@ export function mergeShared(a: Shared, b: Shared): Shared {
     cairn: pick(a.cairn, b.cairn, size(a) - size(b)),
     yut: pick(a.yut, b.yut, step(a) - step(b)),
     rooms: mergeRooms(a.rooms, b.rooms),
+    bikes: mergeBikes(a.bikes, b.bikes),
     marks: [Math.max(m[0], n[0]), Math.max(m[1], n[1]), Math.max(m[2], n[2]), Math.max(m[3], n[3])],
   };
 }

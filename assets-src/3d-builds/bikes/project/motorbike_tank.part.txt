@@ -1,0 +1,16 @@
+partdown 3
+part "기름통" {
+  material "1018 steel"
+  color "#2f6f8f"
+  made by form
+  // 달리는 느낌이 나도록 뒤로 흐르는 모양
+  sketch hull_1_s0 on xz(372 mm) { ring = rect(96 mm, 60 mm, center: [0, 716 mm], corner: 21.6 mm) }
+  sketch hull_1_s1 on xz(330 mm) { ring = rect(210 mm, 150 mm, center: [0, 716 mm], corner: 54 mm) }
+  sketch hull_1_s2 on xz(230 mm) { ring = rect(290 mm, 206 mm, center: [0, 712 mm], corner: 74.16 mm) }
+  sketch hull_1_s3 on xz(90 mm) { ring = rect(282 mm, 196 mm, center: [0, 700 mm], corner: 70.56 mm) }
+  sketch hull_1_s4 on xz(-30 mm) { ring = rect(210 mm, 150 mm, center: [0, 676 mm], corner: 54 mm) }
+  sketch hull_1_s5 on xz(-96 mm) { ring = rect(130 mm, 96 mm, center: [0, 654 mm], corner: 34.56 mm) }
+  hull_1 = loft([hull_1_s0, hull_1_s1, hull_1_s2, hull_1_s3, hull_1_s4, hull_1_s5])
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

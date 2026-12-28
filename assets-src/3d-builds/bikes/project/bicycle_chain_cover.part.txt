@@ -1,0 +1,12 @@
+partdown 3
+part "체인 덮개" {
+  material "1018 steel"
+  color "#f1e6cf"
+  made by form
+  // 바지가 체인에 끼지 않게 덮는다
+  sketch side_1_plan on yz(-74 mm) { shape = slot(from: [62 mm, 252 mm], to: [440 mm, 270 mm], width: 124 mm, end_width: 62 mm) }
+  side_1 = extrude(side_1_plan, 18 mm)
+  side_1_soft = fillet(edges(side_1.start) + edges(side_1.end), 5 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

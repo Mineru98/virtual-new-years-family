@@ -37,7 +37,7 @@ import { NameTags } from './name-tags';
 import { createPlayground, type Playground } from './playground';
 import { Prompter } from './prompter';
 import { ScenicTour } from './scenic-tour';
-import { groupOf, inBack, isDriver, onFloor, PLACE, Seats, vehicleOf } from './seats';
+import { bikeOf, groupOf, inBack, isDriver, onFloor, PLACE, Seats, vehicleOf } from './seats';
 import { load, save } from './settings';
 import { startHour, SunClock } from './sun-clock';
 import { Travel } from './travel';
@@ -154,7 +154,7 @@ export class Game {
       },
       settings,
     );
-    this.travel = new Travel({ world, walker: this.walker, rig: this.rig, hud: this.hud, crew: this.crew, me: this.me, rides: () => this.session?.play.rides ?? null, dropEverything: () => this.dropEverything() });
+    this.travel = new Travel({ world, walker: this.walker, rig: this.rig, hud: this.hud, crew: this.crew, me: this.me, rides: () => this.session?.play.rides ?? null, bikes: () => this.session?.play.bikes ?? null, dropEverything: () => this.dropEverything() });
     this.photoView = new PhotoView({
       onPose: (pose) => this.session?.play.photo.pose(pose),
       onShoot: () => void this.shoot(),
@@ -480,11 +480,15 @@ export class Game {
       const next = first + ((place - first + step) % count);
       if (isDriver(next) || this.crew.sitter(next) || !this.seats.find(next)) continue;
       this.sit(next, true);
+      if (bikeOf(next) >= 0) this.hud.say(`${rival.name} 님이 먼저 잡아서 뒤에 탔어요.`);
       return;
     }
     this.hud.say(`${rival.name} 님이 먼저 앉은 자리예요.`);
-    if (vehicleOf(place) >= 0) play.rides.drop();
-    else this.dropEverything();
+    if (vehicleOf(place) < 0) this.dropEverything();
+    else {
+      play.rides.drop();
+      play.bikes.drop();
+    }
   }
 
   // 화면 전환
@@ -572,8 +576,12 @@ export class Game {
 
   /** 직접 운전하는 중에는 앞을 봐야 한다. */
   private driving(): boolean {
-    const rides = this.session?.play.rides;
-    if (!rides?.driving || rides.autopilot || rides.current?.body.stopped) return false;
+    const play = this.session?.play;
+    if (play?.bikes.driving && !play.bikes.current?.body.stopped) {
+      this.hud.say('멈춰 서면 할 수 있어요.');
+      return true;
+    }
+    if (!play?.rides.driving || play.rides.autopilot || play.rides.current?.body.stopped) return false;
     this.hud.say('차를 세우거나 자동 드라이브를 켜면 할 수 있어요.');
     return true;
   }
@@ -695,17 +703,17 @@ export class Game {
     sync.sendClock(clock.data);
   }
 
-  private follow({ rides, visits }: Playground, dt: number): void {
+  private follow({ rides, bikes, visits }: Playground, dt: number): void {
     const { subject, walker, rig, me, crew } = this;
     const { motion } = walker;
-    const ride = rides.current;
+    const ride = rides.current ?? bikes.current;
     rig.indoors = this.mode === 'tour' || this.mode === 'models' ? null : visits.here;
     subject.heading = motion.heading;
     subject.speed = motion.speed;
     subject.eyes = onFloor(walker.place) ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
     subject.spread = ride ? 0 : crew.company(motion.position, subject.company);
     subject.car = ride?.body ?? null;
-    subject.driving = rides.driving && !rides.autopilot;
+    subject.driving = (rides.driving && !rides.autopilot) || bikes.driving;
     const seat = rig.view === 'cabin' ? this.seats.find(walker.place) : null;
     subject.turn = seat?.turn ?? null;
     const up = inBack(walker.place) ? EYES_UP.back : EYES_UP.front;
@@ -728,7 +736,7 @@ export class Game {
   }
 
   /** 물가에 가까울수록 파도 소리가 커지고, 새로운 구역에 들어서면 이름을 보여 준다. */
-  private listen({ rides, visits }: Playground, dt: number): void {
+  private listen({ rides, bikes, visits }: Playground, dt: number): void {
     this.sinceArea += dt;
     if (this.sinceArea < AREA_EVERY) return;
     this.sinceArea = 0;
@@ -743,7 +751,7 @@ export class Game {
     }
     // 건물 안에서는 파도 소리가 멀어진다.
     if (visits.here) shore *= 0.2;
-    this.sound.setPlace(shore, Math.max(0, y), Math.abs(rides.current?.body.speed ?? 0));
+    this.sound.setPlace(shore, Math.max(0, y), Math.abs((rides.current ?? bikes.current)?.body.speed ?? 0));
     const { position } = this.walker.motion;
     const area = nameOfRoom(this.world.rooms, position.x, position.z) ?? areaAt(position.x, position.z);
     if (area === null || area === this.area || this.mode !== 'play') return;
@@ -763,25 +771,26 @@ export class Game {
     this.hud.setGuide(marker.name, Math.hypot(dx, dz), -wrapAngle(Math.atan2(dx, dz) - rig.yaw));
   }
 
-  private cornerState({ rides, visits }: Playground): CornerState {
+  private cornerState({ rides, bikes, visits }: Playground): CornerState {
     const { walker: { motion: { position, heading } }, crew, marker, rig, me } = this;
     return {
       me: { x: position.x, z: position.z, heading, tint: me.tint },
       yaw: rig.yaw,
-      riding: rides.current ? 'car' : 'walk',
+      riding: rides.current ? 'car' : bikes.current ? 'bike' : 'walk',
       family: crew.family.map(({ player, peer }) => ({ x: player.position.x, z: player.position.z, name: peer.profile.name, tint: peer.profile.tint })),
       cars: rides.list.map(({ body, spec }) => ({ x: body.position.x, z: body.position.z, long: spec === vehicles[0] })),
-      bikes: [],
+      bikes: bikes.list.filter((bike) => bike !== bikes.current).map(({ body }) => body.position),
       goal: marker.active ? marker.at : null,
       plan: visits.plan,
     };
   }
 
-  private holdHorn({ rides }: Playground): void {
+  private holdHorn({ rides, bikes }: Playground): void {
     const down = this.input.isDown('KeyH');
     if (down === this.horning) return;
     this.horning = down;
     rides.honk(down);
+    bikes.honk(down);
   }
 
   /** 자동 시험과 개발 도구에서만 사용한다. */

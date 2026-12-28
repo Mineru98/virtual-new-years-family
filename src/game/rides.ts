@@ -131,11 +131,11 @@ export class Rides implements Activity {
   }
 
   get driving(): boolean {
-    return isDriver(this.stage.place);
+    return this.current !== null && isDriver(this.stage.place);
   }
 
   get riding(): boolean {
-    return vehicleOf(this.stage.place) >= 0 && !this.driving;
+    return this.current !== null && !this.driving;
   }
 
   private driverOf({ spec }: Ride): Member | null {

@@ -1,0 +1,20 @@
+partdown 3
+part "뒤 완충기" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#d3d6d8"
+  made by form
+  shock_1 = tube(along: [[112 mm, 520 mm, 312 mm], [104 mm, 430 mm, 580 mm]], d: 24 mm)
+  shock_2 = tube(along: [[-112 mm, 520 mm, 312 mm], [-104 mm, 430 mm, 580 mm]], d: 24 mm)
+  coil_0_l = tube(along: [[109.76 mm, 494.8 mm, 387.04 mm], [109.16 mm, 488.8 mm, 404.04 mm]], d: 48 mm)
+  coil_0_r = tube(along: [[-109.76 mm, 494.8 mm, 387.04 mm], [-109.16 mm, 488.8 mm, 404.04 mm]], d: 48 mm)
+  coil_1_l = tube(along: [[108.8 mm, 484 mm, 419.2 mm], [108.2 mm, 478 mm, 436.2 mm]], d: 48 mm)
+  coil_1_r = tube(along: [[-108.8 mm, 484 mm, 419.2 mm], [-108.2 mm, 478 mm, 436.2 mm]], d: 48 mm)
+  coil_2_l = tube(along: [[107.84 mm, 473.2 mm, 451.36 mm], [107.24 mm, 467.2 mm, 468.36 mm]], d: 48 mm)
+  coil_2_r = tube(along: [[-107.84 mm, 473.2 mm, 451.36 mm], [-107.24 mm, 467.2 mm, 468.36 mm]], d: 48 mm)
+  coil_3_l = tube(along: [[106.88 mm, 462.4 mm, 483.52 mm], [106.28 mm, 456.4 mm, 500.52 mm]], d: 48 mm)
+  coil_3_r = tube(along: [[-106.88 mm, 462.4 mm, 483.52 mm], [-106.28 mm, 456.4 mm, 500.52 mm]], d: 48 mm)
+  coil_4_l = tube(along: [[105.92 mm, 451.6 mm, 515.68 mm], [105.32 mm, 445.6 mm, 532.68 mm]], d: 48 mm)
+  coil_4_r = tube(along: [[-105.92 mm, 451.6 mm, 515.68 mm], [-105.32 mm, 445.6 mm, 532.68 mm]], d: 48 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,10 @@
+partdown 3
+part "후미등" {
+  material "Polycarbonate"
+  color "#d8321f"
+  made by form
+  sketch tail_plan on xz(-650 mm) { disc = rect(120 mm, 52 mm, center: [0, 588 mm], corner: 24 mm) }
+  tail = extrude(tail_plan, 26 mm, both: true)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

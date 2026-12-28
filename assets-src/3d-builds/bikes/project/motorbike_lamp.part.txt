@@ -1,0 +1,13 @@
+partdown 3
+part "전조등 통" {
+  material "1018 steel"
+  color "#2f6f8f"
+  made by form
+  sketch cup_back on xz(510 mm) { cup = circle(r: 40 mm, center: [0, 704 mm]) }
+  sketch cup_mid on xz(550 mm) { cup = circle(r: 78 mm, center: [0, 704 mm]) }
+  sketch cup_front on xz(616 mm) { cup = circle(r: 92 mm, center: [0, 704 mm]) }
+  cup = loft([cup_back, cup_mid, cup_front])
+  bracket_1 = tube(along: [[-96 mm, -540 mm, 704 mm], [96 mm, -540 mm, 704 mm]], d: 20 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

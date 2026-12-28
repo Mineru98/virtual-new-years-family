@@ -45,6 +45,7 @@ const moods: Record<Exclude<Mood, 'show'>, Song[]> = {
 /** 차의 번호. 0은 가족 버스, 1은 오픈카이다. */
 const BUS = 0;
 const ROADSTER = 1;
+const MOTORBIKE = 2;
 const AMBIENT = 0.5;
 const SHOW = 0.62;
 
@@ -75,7 +76,7 @@ export class Sound {
   private sparks!: Loop;
   /** 멀리서 들리는 도시와, 해변에 모인 사람들의 나직한 말소리. 저녁에 처음 필요할 때 만든다. */
   private city: { hum: Loop; crowd: GainNode } | null = null;
-  private readonly motors: (Motor | null)[] = [null, null];
+  private readonly motors: (Motor | null)[] = [null, null, null];
   private busMoving = false;
   private readonly tyres = [0, 1].map(() => ({ speed: 0, offRoad: false, skid: 0, near: 0 }));
   private road!: Loop;
@@ -412,10 +413,11 @@ export class Sound {
     const v = Math.min(20.9, Math.abs(speed));
     const bus = vehicle === BUS;
     // 속도 구간마다 회전수가 다시 떨어져서 변속하는 것처럼 들린다. 버스는 낮고 느긋하게 돈다.
-    const gears = bus ? [0, 3.2, 7.4, 12.6, 21] : [0, 4.2, 8.4, 13, 21];
+    const bike = vehicle === MOTORBIKE;
+    const gears = bus ? [0, 3.2, 7.4, 12.6, 21] : bike ? [0, 3.6, 7.2, 11.4, 21] : [0, 4.2, 8.4, 13, 21];
     const gear = gears.findIndex((top, i) => i > 0 && v < top);
     const turn = (v - gears[gear - 1]) / (gears[gear] - gears[gear - 1]);
-    const pitch = bus ? 25 + (gear === 1 ? turn * 24 : 9 + turn * 17) + throttle * 4 : 36 + (gear === 1 ? turn * 42 : 16 + turn * 30) + throttle * 7;
+    const pitch = bus ? 25 + (gear === 1 ? turn * 24 : 9 + turn * 17) + throttle * 4 : (bike ? 44 : 36) + (gear === 1 ? turn * 42 : 16 + turn * 30) * (bike ? 1.25 : 1) + throttle * 7;
     motor.tones.forEach((tone, i) => this.set(tone.frequency, pitch * [1, 2.01, bus ? 3.02 : 0.5][i], bus ? 0.14 : 0.09));
     this.set(motor.filter.frequency, bus ? 150 + throttle * 210 + v * 9 : 190 + throttle * 360 + v * 12, 0.12);
     this.set(motor.gain.gain, on ? near * (bus ? 0.12 + throttle * 0.07 : 0.075 + throttle * 0.06) : 0, on ? 0.12 : 0.35);

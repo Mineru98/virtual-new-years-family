@@ -2,7 +2,10 @@ import { Vector3 } from 'three';
 import type { Surface, Terrain } from '../world/api';
 import { carTuning, surfaceFeel } from './car-config';
 import { wrapAngle } from './motion';
-import type { VehicleSpec } from './vehicles';
+import type { BodySpec } from './vehicles';
+
+/** 움직임을 계산하는 데 필요한 치수와 성격 */
+export type Frame = Omit<BodySpec, 'firstPlace'>;
 
 /** throttle은 -1(브레이크와 후진)에서 1(가속), steer는 -1(왼쪽)에서 1(오른쪽)이다. */
 export interface CarInput {
@@ -44,7 +47,7 @@ function leave(other: Obstacle, point: Vector3, radius: number): void {
 
 /** 차끼리 부딪칠 때 상대 차에서 보는 것 */
 export interface Obstacle {
-  readonly spec: VehicleSpec;
+  readonly spec: Pick<BodySpec, 'probes' | 'probeRadius'>;
   readonly position: Vector3;
   readonly heading: number;
 }
@@ -89,7 +92,7 @@ export class CarBody {
 
   constructor(
     private readonly terrain: Terrain,
-    readonly spec: VehicleSpec,
+    readonly spec: Frame,
   ) {}
 
   place(x: number, z: number, heading: number): void {
@@ -120,14 +123,15 @@ export class CarBody {
 
   private step(dt: number, { throttle, steer, handbrake }: CarInput): void {
     const { terrain, position } = this;
-    const { topSpeed, acceleration, wheelBase, heft } = this.spec;
+    const { topSpeed, acceleration, wheelBase, heft, nimble = 0 } = this.spec;
     const { reverseSpeed, brake, coast, steerIn, steerOut, grip } = carTuning;
     const onRoad = terrain.roadAt(position.x, position.z);
     this.surface = terrain.surfaceAt(position.x, position.z);
     const feel = surfaceFeel[this.surface] ?? surfaceFeel.grass;
-    const speedScale = feel.speed + (1 - feel.speed) * onRoad;
+    const ease = Math.max(onRoad, this.surface === 'water' ? 0 : nimble);
+    const speedScale = feel.speed + (1 - feel.speed) * ease;
     const top = topSpeed * speedScale;
-    const drag = feel.drag * (1 - onRoad);
+    const drag = feel.drag * (1 - ease);
     const hold = feel.grip + (1 - feel.grip) * onRoad;
 
     // 핸들은 바로 꺾이지 않고 조금씩 따라간다. 손을 떼면 더 빨리 돌아온다.

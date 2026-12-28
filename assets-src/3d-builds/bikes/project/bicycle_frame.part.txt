@@ -1,0 +1,18 @@
+partdown 3
+part "타고 내리기 쉬운 틀" {
+  material "1018 steel"
+  color "#c8452f"
+  made by form
+  // 치마를 입어도 넘어 타기 쉽게 가운데가 낮다
+  rod_1 = tube(along: spline([[0, -378 mm, 612 mm], [0, -282 mm, 524 mm], [0, -206 mm, 425 mm], [0, -118 mm, 312 mm], [0, 60 mm, 252 mm]]), d: 38 mm)
+  rod_2 = tube(along: spline([[0, -350 mm, 700 mm], [0, -222 mm, 566 mm], [0, -100 mm, 446 mm], [0, 20 mm, 400 mm], [0, 98 mm, 404 mm]]), d: 30 mm)
+  rod_3 = tube(along: [[0, 60 mm, 240 mm], [0, 138 mm, 562 mm]], d: 36 mm)
+  head_4 = tube(along: [[0, -391 mm, 565 mm], [0, -342 mm, 738 mm]], d: 48 mm)
+  shell_5 = tube(along: [[-40 mm, 60 mm, 250 mm], [40 mm, 60 mm, 250 mm]], d: 50 mm)
+  chain_stay_6 = tube(along: [[24 mm, 70 mm, 250 mm], [52 mm, 440 mm, 270 mm]], d: 20 mm)
+  chain_stay_7 = tube(along: [[-24 mm, 70 mm, 250 mm], [-52 mm, 440 mm, 270 mm]], d: 20 mm)
+  seat_stay_8 = tube(along: [[18 mm, 116 mm, 486 mm], [52 mm, 440 mm, 270 mm]], d: 17 mm)
+  seat_stay_9 = tube(along: [[-18 mm, 116 mm, 486 mm], [-52 mm, 440 mm, 270 mm]], d: 17 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

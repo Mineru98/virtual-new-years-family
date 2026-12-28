@@ -1,0 +1,174 @@
+{
+ "parts": {
+  "body": {},
+  "steering": {
+   "pivot": [
+    0,
+    0.72,
+    0.474
+   ],
+   "parent": "body"
+  },
+  "wheel-f": {
+   "pivot": [
+    0,
+    0.29,
+    0.6
+   ],
+   "parent": "steering"
+  },
+  "wheel-r": {
+   "pivot": [
+    0,
+    0.29,
+    -0.56
+   ],
+   "parent": "body"
+  }
+ },
+ "bodies": [
+  {
+   "match": "motorbike.tyre_front",
+   "part": "wheel-f",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "motorbike.rim_front",
+   "part": "wheel-f",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "motorbike.tyre_rear",
+   "part": "wheel-r",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "motorbike.rim_rear",
+   "part": "wheel-r",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "motorbike.frame",
+   "part": "body",
+   "rough": 0.4,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.pegs",
+   "part": "body",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "motorbike.tank",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.tank_line",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.panels",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.guards",
+   "part": "body",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.guard_front",
+   "part": "steering",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.seat",
+   "part": "body",
+   "rough": 0.5
+  },
+  {
+   "match": "motorbike.engine",
+   "part": "body",
+   "rough": 0.42,
+   "metal": 0.8
+  },
+  {
+   "match": "motorbike.exhaust",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "motorbike.shocks",
+   "part": "body",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "motorbike.fork",
+   "part": "steering",
+   "rough": 0.35,
+   "metal": 0.85
+  },
+  {
+   "match": "motorbike.bars",
+   "part": "steering",
+   "rough": 0.24,
+   "metal": 0.95
+  },
+  {
+   "match": "motorbike.grips",
+   "part": "steering",
+   "rough": 0.92,
+   "pattern": "rubber"
+  },
+  {
+   "match": "motorbike.lamp",
+   "part": "steering",
+   "rough": 0.24,
+   "pattern": "paint"
+  },
+  {
+   "match": "motorbike.lens",
+   "part": "steering",
+   "rough": 0.12,
+   "emissive": 0.7
+  },
+  {
+   "match": "motorbike.tail",
+   "part": "body",
+   "rough": 0.2,
+   "emissive": 0.35
+  }
+ ],
+ "pick": "motorbike.*",
+ "offset": [
+  -350,
+  0,
+  0
+ ],
+ "tol": 0.0018,
+ "wholeTol": true,
+ "ratio": 1,
+ "error": 0.002,
+ "ao": {
+  "distance": 0.5,
+  "samples": 96,
+  "strength": 0.8,
+  "separate": true,
+  "floor": null
+ },
+ "out": "motorbike.glb"
+}

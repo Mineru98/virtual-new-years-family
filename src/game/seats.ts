@@ -1,18 +1,23 @@
 import { Quaternion, Vector3 } from 'three';
 import { ROOM_SEATS, SEATS_PER_ROOM } from '../world/indoors/site';
+import { BIKES, VEHICLES } from '../net/messages';
 import type { Avatar } from '../player/avatar';
 
 /**
  * 앉은 자리의 번호. 이 번호를 보내면 다른 화면에서도 정확히 그 자리에 앉는다.
  * 여러 명이 앉는 것은 첫 번째 번호이다. 버스는 10(운전석)..17, 오픈카는 20(운전석)..21, 그네는 30..31, 모닥불은 40..47,
- * 벤치는 하나에 두 자리씩 50부터, 윷놀이 돗자리는 70..77, 건물 안의 자리는 방마다 열여섯 자리씩 1000부터이다.
+ * 벤치는 하나에 두 자리씩 50부터, 윷놀이 돗자리는 70..77, 자전거와 오토바이는 한 대에 두 자리(핸들, 뒷자리)씩 200부터, 건물 안의 자리는 방마다 열여섯 자리씩 1000부터이다.
  */
-export const PLACE = { ground: 0, bus: 10, roadster: 20, swing: 30, fire: 40, bench: 50, mat: 70, room: ROOM_SEATS } as const;
+export const PLACE = { ground: 0, bus: 10, roadster: 20, swing: 30, fire: 40, bench: 50, mat: 70, bike: 200, room: ROOM_SEATS } as const;
 
-/** 차에 탄 자리이면 차의 번호(0 버스, 1 오픈카), 아니면 -1 */
-export const vehicleOf = (place: number): number => (place >= PLACE.bus && place < PLACE.bus + 8 ? 0 : place >= PLACE.roadster && place < PLACE.roadster + 2 ? 1 : -1);
+/** 자전거나 오토바이에 탄 자리이면 그 번호(0부터), 아니면 -1 */
+export const bikeOf = (place: number): number => (place >= PLACE.bike && place < PLACE.bike + BIKES * 2 ? (place - PLACE.bike) >> 1 : -1);
 
-export const isDriver = (place: number): boolean => place === PLACE.bus || place === PLACE.roadster;
+/** 탈것에 탄 자리이면 번호(0 버스, 1 오픈카, 2부터 자전거와 오토바이), 아니면 -1 */
+export const vehicleOf = (place: number): number =>
+  place >= PLACE.bus && place < PLACE.bus + 8 ? 0 : place >= PLACE.roadster && place < PLACE.roadster + 2 ? 1 : bikeOf(place) >= 0 ? VEHICLES + bikeOf(place) : -1;
+
+export const isDriver = (place: number): boolean => place === PLACE.bus || place === PLACE.roadster || (bikeOf(place) >= 0 && place % 2 === 0);
 
 /** 앞줄이 있는 자리. 버스의 둘째 줄부터이다. */
 export const inBack = (place: number): boolean => place >= PLACE.bus + 2 && place < PLACE.bus + 8;
@@ -20,6 +25,7 @@ export const inBack = (place: number): boolean => place >= PLACE.bus + 2 && plac
 /** 함께 앉는 자리의 묶음 [첫 번째 번호, 자리의 수]. 자리가 겹치면 같은 묶음의 빈자리로 옮긴다. */
 export function groupOf(place: number): readonly [first: number, count: number] {
   if (place >= PLACE.room) return [place - ((place - PLACE.room) % SEATS_PER_ROOM), SEATS_PER_ROOM];
+  if (place >= PLACE.bike) return [place - (place % 2), 2];
   if (place >= PLACE.mat) return [PLACE.mat, 8];
   if (place >= PLACE.bench) return [place - ((place - PLACE.bench) % 2), 2];
   if (place >= PLACE.fire) return [PLACE.fire, 8];

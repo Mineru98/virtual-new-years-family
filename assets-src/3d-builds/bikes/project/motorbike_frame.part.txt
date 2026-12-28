@@ -1,0 +1,22 @@
+partdown 3
+part "강철 틀" {
+  material "1018 steel"
+  color "#39332f"
+  made by form
+  head_1 = tube(along: [[0, -462 mm, 640 mm], [0, -418 mm, 790 mm]], d: 58 mm)
+  spine_2 = tube(along: spline([[0, -430 mm, 740 mm], [0, -150 mm, 640 mm], [0, 140 mm, 560 mm]]), d: 44 mm)
+  cradle_3 = tube(along: spline([[34 mm, -440 mm, 670 mm], [80 mm, -330 mm, 400 mm], [84 mm, -230 mm, 226 mm], [84 mm, 80 mm, 200 mm], [82 mm, 190 mm, 330 mm], [80 mm, 130 mm, 555 mm]]), d: 32 mm)
+  cradle_4 = tube(along: spline([[-34 mm, -440 mm, 670 mm], [-80 mm, -330 mm, 400 mm], [-84 mm, -230 mm, 226 mm], [-84 mm, 80 mm, 200 mm], [-82 mm, 190 mm, 330 mm], [-80 mm, 130 mm, 555 mm]]), d: 32 mm)
+  seat_rail_5 = tube(along: spline([[80 mm, 110 mm, 545 mm], [84 mm, 360 mm, 566 mm], [70 mm, 640 mm, 612 mm]]), d: 30 mm)
+  seat_rail_6 = tube(along: spline([[-80 mm, 110 mm, 545 mm], [-84 mm, 360 mm, 566 mm], [-70 mm, 640 mm, 612 mm]]), d: 30 mm)
+  swing_arm_7 = tube(along: [[78 mm, 176 mm, 300 mm], [88 mm, 560 mm, 290 mm]], d: 38 mm)
+  swing_arm_8 = tube(along: [[-78 mm, 176 mm, 300 mm], [-88 mm, 560 mm, 290 mm]], d: 38 mm)
+  tail_bar_9 = tube(along: [[-90 mm, 640 mm, 610 mm], [90 mm, 640 mm, 610 mm]], d: 26 mm)
+  peg_bar_10 = tube(along: [[-178 mm, 40 mm, 236 mm], [178 mm, 40 mm, 236 mm]], d: 24 mm)
+  pillion_bar_11 = tube(along: [[-172 mm, 330 mm, 330 mm], [172 mm, 330 mm, 330 mm]], d: 20 mm)
+  pillion_arm_12 = tube(along: [[86 mm, 330 mm, 330 mm], [84 mm, 190 mm, 300 mm]], d: 22 mm)
+  pillion_arm_13 = tube(along: [[-86 mm, 330 mm, 330 mm], [-84 mm, 190 mm, 300 mm]], d: 22 mm)
+  stand_14 = tube(along: [[92 mm, 110 mm, 214 mm], [150 mm, 210 mm, 60 mm]], d: 22 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

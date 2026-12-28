@@ -1,0 +1,13 @@
+partdown 3
+part "배기관" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#d3d6d8"
+  made by form
+  pipe_1 = tube(along: spline([[-50 mm, -212 mm, 520 mm], [-90 mm, -300 mm, 440 mm], [-128 mm, -270 mm, 290 mm], [-138 mm, -90 mm, 200 mm], [-142 mm, 190 mm, 204 mm]]), d: 42 mm)
+  frame muffler_seat = place(origin: [-146 mm, 170 mm, 202 mm], z: [0, 0.99, 0.139], x: [1, 0, 0])
+  sketch muffler_a on muffler_seat { ring = circle(r: 22 mm) }
+  muffler_2 = tube(along: spline([[-144 mm, 180 mm, 203 mm], [-160 mm, 330 mm, 224 mm], [-172 mm, 640 mm, 268 mm]]), d: 78 mm)
+  tip_3 = tube(along: [[-172 mm, 630 mm, 267 mm], [-174 mm, 676 mm, 274 mm]], d: 48 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

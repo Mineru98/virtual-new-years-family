@@ -1,0 +1,17 @@
+partdown 3
+part "앞 완충기" {
+  material "6061-T6"
+  color "#b9b5ac"
+  made by form
+  slider_1 = tube(along: [[88 mm, -605.88 mm, 270 mm], [88 mm, -526.47 mm, 540 mm]], d: 50 mm)
+  slider_2 = tube(along: [[-88 mm, -605.88 mm, 270 mm], [-88 mm, -526.47 mm, 540 mm]], d: 50 mm)
+  axle_3 = tube(along: [[-96 mm, -600 mm, 290 mm], [96 mm, -600 mm, 290 mm]], d: 26 mm)
+  sketch clamp_4_plan on xy(646 mm) { shape = rect(236 mm, 76 mm, center: [0, -491.18 mm], corner: 30 mm) }
+  clamp_4 = extrude(clamp_4_plan, 30 mm)
+  sketch clamp_5_plan on xy(788 mm) { shape = rect(236 mm, 76 mm, center: [0, -450 mm], corner: 30 mm) }
+  clamp_5 = extrude(clamp_5_plan, 26 mm)
+  guard_stay_6 = tube(along: [[70 mm, -575 mm, 560 mm], [84 mm, -532.35 mm, 520 mm]], d: 14 mm)
+  guard_stay_7 = tube(along: [[-70 mm, -575 mm, 560 mm], [-84 mm, -532.35 mm, 520 mm]], d: 14 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

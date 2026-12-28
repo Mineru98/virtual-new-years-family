@@ -1,0 +1,17 @@
+partdown 3
+part "짐받이와 안장 기둥" {
+  material "Chrome steel" (density: 7850 kg/m3)
+  color "#cfd3d6"
+  made by form
+  post_1 = tube(along: [[0, 130 mm, 530 mm], [0, 156 mm, 600 mm]], d: 24 mm)
+  rack_2 = tube(along: [[70 mm, 300 mm, 578 mm], [70 mm, 640 mm, 578 mm], [-70 mm, 640 mm, 578 mm], [-70 mm, 300 mm, 578 mm]], d: 14 mm, bend: 30 mm)
+  rod_3 = tube(along: [[-70 mm, 400 mm, 578 mm], [70 mm, 400 mm, 578 mm]], d: 11 mm)
+  rod_4 = tube(along: [[-70 mm, 520 mm, 578 mm], [70 mm, 520 mm, 578 mm]], d: 11 mm)
+  brace_5 = tube(along: [[70 mm, 310 mm, 578 mm], [16 mm, 128 mm, 540 mm]], d: 12 mm)
+  brace_6 = tube(along: [[-70 mm, 310 mm, 578 mm], [-16 mm, 128 mm, 540 mm]], d: 12 mm)
+  strut_7 = tube(along: [[70 mm, 560 mm, 578 mm], [58 mm, 440 mm, 272 mm]], d: 12 mm)
+  strut_8 = tube(along: [[-70 mm, 560 mm, 578 mm], [-58 mm, 440 mm, 272 mm]], d: 12 mm)
+  stand_9 = tube(along: [[52 mm, 100 mm, 236 mm], [66 mm, 330 mm, 176 mm]], d: 16 mm)
+
+  frame origin = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -50,6 +50,16 @@ export const village: WorldMap = {
     [270, 246, 22], [206, 234, 17], [150, 198, 11.2], [112, 140, 6.8], [98, 76, 4.9],
   ],
   stage: { x: 320, z: 20, y: 66, width: 120 },
+  bikes: [
+    { kind: 'bicycle', x: 108, z: -8, heading: 0.6, down: 1 },
+    { kind: 'motorbike', x: 97.7, z: -14, heading: 2.7, down: -1 },
+    { kind: 'bicycle', x: 120.6, z: 26, heading: 2.2, down: -1, paint: '#3f8f86' },
+    { kind: 'bicycle', x: 164, z: -212.9, heading: 1.2, down: 1, paint: '#38588f' },
+    { kind: 'motorbike', x: 80, z: -168, heading: -0.7, down: 1, paint: '#b5402f' },
+    { kind: 'bicycle', x: 60, z: -236, heading: 2.9, down: 1, paint: '#d39a2c' },
+    { kind: 'motorbike', x: 301.4, z: 262, heading: 0.4, down: -1, paint: '#4d5a3f' },
+    { kind: 'bicycle', x: -199.5, z: 132.1, heading: 1.6, down: -1 },
+  ],
   areas: [
     { name: '등대곶', x: 366, z: 276, r: 92 },
     { name: '방파제', x: 178, z: -214, r: 34 },

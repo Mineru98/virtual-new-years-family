@@ -54,6 +54,16 @@ export const gwangalli: WorldMap = {
     [322, 402, 17], [268, 380, 16.4], [214, 350, 14.6], [168, 312, 12], [132, 266, 9], [106, 220, 6.6], [74, 164, 5.4], [42, 106, 5], [21, 52, 5],
   ],
   stage: { x: 238, z: 4, y: 76, width: 116 },
+  bikes: [
+    { kind: 'bicycle', x: 30.6, z: -7.6, heading: 0.5, down: 1 },
+    { kind: 'motorbike', x: 17.8, z: -14, heading: 2.6, down: -1 },
+    { kind: 'bicycle', x: 33, z: 48, heading: 2.2, down: -1, paint: '#3f8f86' },
+    { kind: 'motorbike', x: -8.1, z: 34, heading: 1.1, down: 1, paint: '#b5402f' },
+    { kind: 'bicycle', x: -16, z: -40, heading: -0.4, down: 1, paint: '#d39a2c' },
+    { kind: 'bicycle', x: 66, z: 252.9, heading: 1.9, down: 1, paint: '#38588f' },
+    { kind: 'bicycle', x: 183.9, z: -248.7, heading: 0.9, down: -1 },
+    { kind: 'motorbike', x: 38, z: 115.9, heading: -2.4, down: -1, paint: '#4d5a3f' },
+  ],
   areas: [
     { name: '광안대교', x: 408, z: 0, r: 22 },
     { name: '광안대교', x: 408, z: -160, r: 170 },

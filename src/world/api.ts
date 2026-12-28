@@ -2,6 +2,7 @@ import type { Color, Group, Object3D, Vector3 } from 'three';
 import type { RoomSwitches } from './indoors/keeper';
 import type { RoomMap, RoomSite } from './indoors/site';
 import type { SpotName } from './layout';
+import type { BikeSpot } from './maps/types';
 
 /** 발밑의 재질. 발소리와 먼지, 차의 속도를 정할 때 쓴다. */
 export type Surface = 'sand' | 'wet' | 'grass' | 'road' | 'rock' | 'snow' | 'wood' | 'water';
@@ -56,6 +57,17 @@ export interface ParticleOptions {
 }
 
 /** 게임이 월드에서 사용하는 기능 */
+/** 자전거나 오토바이 한 대의 모델. 게임이 부품을 움직이고, 멀어지면 월드가 가벼운 모양으로 바꾼다. */
+export interface BikeModel {
+  readonly spot: BikeSpot;
+  readonly root: Object3D;
+  /** 핸들과 앞바퀴, 뒷바퀴, 페달. 오토바이에는 페달이 없다. */
+  readonly steering: Object3D;
+  readonly front: Object3D;
+  readonly rear: Object3D;
+  readonly crank: Object3D | null;
+}
+
 export interface WorldApi {
   readonly group: Group;
   readonly terrain: Terrain;
@@ -64,6 +76,8 @@ export interface WorldApi {
   readonly spots: Record<SpotName, Vector3>;
   readonly headings: Record<SpotName, number>;
   readonly pouches: readonly Vector3[];
+  /** 거리에 놓인 자전거와 오토바이 */
+  readonly bikes: readonly BikeModel[];
   /** 지도에 그리는 건물 자리 [x, z, 폭의 절반, 깊이의 절반, 방향, …]와 골목 */
   readonly plots: readonly (readonly number[])[];
   readonly lanes: readonly { w: number; points: readonly (readonly [number, number])[] }[];
