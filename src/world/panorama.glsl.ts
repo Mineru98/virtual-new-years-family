@@ -158,7 +158,7 @@ void main() {
   {
     float h = 9.0, t = -r0 * mu + sqrt(r0 * r0 * (mu * mu - 1.0) + (RG + h) * (RG + h));
     vec2 p = dir.xz * t + uDrift * 60.0;
-    float d = high(p) * smoothstep(320.0, 150.0, t);
+    float d = high(p) * (1.0 - smoothstep(150.0, 320.0, t));
     vec2 s = uSunAz * 9.0;
     layer(dir, h, d, 0.8, 0.5, high(p + s) * 0.8, sky, color, seen);
   }
@@ -167,7 +167,7 @@ void main() {
     vec2 p = dir.xz * t + uDrift * 34.0;
     // 북쪽 하늘에 구름이 많고, 해 쪽 낮은 하늘은 트여 있다.
     float open = toward * 0.7 - 0.10 * sin(az + uNorth + 0.6) + 0.10 + smoothstep(0.5, 1.4, el) * 0.12;
-    float d = middle(p, open) * smoothstep(190.0, 90.0, t);
+    float d = middle(p, open) * (1.0 - smoothstep(90.0, 190.0, t));
     if (d > 0.0) {
       float shade = 0.0;
       vec2 s = uSunAz;
@@ -187,18 +187,18 @@ void main() {
   // 수평선 아래는 바다가 덮지만, 흐린 단계의 밉맵이 새까매지지 않도록 지평선 색을 이어 준다.
   color *= 1.0 - 0.5 * smoothstep(0.0, 0.07, below);
   // 첫 여명의 띠는 붉은색보다 호박색에 가깝다.
-  color *= mix(vec3(1.0), vec3(0.82, 1.22, 1.35), uDawn * smoothstep(0.3, 0.0, el));
+  color *= mix(vec3(1.0), vec3(0.82, 1.22, 1.35), uDawn * (1.0 - smoothstep(0.0, 0.3, el)));
   color *= mix(vec3(1.0), uTint, smoothstep(0.03, 0.42, el));
   vec3 shaped = shape(color * uExposure);
   if (uDusk > 0.0) {
     // 해가 진 뒤 반대쪽 바다 위로 푸른 지구의 그림자가 떠오르고, 그 위에 분홍빛 띠가 걸린다. 해가 내려갈수록 띠는 높아지며 옅어진다.
-    float behind = uDusk * smoothstep(0.55, -0.6, cos(az)) * seen;
+    float behind = uDusk * (1.0 - smoothstep(-0.6, 0.55, cos(az))) * seen;
     float belt = 0.05 - 1.9 * uSunDir.y;
     float rose = smoothstep(-0.135, -0.05, uSunDir.y);
     vec3 shadow = vec3(0.105, 0.128, 0.225), blush = mix(vec3(0.15, 0.135, 0.235), vec3(0.34, 0.19, 0.245), rose), upper = vec3(0.15, 0.155, 0.31);
     vec3 band = mix(shadow, blush, smoothstep(0.0, belt, el));
     band = mix(band, upper, smoothstep(belt, belt + 0.42, el)) * uKey * 4.9;
-    shaped = mix(shaped, band, behind * 0.82 * smoothstep(1.2, 0.5, el));
+    shaped = mix(shaped, band, behind * 0.82 * (1.0 - smoothstep(0.5, 1.2, el)));
   }
   // 도시의 불빛은 육지(-x) 쪽 낮은 하늘과 구름의 배에 번진다.
   float landward = 0.5 - 0.5 * heading.x;

@@ -107,11 +107,11 @@ void main() {
   float d = length(p);
   if (d > 1.0) discard;
   #ifdef GLOW
-  float a = pow(1.0 - d, 2.0) * 0.8 + smoothstep(0.42, 0.0, d);
+  float a = pow(1.0 - d, 2.0) * 0.8 + (1.0 - smoothstep(0.0, 0.42, d));
   gl_FragColor = vec4(vColor.rgb * a * vColor.a * 1.8, 1.0);
   #else
   float puff = texture2D(uNoise, gl_PointCoord * 0.35 + vSeed).y;
-  float a = smoothstep(1.0, 0.2, d + (puff - 0.5) * 0.7) * vColor.a;
+  float a = (1.0 - smoothstep(0.2, 1.0, d + (puff - 0.5) * 0.7)) * vColor.a;
   // 불꽃이 터질 때마다 연기가 안쪽부터 환해진다.
   gl_FragColor = vec4(vColor.rgb * (uAmbUp * 1.2 + uAmbSun + uSun * 0.5 + uFlash * (2.2 + 3.0 * puff) * (1.0 - 0.5 * d)), a);
   #endif
@@ -210,7 +210,7 @@ void main() {
   view.x += sin(age * 2.4 + seed * 40.0) * 0.06;
   gl_Position = projectionMatrix * view;
   gl_PointSize = (0.13 + seed * 0.09) * smoothstep(0.0, 0.16, life) * uScale / max(-view.z, 0.1);
-  vAlpha = age < 0.0 ? 0.0 : smoothstep(0.0, 0.1, life) * smoothstep(1.0, 0.55, life);
+  vAlpha = age < 0.0 ? 0.0 : smoothstep(0.0, 0.1, life) * (1.0 - smoothstep(0.55, 1.0, life));
   vTilt = sin(age * 1.7 + seed * 20.0) * 0.28;
   if (vAlpha <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
@@ -222,7 +222,7 @@ void main() {
   p.y += 0.08;
   float k = dot(p, p) - 1.0;
   float shape = k * k * k - p.x * p.x * p.y * p.y * p.y;
-  float a = smoothstep(0.03, -0.03, shape) * vAlpha;
+  float a = (1.0 - smoothstep(-0.03, 0.03, shape)) * vAlpha;
   if (a < 0.02) discard;
   gl_FragColor = vec4(mix(vec3(0.5, 0.012, 0.03), vec3(0.95, 0.11, 0.1), smoothstep(-0.7, 0.7, p.y)), a);
   ${outputChunk}

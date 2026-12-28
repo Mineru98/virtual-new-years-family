@@ -208,7 +208,7 @@ void main() {
   vAcross = glow.x;
   float seen = smoothstep(90.0, 260.0, dist) * smoothstep(0.1, 0.6, abs(eye.x) / dist);
   // 노을과 여명의 밝은 하늘에서는 빛무리가 보이지 않는다.
-  seen *= smoothstep(-0.115, -0.2, uSunAngle);
+  seen *= (1.0 - smoothstep(-0.2, -0.115, uSunAngle));
   vColor = ledColor(position.z, uTime, uShow, uGala) * ledPower(uNight, uShow, uGala) * glow.y * seen;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`,

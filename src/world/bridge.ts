@@ -44,12 +44,12 @@ const washes: Record<Wash, string> = {
   float edge = smoothstep(0.0, 0.2, under) * exp(-max(under, 0.0) * 0.42) * (0.12 + 0.88 * max(outward, 0.0)) * (0.66 + 0.34 * cos(local.z * 2.1854));
   sum += led * edge * 3.4;
   // 아래층은 천장의 등이 희고 따뜻하게 비춘다.
-  float inside = step(local.y, -0.6) * smoothstep(5.72, 5.3, abs(local.x));
+  float inside = step(local.y, -0.6) * (1.0 - smoothstep(5.3, 5.72, abs(local.x)));
   sum += vec3(1.0, 0.7, 0.42) * inside * (0.12 + 0.6 * max(localN.y, 0.0) + 0.55 * max(-outward, 0.0) + 0.2 * max(-localN.y, 0.0)) * (0.6 + 0.4 * cos(local.z * 1.0927)) * mix(1.0, 0.6, uShow);
   // 손스침 아래의 띠 조명이 산책길을 비춘다.
   sum += led * smoothstep(3.6, 5.1, abs(local.x)) * smoothstep(-0.1, 0.0, local.y) * (0.025 + 0.09 * max(localN.y, 0.0));`,
   tower: /* glsl */ `
-  float tower = smoothstep(9.0, 6.0, abs(abs(at.z) - TOWER)), h = at.y;
+  float tower = (1.0 - smoothstep(6.0, 9.0, abs(abs(at.z) - TOWER))), h = at.y;
   // 바깥면이 가장 밝고 안쪽 면은 어둡다. 그래서 밤에도 기둥의 모서리가 또렷하다.
   float outer = sign(at.x - MIDDLE) * N.x;
   float wall = 0.42 + 0.5 * max(outer, 0.0) + 0.26 * abs(N.z) - 0.22 * max(-outer, 0.0) + 0.3 * max(-N.y, 0.0) - 0.4 * max(N.y, 0.0);
@@ -73,8 +73,8 @@ const details: Record<Wash, string> = {
     albedo = mix(vAlbedo.rgb, albedo, 0.5);
     // 산책길의 판석 줄눈
     float cut = min(abs(fract(vObj.z / 1.4375) - 0.5) * 1.4375, abs(abs(vObj.x) - 4.33) + step(vObjN.y, 0.8) * 9.0);
-    float paved = step(3.74, abs(vObj.x)) * step(0.8, vObjN.y) * step(-1.0, vObj.y) * smoothstep(34.0, 12.0, dist);
-    albedo *= 1.0 - 0.42 * paved * smoothstep(0.016, 0.006, cut);
+    float paved = step(3.74, abs(vObj.x)) * step(0.8, vObjN.y) * step(-1.0, vObj.y) * (1.0 - smoothstep(12.0, 34.0, dist));
+    albedo *= 1.0 - 0.42 * paved * (1.0 - smoothstep(0.006, 0.016, cut));
   }`,
   tower: /* glsl */ `
   if (id == 10) albedo = mix(vAlbedo.rgb, albedo, 0.42);
@@ -82,7 +82,7 @@ const details: Record<Wash, string> = {
   if (id == 12 && vAt.y > 4.0) {
     float course = vAt.y / 3.9, seam = abs(fract(course) - 0.5) * 3.9;
     float plate = fract(sin(dot(vec2(floor(course + 0.5), step(0.0, vAt.x - MIDDLE)), vec2(12.99, 78.23))) * 43758.5);
-    albedo *= (0.965 + 0.05 * plate) * (1.0 - 0.3 * smoothstep(0.035, 0.012, 1.95 - seam) * smoothstep(75.0, 25.0, dist));
+    albedo *= (0.965 + 0.05 * plate) * (1.0 - 0.3 * (1.0 - smoothstep(0.012, 0.035, 1.95 - seam)) * (1.0 - smoothstep(25.0, 75.0, dist)));
   }`,
   cable: '',
 };

@@ -45,7 +45,7 @@ void main() {
   vec3 d = normalize(vDir);
   vec4 pano = panoAt(panoUv(d), 0.0);
   // 불꽃의 빛은 구름의 배와 낮은 하늘에 번진다.
-  vec3 color = pano.rgb + uFlash * (0.16 + 0.34 * smoothstep(0.6, 0.0, d.y) + 0.7 * (1.0 - pano.a) * smoothstep(0.75, 0.0, d.y));
+  vec3 color = pano.rgb + uFlash * (0.16 + 0.34 * (1.0 - smoothstep(0.0, 0.6, d.y)) + 0.7 * (1.0 - pano.a) * (1.0 - smoothstep(0.0, 0.75, d.y)));
   float el = asin(clamp(d.y, -1.0, 1.0));
 
   vec2 side = vec2(uSunAz.x * d.z - uSunAz.y * d.x, dot(d.xz, uSunAz));
@@ -61,14 +61,14 @@ void main() {
   // 샛별과 그믐달
   if (uDark > 0.0) {
     float v = acos(clamp(dot(d, uVenusDir), -1.0, 1.0));
-    color += vec3(0.85, 0.92, 1.0) * (smoothstep(0.0024, 0.0006, v) * 1.6 + exp(-v * 420.0) * 0.12) * uDark * uVenus * pano.a;
+    color += vec3(0.85, 0.92, 1.0) * ((1.0 - smoothstep(0.0006, 0.0024, v)) * 1.6 + exp(-v * 420.0) * 0.12) * uDark * uVenus * pano.a;
     float m = acos(clamp(dot(d, uMoonDir), -1.0, 1.0)) / 0.0105;
     // 달무리
     color += uMoon * exp(-m * 0.34) * 0.05 * uDark * uDark * pano.a * smoothstep(-0.02, 0.01, d.y);
     if (m < 1.1) {
       vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), uMoonDir));
       vec2 p = vec2(dot(d, east), dot(d, cross(uMoonDir, east))) / 0.0105;
-      float limb = smoothstep(1.0, 0.94, m);
+      float limb = (1.0 - smoothstep(0.94, 1.0, m));
       float lit = smoothstep(-0.06, 0.1, length(p - vec2(-0.42, 0.24)) - 0.98);
       color += (uMoon * lit * 0.92 + vec3(0.02, 0.024, 0.032) * uMoon) * limb * (0.35 + 0.65 * uDark) * pano.a * smoothstep(-0.0004, 0.0008, d.y);
     }
@@ -141,7 +141,7 @@ void main() {
       fragmentShader: /* glsl */ `
 varying vec3 vLight;
 void main() {
-  float a = smoothstep(1.0, 0.1, length(gl_PointCoord * 2.0 - 1.0));
+  float a = (1.0 - smoothstep(0.1, 1.0, length(gl_PointCoord * 2.0 - 1.0)));
   gl_FragColor = vec4(vLight * a * 1.3, 1.0);
   ${outputChunk}
 }`,

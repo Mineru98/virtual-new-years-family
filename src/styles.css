@@ -961,7 +961,7 @@ body {
 
 .place {
   position: absolute;
-  inset: calc(var(--safe-top) + 15vh) 0 auto;
+  inset: max(calc(var(--safe-top) + 190px), 22vh) 0 auto;
   margin: 0;
   font-family: var(--title);
   font-size: calc(32 * var(--u));

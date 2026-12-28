@@ -62,7 +62,7 @@ void main() {
   float d = length(gl_PointCoord * 2.0 - 1.0);
   float soft = max(1.0 - d, 0.0);
   // 작은 점은 꽉 차게, 큰 점은 가운데만 밝고 넓게 번지게 그린다.
-  float a = vGlow.a > 1.5 ? soft * soft : vGlow.a > 0.5 ? soft * soft * soft * 0.8 + smoothstep(0.22, 0.0, d) * 0.6 : smoothstep(1.0, 0.25, d);
+  float a = vGlow.a > 1.5 ? soft * soft : vGlow.a > 0.5 ? soft * soft * soft * 0.8 + (1.0 - smoothstep(0.0, 0.22, d)) * 0.6 : (1.0 - smoothstep(0.25, 1.0, d));
   gl_FragColor = vec4(vGlow.rgb * a, 1.0);
   ${outputChunk}
 }`,

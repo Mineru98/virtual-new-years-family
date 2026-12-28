@@ -158,7 +158,7 @@ void main() {
   seam = mix(seam, joints(cubes, vec2(0.2, 0.3), px, 0.005), inner);
   // 점자 유도선
   float guide = inside(abs(d - 9.18) - 0.15, soft) * (1.0 - bay);
-  float ribs = mix(0.5, smoothstep(0.012, 0.004, abs(fract((d - 9.03) / 0.075) - 0.5) * 0.075 - 0.016), 1.0 - smoothstep(0.01, 0.03, soft));
+  float ribs = mix(0.5, (1.0 - smoothstep(0.004, 0.012, abs(fract((d - 9.03) / 0.075) - 0.5) * 0.075 - 0.016)), 1.0 - smoothstep(0.01, 0.03, soft));
   stone = mix(stone, vec3(0.36, 0.25, 0.095) * (0.75 + 0.35 * ribs), guide);
   seam = mix(seam, joints(vec2((d - 9.03) / 0.3, s / 0.3), vec2(0.3), px, 0.003), guide);
   // 양 끝의 검은 경계석
@@ -256,7 +256,7 @@ varying vec4 vBox;
 varying float vPower;
 void main() {
   vBox = box;
-  vPower = power * smoothstep(70.0, 45.0, distance(position, cameraPosition));
+  vPower = power * (1.0 - smoothstep(45.0, 70.0, distance(position, cameraPosition)));
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`,
     fragmentShader: /* glsl */ `

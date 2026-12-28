@@ -121,7 +121,7 @@ void main() {
     vec2 id = floor(vUv) + info.y * 7.0;
     float h = dice(id), h2 = dice(id + 91.7);
 
-    vec3 M = normalize(N + (T * (relief.x * 2.0 - 1.0) + B * (relief.y * 2.0 - 1.0)) * (1.0 - glass) * smoothstep(90.0, 20.0, dist));
+    vec3 M = normalize(N + (T * (relief.x * 2.0 - 1.0) + B * (relief.y * 2.0 - 1.0)) * (1.0 - glass) * (1.0 - smoothstep(20.0, 90.0, dist)));
     vec3 albedo = wall.rgb * mix(vec3(1.0), vTint.rgb * 1.4, relief.a * (1.0 - glass));
     float cavity = relief.z;
     vec3 lit = ambient(M) * ao * cavity + uSun * seen * max(dot(M, uSunDir), 0.0) * mix(cavity, 1.0, 0.45) + lampLight(P, M, 0.15) + street;
@@ -145,7 +145,7 @@ void main() {
         lamp = mix(vec3(1.0, 0.86, 0.66), vec3(0.86, 0.95, 1.0), step(0.5, fract(info.y * 0.37)));
       } else {
         #ifdef INTERIOR
-        float detail = smoothstep(95.0, 60.0, dist) * (1.0 - blur);
+        float detail = (1.0 - smoothstep(60.0, 95.0, dist)) * (1.0 - blur);
         if (info.x == LOFT) {
           // 카페의 위층은 아래층과 같은 실내가 이어진다.
           if (detail > 0.0) {
@@ -271,7 +271,7 @@ void main() {
       vec4 tile = texture(uWallColor, vec3(vUv, info.x));
       vec4 relief = texture(uWallRelief, vec3(vUv, info.x));
       albedo *= tile.rgb * 1.4 * (0.85 + 0.3 * texture2D(uNoise, P.xz * 0.021).y);
-      M = normalize(N + vec3(relief.x * 2.0 - 1.0, 0.0, 1.0 - relief.y * 2.0) * smoothstep(40.0, 10.0, dist));
+      M = normalize(N + vec3(relief.x * 2.0 - 1.0, 0.0, 1.0 - relief.y * 2.0) * (1.0 - smoothstep(10.0, 40.0, dist)));
       cavity = relief.z;
       rough = 0.62;
       metal = 0.0;
@@ -290,7 +290,7 @@ void main() {
       vec4 tile = texture(uWallColor, vec3(vUv, info.x - 1.0));
       vec4 relief = texture(uWallRelief, vec3(vUv, info.x - 1.0));
       albedo *= tile.rgb * 1.4;
-      M = normalize(N + (T * (relief.x * 2.0 - 1.0) + B * (relief.y * 2.0 - 1.0)) * smoothstep(50.0, 15.0, dist));
+      M = normalize(N + (T * (relief.x * 2.0 - 1.0) + B * (relief.y * 2.0 - 1.0)) * (1.0 - smoothstep(15.0, 50.0, dist)));
       cavity = relief.z;
     }
     vec3 lit = ambient(M) * ao * cavity + uSun * seen * max(dot(M, uSunDir), 0.0) + lampLight(P, M, 0.15) + street;

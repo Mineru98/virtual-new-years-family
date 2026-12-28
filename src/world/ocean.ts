@@ -83,7 +83,7 @@ void main() {
   vec2 inside = step(abs(p), vec2(511.0));
   float ground = mix(-14.0, textureLod(uLand, (p + 512.5) / 1024.0, 0.0).z, inside.x * inside.y);
   float open = shoreline(p), depth = max(-ground, 0.0);
-  float calm = open * min(depth / 5.0, 1.0) * smoothstep(900.0, 300.0, far);
+  float calm = open * min(depth / 5.0, 1.0) * (1.0 - smoothstep(300.0, 900.0, far));
   vec3 at = vec3(p.x, 0.0, p.y);
 ${waves
   .map(
@@ -134,7 +134,7 @@ ${waves
   vec3 n1 = texture2D(uWaves, p * 0.021 + vec2(uTime * 0.012, uTime * 0.004)).rgb;
   vec3 n2 = texture2D(uWaves, mat2(0.8, 0.6, -0.6, 0.8) * p * 0.083 + vec2(uTime * 0.03, -uTime * 0.008)).rgb;
   vec3 n3 = texture2D(uWaves, mat2(0.6, -0.8, 0.8, 0.6) * p * 0.31 + vec2(uTime * 0.045, uTime * 0.06)).rgb;
-  float near = smoothstep(90.0, 8.0, dist);
+  float near = (1.0 - smoothstep(8.0, 90.0, dist));
   vec2 fine = (n1.xy * 2.0 - 1.0) * 0.15 / (1.0 + dist * 0.004) + (n2.xy * 2.0 - 1.0) * 0.12 / (1.0 + dist * 0.016) + (n3.xy * 2.0 - 1.0) * 0.09 * near;
   // 바람이 스친 자리와 잔잔한 자리
   float gust = texture2D(uNoise, p * 0.0026 + uTime * 0.0012).y;
@@ -150,18 +150,18 @@ ${waves
     float front = fract(phase);
     float order = floor(phase);
     float gap = texture2D(uNoise, vec2(p.y * 0.011 + order * 0.37, order * 0.13)).y;
-    float zone = smoothstep(2.6, 1.3, depth) * smoothstep(0.02, 0.2, depth) * open * smoothstep(0.36, 0.56, gap);
+    float zone = (1.0 - smoothstep(1.3, 2.6, depth)) * smoothstep(0.02, 0.2, depth) * open * smoothstep(0.36, 0.56, gap);
     // 그물처럼 얽힌 거품
     float web = smoothstep(0.35, 0.85, lace2.w * 0.62 + lace.y * 0.5) * 0.75 + texture2D(uNoise, p * 1.9).z * 0.25;
-    float crest = smoothstep(0.86, 0.965, front) * smoothstep(1.0, 0.985, front);
+    float crest = smoothstep(0.86, 0.965, front) * (1.0 - smoothstep(0.985, 1.0, front));
     float trail = smoothstep(0.25, 0.95, front) * smoothstep(0.52, 0.82, web);
     foam = max(crest * smoothstep(0.2, 0.5, web), trail * 0.55) * zone;
     slope.x += zone * smoothstep(0.8, 0.95, front) * 0.22;
     // 물가의 가장자리와 바위에 부딪는 거품
-    float rim = smoothstep(0.075, 0.0, depth - web * 0.06) * open;
+    float rim = (1.0 - smoothstep(0.0, 0.075, depth - web * 0.06)) * open;
     float steep = 1.0 - sqrt(max(1.0 - dot(land.xy, land.xy), 0.0));
     float surge = 0.5 + 0.5 * sin(uTime * 0.8 + p.x * 0.11 + p.y * 0.07);
-    float splash = smoothstep(0.12, 0.4, steep) * smoothstep(2.4, 0.2, depth) * smoothstep(0.62 - surge * 0.2, 0.86, web + 0.12) * mix(0.3, 1.0, open);
+    float splash = smoothstep(0.12, 0.4, steep) * (1.0 - smoothstep(0.2, 2.4, depth)) * smoothstep(0.62 - surge * 0.2, 0.86, web + 0.12) * mix(0.3, 1.0, open);
     foam = max(foam, max(rim * smoothstep(0.2, 0.6, web) * 0.85, splash));
   }
 
@@ -203,7 +203,7 @@ ${waves
     mirror = mirror * (1.0 - clamp(lights.a, 0.0, 1.0)) + lights.rgb;
     // 물결의 마루마다 불빛이 끊어져서 반짝인다.
     float g = texture2D(uWaves, vec2(dot(p, vec2(-toward.y, toward.x)) * 0.035, dot(p, toward) * 0.16) + uTime * vec2(0.006, 0.03)).b;
-    mirror += lights.rgb * (smoothstep(0.42, 0.75, g) * 1.7 - 0.35) * smoothstep(420.0, 30.0, dist);
+    mirror += lights.rgb * (smoothstep(0.42, 0.75, g) * 1.7 - 0.35) * (1.0 - smoothstep(30.0, 420.0, dist));
     mirror = max(mirror, 0.0);
     // 해돋이 때 다리가 해를 가리면 물 위의 빛의 길도 그만큼 어두워진다.
     // 해는 점이 아니고 다리의 트러스는 틈이 많아서, 그림자는 번지고 빛의 길이 끊기지는 않는다.
@@ -239,7 +239,7 @@ ${waves
 
   // 호수는 탁해서 바닥이 가장자리에서만 보인다.
   float clear = exp(-max(depth, 0.0) * mix(4.5, 1.15, open));
-  float alpha = 1.0 - clear * (1.0 - fresnel) * (1.0 - foam) * smoothstep(80.0, 20.0, dist);
+  float alpha = 1.0 - clear * (1.0 - fresnel) * (1.0 - foam) * (1.0 - smoothstep(20.0, 80.0, dist));
   alpha *= smoothstep(-0.01, 0.035, depth);
 
   float air = min(airAmount(cameraPosition, cameraPosition - V * min(dist, 4200.0)), 1.0);

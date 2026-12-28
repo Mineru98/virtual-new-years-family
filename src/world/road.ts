@@ -114,7 +114,7 @@ void main() {
   albedo = mix(albedo, vec3(0.6, 0.62, 0.64), white * worn * 0.85);
 
   // 젖은 자리: 낮은 가장자리와 얼룩진 곳에 하늘이 비친다.
-  float damp = smoothstep(0.62, 0.76, broad.x + (1.0 - bump.z) * 0.12 + smoothstep(1.6, 3.2, side) * 0.07) * (1.0 - 0.12 * repair);
+  float damp = smoothstep(0.7, 0.84, broad.x + (1.0 - bump.z) * 0.12 + smoothstep(1.6, 3.2, side) * 0.07) * (1.0 - 0.12 * repair);
   albedo *= 1.0 - 0.42 * damp;
   float frost = uFrost * (1.0 - wheel) * smoothstep(0.5, 0.75, patchy.y * 0.6 + texture2D(uNoise, vAt.xz * 0.83).y * 0.45) * (1.0 - damp) * 0.13;
   albedo = mix(albedo, vec3(0.5, 0.56, 0.66), frost);
@@ -130,7 +130,7 @@ void main() {
   float f = 0.03 + 0.97 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
   vec3 R = reflect(-V, normalize(mix(M, N, 0.75)));
   R.y = abs(R.y);
-  float shine = f * mix(0.1, 0.75, damp);
+  float shine = f * mix(0.08, 0.5, damp);
   color = mix(color, skyAt(R, mix(5.0, 2.6, damp)) * ao, shine);
   color += uSun * 2.4 * seen * specular(M, V, uSunDir, mix(0.55, 0.26, damp)) * (f + 0.06);
   color = mix(color, vAir, vFog);

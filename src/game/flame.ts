@@ -96,7 +96,7 @@ void main() {
 varying float vLight;
 void main() {
   float d = length(gl_PointCoord * 2.0 - 1.0);
-  gl_FragColor = vec4(vec3(1.0, 0.5, 0.14) * smoothstep(1.0, 0.0, d) * vLight * 3.0, 1.0);
+  gl_FragColor = vec4(vec3(1.0, 0.5, 0.14) * (1.0 - smoothstep(0.0, 1.0, d)) * vLight * 3.0, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,

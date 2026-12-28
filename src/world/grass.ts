@@ -33,7 +33,7 @@ function growth(land: Land, zone: number, x: number, z: number, luck: number, vi
     return luck <= dune * 0.9 ? 0.7 + 0.6 * vigor : 0;
   }
   const grow = meadow < 0.52 ? meadow * 2 : 0;
-  if (grow < 0.02) return 0;
+  if (grow < 0.05) return 0;
   if (zone === 1) {
     // 억새는 무리 지어 자란다.
     const clump = Math.sin(x * 0.083 + Math.sin(z * 0.057) * 2) * Math.sin(z * 0.071 + 1.7);

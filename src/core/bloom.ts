@@ -53,7 +53,7 @@ void main() {
     vec2 d = (uv - uSun.xy) * vec2(uAspect, 1.0);
     // 해 둘레의 빛만 쓴다. 가리는 것이 있으면 그 뒤로 그늘이 진다.
     // 물에 비친 빛의 길은 빼려고 해보다 아래쪽은 약하게 센다.
-    sum += min(texture2D(uInput, uv).rgb, vec3(2.0)) * smoothstep(0.3, 0.0, length(d)) * smoothstep(-0.03, 0.01, d.y) * weight;
+    sum += min(texture2D(uInput, uv).rgb, vec3(2.0)) * (1.0 - smoothstep(0.0, 0.3, length(d))) * smoothstep(-0.03, 0.01, d.y) * weight;
     total += weight;
     weight *= 0.95;
     uv += step_;

@@ -95,7 +95,7 @@ void main() {
   float shine;
   if (vEmber.z < 0.0) shine = halo * halo * halo;
   else {
-    shine = smoothstep(0.34, 0.05, d) + 0.16 * halo * halo;
+    shine = (1.0 - smoothstep(0.05, 0.34, d)) + 0.16 * halo * halo;
     // 꼬리에 남은 불씨가 저마다 깜박인다.
     float spark = fract(sin(floor(vEmber.x) * 12.9898 + floor(vEmber.y) * 78.233 + floor(uTime * 15.0) * 3.17) * 43758.5453);
     shine *= mix(1.0, smoothstep(0.5, 0.95, spark) * 2.6, vEmber.z);

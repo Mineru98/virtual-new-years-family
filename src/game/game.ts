@@ -369,7 +369,7 @@ export class Game {
     const { me, peers, status } = sync;
     const notes: Partial<Record<typeof status, RowNote>> = {
       full: { title: '여덟 명이 모두 모였어요', text: '자리가 나면 함께해요' },
-      offline: { title: '인터넷이 끊겼어요', text: '연결되면 자동으로 이어져요' },
+      offline: { title: '연결하는 중이에요', text: '되면 바로 이어 드릴게요' },
     };
     this.hud.crew.set([me, ...peers.map(({ profile }) => profile)], notes[status] ?? null);
   }
