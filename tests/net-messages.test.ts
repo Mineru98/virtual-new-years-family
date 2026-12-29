@@ -4,7 +4,7 @@ import type { Letter, Message, Shared, YutState } from '../src/net/messages';
 import { connectPacket, disconnectPacket, PacketReader, publishPacket, Seal, subscribePacket } from '../src/net/mqtt';
 import { personKey } from '../src/net/person';
 import { newShared } from '../src/net/shared';
-import { assignTints, nearestTint } from '../src/net/tints';
+import { assignNames, assignTints, nearestTint } from '../src/net/tints';
 import { isMessage, isSignal } from '../src/net/validate';
 import { MemoryStorage } from './tools/net';
 
@@ -105,6 +105,17 @@ describe('색 나누기', () => {
     expect(new Set(assignTints(eight).values()).size).toBe(8);
     const ghost = [{ id: 'old', rank: 0.4, key: 'k', tint: 5 }, { id: 'new', rank: 0.1, key: 'k', tint: 5 }];
     expect([...assignTints(ghost).values()]).toEqual([5, 5]);
+  });
+
+  it('아들이 셋이고 딸이 둘이어도 이름이 겹치지 않는다. 먼저 온 사람은 그대로이고 나머지에 번호가 붙는다', () => {
+    const family = [['a', '아들'], ['b', '딸'], ['c', '아들'], ['d', '아들'], ['e', '딸'], ['f', '아들 2']].map(([id, name], i) => ({ id, name, rank: 1 - i / 10, key: id }));
+    const expected = { a: '아들', b: '딸', c: '아들 3', d: '아들 4', e: '딸 2', f: '아들 2' };
+    expect(Object.fromEntries(assignNames(family))).toEqual(expected);
+    expect(Object.fromEntries(assignNames([...family].reverse()))).toEqual(expected);
+    // 번호가 붙은 이름을 다시 넣어도 바뀌지 않는다.
+    expect(Object.fromEntries(assignNames(family.map((one) => ({ ...one, name: expected[one.id as 'a'] }))))).toEqual(expected);
+    const ghost = [{ id: 'old', rank: 0.4, key: 'k', name: '아들' }, { id: 'new', rank: 0.1, key: 'k', name: '아들' }];
+    expect([...assignNames(ghost).values()]).toEqual(['아들', '아들']);
   });
 });
 

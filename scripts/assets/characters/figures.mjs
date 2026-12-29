@@ -1,4 +1,4 @@
-/** 여덟 식구의 설계. 원래 모델에서 남길 부분과 체형을 고르고, 머리 모양과 옷, 소품을 빚는다. */
+/** 식구들의 설계. 원래 모델에서 남길 부분과 체형을 고르고, 머리 모양과 옷, 소품을 빚는다. */
 import { brows, crease, forehead, glasses, moustache } from './face.mjs';
 import { beret, earFlaps, earMuffs, flatCap, fluff } from './hats.mjs';
 import { auntHair, dadHair, daughterHair, grandmaHair, momHair, uncleHair } from './styles.mjs';
@@ -99,6 +99,14 @@ export const figurePlans = {
     base: 'b', parts: bareWoman, shape: { eye: 1.04 },
     make: (body) => [onHead(body, [auntHair(), earMuffs(), forehead(body), brows(body, { inner: [0.056, 0.186], outer: [0.118, 0.182], arch: 0.009, width: 0.004, thick: 0.003 })])],
   },
+  elderSon: {
+    base: 'a', parts: without(bareMan, 'scarfTail', 'scarfFringe', 'napeTips'), shape: { eye: 1.06, cheek: 0.02 },
+    make: (body) => [onHead(body, [dadHair(), forehead(body), brows(body, { inner: [0.056, 0.188], outer: [0.12, 0.187], arch: 0.009, width: 0.006 })]), backpack(body)],
+  },
+  elderDaughter: {
+    base: 'b', parts: without(womanly, 'toggles'), shape: { eye: 1.09, cheek: 0.02 },
+    make: (body) => [onHead(body, [brows(body, { inner: [0.056, 0.184], outer: [0.118, 0.18], arch: 0.009, width: 0.004, thick: 0.003 })])],
+  },
   son: {
     base: 'a', parts: without(manly, 'scarfTail', 'scarfFringe'), shape: { eye: 1.14, eyeUp: -0.006, eyeOut: 0.004, cheek: 0.055 },
     make: (body) => [onHead(body, [earFlaps(), brows(body, { inner: [0.062, 0.184], outer: [0.116, 0.184], arch: 0.008, width: 0.0055 })])],
@@ -106,5 +114,13 @@ export const figurePlans = {
   daughter: {
     base: 'b', parts: without(womanly, 'longHair', 'sideHair', 'pompom', 'pompomFur', 'scarfTail', 'scarfFringe'), shape: { eye: 1.16, eyeUp: -0.006, eyeOut: 0.004, cheek: 0.055 },
     make: (body) => [onHead(body, [daughterHair(), [1, -1].flatMap((side) => fluff(V(side * 0.165, 0.44, -0.01), 0.062, { dye: 'accent', patch: 'fur', count: 30, seed: side + 3 })), brows(body, { inner: [0.062, 0.18], outer: [0.112, 0.178], arch: 0.008, width: 0.0042, thick: 0.003 })])],
+  },
+  youngerSon: {
+    base: 'a', parts: without(manly, 'scarfTail', 'scarfFringe'), shape: { eye: 1.2, eyeUp: -0.01, eyeOut: 0.006, cheek: 0.075, belly: 0.02 },
+    make: (body) => [onHead(body, [brows(body, { inner: [0.064, 0.18], outer: [0.11, 0.181], arch: 0.006, width: 0.005 })])],
+  },
+  youngerDaughter: {
+    base: 'b', parts: without(bareWoman, 'scarfTail', 'scarfFringe', 'toggles'), shape: { eye: 1.22, eyeUp: -0.01, eyeOut: 0.006, cheek: 0.075 },
+    make: (body) => [onHead(body, [momHair(), forehead(body), [1, -1].flatMap((side) => fluff(V(side * 0.15, 0.36, -0.02), 0.058, { dye: 'accent', patch: 'fur', count: 30, seed: side + 5 })), brows(body, { inner: [0.062, 0.178], outer: [0.108, 0.176], arch: 0.006, width: 0.0038, thick: 0.003 })])],
   },
 };

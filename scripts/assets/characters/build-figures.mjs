@@ -1,5 +1,5 @@
 /**
- * 두 캐릭터 모델에 머리 모양과 옷, 소품을 더해서 여덟 식구를 만든다. 결과는 public/models/figures.bin 하나이다.
+ * 두 캐릭터 모델에 머리 모양과 옷, 소품을 더해서 식구들를 만든다. 결과는 public/models/figures.bin 하나이다.
  * 사용법: node scripts/assets/characters/build-figures.mjs
  * 형식(전체를 deflate로 압축한다): u32 목록의 길이, 목록(JSON, src/player/figures/wardrobe.ts의 FigureIndex), 덩어리들.
  * 삼각형은 meshopt 형식이고, 꼭짓점은 같은 자리의 바이트끼리 모아서 앞의 값과의 차이만 적는다.

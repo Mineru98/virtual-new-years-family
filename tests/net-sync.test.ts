@@ -3,6 +3,7 @@ import type { Letter, Profile, Shared, Vec3, YutState } from '../src/net/message
 import { changeShared, mergeShared, newShared } from '../src/net/shared';
 import { Sync } from '../src/net/sync';
 import { Timeline } from '../src/net/timeline';
+import { figureLabels } from '../src/player/family';
 import { fakeTimers, Hub, MemoryStorage, profile } from './tools/net';
 
 const yut = (step: number, change: Partial<YutState> = {}): YutState => ({ step, turn: 0, throws: [], last: 0, seed: 1, left: 1, pieces: [[0, 0], [0, 0]], winner: -1, ...change });
@@ -90,6 +91,25 @@ describe('상태 동기화', () => {
       expect(Object.values(one.shared.bowls)).toEqual([1, 1, 1, 1, 1]);
     }
     expect(people.map(({ host }) => host)).toEqual([true, false, false, false, false]);
+  });
+
+  it('아들 다섯과 딸 셋이 모두 이름을 쓰지 않고 들어와도, 어느 화면에서나 이름과 색이 저마다 다르다', () => {
+    const looks = ['son', 'son', 'son', 'elderSon', 'youngerSon', 'daughter', 'daughter', 'youngerDaughter'] as const;
+    const people = looks.map((figure, i) => {
+      const one = join(String.fromCodePoint(0xac00 + i), { figure, name: figureLabels[figure], tint: i % 3 });
+      if (i % 3 === 2) hub.settle(700);
+      return one;
+    });
+    hub.settle(4000);
+    const seen = people.map((one) => [one.me, ...one.peers.map((peer) => peer.profile)]);
+    for (const family of seen) {
+      expect(family).toHaveLength(8);
+      expect(new Set(family.map(({ tint }) => tint)).size).toBe(8);
+      expect(family.map(({ name }) => name).sort()).toEqual(['딸', '딸 2', '막내딸', '막내아들', '아들', '아들 2', '아들 3', '큰아들']);
+      // 나를 부르는 이름이 모두의 화면에서 같다.
+      expect(Object.fromEntries(family.map(({ key, name, tint }) => [key, `${name}/${tint}`]))).toEqual(Object.fromEntries(seen[0].map(({ key, name, tint }) => [key, `${name}/${tint}`])));
+    }
+    expect(people[0].me.name).toBe('아들');
   });
 
   it('같은 색을 고른 세 사람이 한 번에 나뉘고, 먼저 온 사람의 색은 바뀌지 않는다', () => {

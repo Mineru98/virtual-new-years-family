@@ -103,6 +103,8 @@ export class Game {
   private area: string | null = null;
   private horning = false;
   private offering: SunClock['waiting'] = null;
+  /** 가족에게 보이는 내 이름. 같은 이름이 있으면 번호가 붙는다. */
+  private calledAs = '';
 
   constructor(
     private readonly engine: EngineApi,
@@ -215,6 +217,7 @@ export class Game {
 
     const { figure, tint } = this.me;
     const sync = new Sync(this.connect(invite), roomName(invite), creator, { name, figure, tint, away: false });
+    this.calledAs = sync.me.name;
     sync.readClock = () => this.clock.data;
     const stage = this.createStage(sync);
     const play = createPlayground(stage, { onPhoto: () => this.startPhoto(), onLook: () => this.session?.windows.look() });
@@ -294,9 +297,11 @@ export class Game {
       this.crew.change(peer);
       this.showFamily();
     });
-    events.on('me', ({ figure, tint }) => {
+    events.on('me', ({ name, figure, tint }) => {
       const recolored = tint !== this.me.tint;
       this.me.dress(figure, tint);
+      if (name !== this.calledAs) this.hud.say(`같은 이름이 있어서 가족에게 '${name}'로 보여요.`);
+      this.calledAs = name;
       if (recolored) this.hud.say('다른 가족과 색이 겹쳐서 새 색으로 바꾸었어요.');
       this.showFamily();
     });

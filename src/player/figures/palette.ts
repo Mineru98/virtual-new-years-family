@@ -32,8 +32,12 @@ const outfits: Record<FigureId, Partial<Record<Dye, Choice>>> = {
   mom: { main: MAIN, over: SOFT, scarf: SOFT, hat: DEEP, mitten: DEEP, hair: '#5b3325', trousers: '#463a44', shoes: '#8a5636', accent: ACCENT },
   uncle: { main: MAIN, over: DEEP, scarf: SOFT, hat: SOFT, mitten: DEEP, hair: '#4a3022', trousers: '#4b5160', shoes: '#c9bfae', accent: ACCENT },
   aunt: { main: MAIN, over: SOFT, scarf: SOFT, hat: SOFT, mitten: DEEP, hair: '#3a2722', trousers: '#3b3a44', shoes: '#7f4d33', accent: ACCENT },
+  elderSon: { main: SOFT, over: DEEP, scarf: MAIN, hat: DEEP, mitten: MAIN, hair: '#2a211e', trousers: '#3f4a63', shoes: '#d8cdbb', accent: MAIN, leather: MAIN },
+  elderDaughter: { main: MAIN, over: SOFT, scarf: SOFT, hat: SOFT, mitten: SOFT, hair: '#4a2c20', trousers: '#4a4450', shoes: '#8f5a37', accent: MAIN },
   son: { main: MAIN, over: SOFT, scarf: ACCENT, hat: DEEP, mitten: ACCENT, hair: '#35261f', trousers: '#5d5a52', shoes: '#96602f', accent: ACCENT },
   daughter: { main: MAIN, over: SOFT, scarf: ACCENT, hat: SOFT, mitten: SOFT, hair: '#6a3f28', trousers: '#6b4f5b', shoes: '#a4683c', accent: ACCENT },
+  youngerSon: { main: ACCENT, over: MAIN, scarf: MAIN, hat: MAIN, mitten: MAIN, hair: '#5a3d2a', trousers: '#7a6a52', shoes: '#b27a42', accent: SOFT, trim: SOFT },
+  youngerDaughter: { main: SOFT, over: MAIN, scarf: MAIN, hat: MAIN, mitten: MAIN, hair: '#7d4c30', trousers: MAIN, shoes: '#b27a42', accent: MAIN, trim: MAIN },
 };
 
 const common: Record<Dye, Choice> = {

@@ -3,7 +3,7 @@ import type { Peer, SyncApi, SyncEvents } from './contract';
 import type { CarData, ClockData, GameEvent, Letter, LinkStatus, Message, PoseData, Profile, Shared } from './messages';
 import { newId, personKey } from './person';
 import { changeShared, countOf, letterId, mailMark, mergeLetters, mergeShared, newShared, sameShared } from './shared';
-import { assignTints, nearestTint } from './tints';
+import { assignNames, assignTints, nearestTint } from './tints';
 import type { RoomState, Transport } from './transport';
 import { isClock, isCount, isId, isLetter, isMessage, isObject, isShared, LETTER_LIMIT, LETTERS_KEPT, NAME_LIMIT } from './validate';
 
@@ -18,10 +18,10 @@ interface Saved {
   read: string[];
 }
 
-/** 방에 있는 다른 사람. claim은 그 사람이 알려 온 색이고, 겹치면 profile.tint와 잠깐 다를 수 있다. */
+/** 방에 있는 다른 사람. claim은 그 사람이 알려 온 색과 이름이고, 겹치면 profile과 잠깐 다를 수 있다. */
 interface Known {
   readonly peer: Peer;
-  claim: number;
+  claim: { tint: number; name: string };
   /** 그 사람이 이미 가지고 있는 편지 */
   letters: Set<string>;
 }
@@ -360,7 +360,7 @@ export class Sync implements SyncApi {
   }
 
   private welcome(peer: Peer): void {
-    this.known.set(peer.id, { peer, claim: peer.profile.tint, letters: new Set() });
+    this.known.set(peer.id, { peer, claim: { tint: peer.profile.tint, name: peer.profile.name }, letters: new Set() });
     this.lineUp([...this.line, peer]);
     this.partKeys(peer);
     this.dress(peer);
@@ -377,9 +377,9 @@ export class Sync implements SyncApi {
   private receiveProfile(known: Known, profile: Profile): void {
     const { peer } = known;
     const before = peer.profile;
-    known.claim = profile.tint;
-    // 색은 dress가 정한다.
-    peer.profile = { ...profile, tint: before.tint };
+    known.claim = { tint: profile.tint, name: profile.name };
+    // 색과 이름은 dress가 정한다.
+    peer.profile = { ...profile, tint: before.tint, name: before.name };
     this.partKeys(peer);
     const changed = JSON.stringify(peer.profile) !== JSON.stringify(before);
     if (!this.dress().has(peer) && changed) this.events.emit('profile', peer);
@@ -398,22 +398,25 @@ export class Sync implements SyncApi {
     return rank > peer.rank || (rank === peer.rank && this.id < peer.id);
   }
 
-  /** 겹친 색을 나누고, 색이 바뀌어서 알린 사람들을 돌려준다. 아직 소개하지 않은 newcomer는 알리지 않는다. */
+  /** 겹친 색과 이름을 나누고, 바뀌어서 알린 사람들을 돌려준다. 아직 소개하지 않은 newcomer는 알리지 않는다. */
   private dress(newcomer?: Peer): Set<Peer> {
     const { id, me } = this;
     const { rank } = this.transport;
-    const tints = assignTints([{ id, rank, key: me.key, tint: me.tint }, ...[...this.known.values()].map(({ peer, claim }) => ({ id: peer.id, rank: peer.rank, key: peer.profile.key, tint: claim }))]);
+    const people = [{ id, rank, key: me.key, tint: me.tint, name: me.name }, ...[...this.known.values()].map(({ peer, claim }) => ({ id: peer.id, rank: peer.rank, key: peer.profile.key, ...claim }))];
+    const tints = assignTints(people);
+    const names = assignNames(people);
     const told = new Set<Peer>();
     for (const peer of this.line) {
       const tint = tints.get(peer.id) ?? peer.profile.tint;
-      if (tint === peer.profile.tint) continue;
-      peer.profile = { ...peer.profile, tint };
+      const name = names.get(peer.id) ?? peer.profile.name;
+      if (tint === peer.profile.tint && name === peer.profile.name) continue;
+      peer.profile = { ...peer.profile, tint, name };
       if (peer !== newcomer) told.add(peer);
     }
-    const mine = tints.get(id) ?? me.tint;
-    // 막 들어왔을 때는 모두의 색을 들은 다음에 한 번만 바꾼다.
-    if (mine !== me.tint && !(this.awaited.size > 0 && Date.now() < this.meetingUntil)) {
-      this.me = { ...this.me, tint: mine };
+    const mine = { tint: tints.get(id) ?? me.tint, name: names.get(id) ?? me.name };
+    // 막 들어왔을 때는 모두의 색과 이름을 들은 다음에 한 번만 바꾼다.
+    if ((mine.tint !== me.tint || mine.name !== me.name) && !(this.awaited.size > 0 && Date.now() < this.meetingUntil)) {
+      this.me = { ...this.me, ...mine };
       this.send({ t: 'profile', profile: this.me });
       this.events.emit('me', this.me);
     }

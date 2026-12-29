@@ -74,7 +74,7 @@ interface Base3D {
 
 const bounds = new Sphere(new Vector3(0, 0.72, 0), 1.35);
 
-/** 두 캐릭터 모델과 figures.bin으로 여덟 가지 모습을 만든다. 모습 하나의 모양은 처음 쓸 때 한 번만 만들고 나눠 쓴다. */
+/** 두 캐릭터 모델과 figures.bin으로 모든 모습을 만든다. 모습 하나의 모양은 처음 쓸 때 한 번만 만들고 나눠 쓴다. */
 export function createWardrobe(models: Record<Base, GLTF>, file: ArrayBuffer, decoder: MeshDecoder): Wardrobe {
   const view = new DataView(file);
   const length = view.getUint32(0, true);

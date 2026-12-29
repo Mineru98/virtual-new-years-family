@@ -44,8 +44,12 @@ export const builds: Record<FigureId, Build> = {
   mom: fit({ base: 'b', height: 1.47, crown: 0.455, leg: 1.06, torso: 1, arm: 1.01, head: 0.97 }),
   uncle: fit({ base: 'a', height: 1.52, crown: 0.438, leg: 1.09, torso: 1, arm: 1.03, head: 0.98 }),
   aunt: fit({ base: 'b', height: 1.45, crown: 0.422, leg: 1.07, torso: 0.98, arm: 1, head: 0.99 }),
+  elderSon: fit({ base: 'a', height: 1.33, crown: 0.404, leg: 0.98, torso: 0.95, arm: 0.96, head: 1.03 }),
+  elderDaughter: fit({ base: 'b', height: 1.36, crown: 0.572, leg: 0.98, torso: 0.94, arm: 0.95, head: 1.03 }),
   son: fit({ base: 'a', height: 1.06, crown: 0.57, leg: 0.8, torso: 0.86, arm: 0.84, head: 1.12 }),
   daughter: fit({ base: 'b', height: 1, crown: 0.519, leg: 0.8, torso: 0.86, arm: 0.84, head: 1.12 }),
+  youngerSon: fit({ base: 'a', height: 0.9, crown: 0.57, leg: 0.68, torso: 0.8, arm: 0.76, head: 1.2 }),
+  youngerDaughter: fit({ base: 'b', height: 0.83, crown: 0.432, leg: 0.68, torso: 0.8, arm: 0.76, head: 1.2 }),
 };
 
 /** 바닥에 앉았을 때 엉덩이 뼈의 높이. 몸 전체의 배율을 곱하기 전의 값(m)이다. */

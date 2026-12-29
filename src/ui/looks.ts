@@ -8,7 +8,7 @@ export interface Look {
 
 let count = 0;
 
-/** 모습 여덟 가지와 색 여덟 가지를 고른다. 다른 가족이 쓰고 있는 색은 고를 수 없다. */
+/** 모습과 색을 고른다. 모습은 다른 가족과 같아도 된다. 다른 가족이 쓰고 있는 색은 고를 수 없다. */
 export class LooksPicker {
   readonly element: HTMLElement;
   private readonly figures: HTMLInputElement[];
