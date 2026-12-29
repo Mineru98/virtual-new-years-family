@@ -501,6 +501,30 @@ body {
   }
 }
 
+/* 가로로 넓고 낮은 창: 고를 것이 여러 줄이라 제목을 한 줄로 줄인다. */
+@media (orientation: landscape) and (max-height: 680px) {
+  .lobby header {
+    top: 4vh;
+  }
+
+  .lobby h1 {
+    font-size: 36px;
+  }
+
+  .lobby h1 span {
+    display: inline;
+    font-size: 1em;
+  }
+
+  .lobby-lead {
+    display: none;
+  }
+
+  .panel {
+    bottom: 4vh;
+  }
+}
+
 /* 돌아다닐 때 */
 
 .crew {
