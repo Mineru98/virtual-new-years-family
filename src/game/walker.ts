@@ -98,10 +98,20 @@ export class Walker {
     motion.position.y = world.terrain.heightAt(motion.position.x, motion.position.z);
   }
 
+  /** 폴짝 뛴다. 취하고 있던 자세는 푼다. 앉아 있거나 이미 떠 있으면 false이다. */
+  leap(): boolean {
+    if (this.place !== PLACE.ground) return false;
+    if (this.held) this.onRelease();
+    this.hold(null);
+    return this.motion.leap.start();
+  }
+
   /** 지금 상황에 맞게 위치를 옮기고, 재생할 동작을 돌려준다. */
   move(dt: number, walking: boolean): ClipName {
     const { motion, input } = this;
     const seated = this.place !== PLACE.ground;
+    if (seated) motion.leap.cancel();
+    motion.leap.update(dt);
     const riding = vehicleOf(this.place) >= 0;
     const pushed = walking && !riding ? input.move.length() : 0;
     if (pushed > RELEASE) {
@@ -121,7 +131,7 @@ export class Walker {
       return 'idle';
     }
     if (!this.follow(dt, pushed)) motion.update(dt, input.move, this.rig.yaw);
-    this.steps.update(dt, motion.position, motion.heading, motion.speed);
+    this.steps.update(dt, motion.position, motion.heading, motion.leap.flying ? 0 : motion.speed);
     return motion.gait;
   }
 
@@ -157,11 +167,13 @@ export class Walker {
     const { motion } = this;
     const seat = this.place === PLACE.ground ? null : this.seats.find(this.place);
     if (seat) {
+      avatar.lift(null);
       settleInto(seat, avatar, motion.position);
       motion.heading = headingOf(seat.turn);
     } else {
       avatar.group.rotation.set(0, motion.heading, 0);
       avatar.group.position.copy(motion.position);
+      avatar.lift(motion.leap);
     }
     avatar.shadow.visible = vehicleOf(this.place) < 0;
   }

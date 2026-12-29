@@ -94,6 +94,8 @@ export type GameEvent =
   /** 손잡기를 청하고 답한다. 잡고 있는 동안에는 따라가는 사람의 PoseData가 누구를 따라가는지 알려 준다. */
   | { type: 'hands'; step: 'ask' | 'accept' | 'decline' | 'release'; to: string }
   | { type: 'gesture'; kind: GestureKind }
+  /** 서 있던 자리에서 폴짝 뛰었다. */
+  | { type: 'jump' }
   /** 가족사진. 부른 사람이 정한 자리로 모두 모여 선다. line[i]는 i번째 자리에 설 사람의 id이다. */
   | { type: 'gather'; at: Vec3; heading: number; line: string[] }
   | { type: 'pose'; clip: string }

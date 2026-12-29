@@ -42,7 +42,7 @@ export default async function core(kit) {
   await until('모두 다른 자리에 앉는다', (all) => seated(all) && all.every((one) => all.every((other) => one === other || one.family[other.id].place === other.place)), 12);
   await press(people[0], '자동');
   const riding = (all, vehicle, gap) => all.every(({ rides, at }) => near(rides[vehicle].at, all[0].rides[vehicle].at, gap) && near(at, rides[vehicle].at, 3.2));
-  await until('버스가 달리고, 모든 화면에서 같은 곳을 지난다', (all) => all.every(({ rides }) => rides[0].speed > 5) && riding(all, 0, 6.5), 20);
+  await until('버스가 달리고, 모든 화면에서 같은 곳을 지난다', (all) => all.every(({ rides }) => rides[0].speed > 5) && riding(all, 0, 9), 20);
   await kit.measure('버스가 달리는 중', 3);
   await press(people.at(-1), '라디오');
   await until('라디오를 함께 듣는다', (all) => all.every(({ shared }) => shared.radio[0] === 1));
@@ -103,7 +103,7 @@ export default async function core(kit) {
     await Promise.all(rest.slice(1).map((side) => press(side, '버스에 타기')));
     await until('나머지는 버스에 탄다', (all) => all.slice(2).every(({ place }) => place >= BUS && place < BUS + 8), 10);
     await Promise.all([press(two[0], '자동'), press(rest[0], '자동')]);
-    await until('두 차가 함께 달린다', (all) => all.every(({ rides }) => rides[0].speed > 4 && rides[1].speed > 4) && all.every(({ rides }) => near(rides[0].at, all[0].rides[0].at, 7) && near(rides[1].at, all[0].rides[1].at, 7)), 25);
+    await until('두 차가 함께 달린다', (all) => all.every(({ rides }) => rides[0].speed > 4 && rides[1].speed > 4) && all.every(({ rides }) => near(rides[0].at, all[0].rides[0].at, 9) && near(rides[1].at, all[0].rides[1].at, 9)), 25);
     let closest = Infinity;
     for (let i = 0; i < 40; i++) {
       const [{ rides }] = await kit.states();

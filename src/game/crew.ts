@@ -129,12 +129,16 @@ export class Crew {
       }
       const seat = player.place === PLACE.ground ? null : this.seats.find(player.place);
       if (seat) {
+        player.leap.cancel();
+        avatar.lift(null);
         settleInto(seat, avatar, player.position);
         player.heading = headingOf(seat.turn);
       } else {
         avatar.group.rotation.set(0, player.heading, 0);
         avatar.group.position.copy(player.position);
-        member.steps.update(dt, player.position, player.heading, player.speed);
+        player.leap.update(dt);
+        avatar.lift(player.leap);
+        member.steps.update(dt, player.position, player.heading, player.leap.flying ? 0 : player.speed);
       }
       avatar.shadow.visible = vehicleOf(player.place) < 0;
     }

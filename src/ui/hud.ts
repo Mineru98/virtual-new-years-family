@@ -22,6 +22,7 @@ export interface HudActions {
   onMute: (muted: boolean) => void;
   onLarge: (large: boolean) => void;
   onGesture: (kind: GestureKind) => void;
+  onJump: () => void;
   onGuideEnd: () => void;
 }
 
@@ -96,6 +97,8 @@ export class HudView {
   readonly map: CornerMap;
   /** 탈것의 기어와 빠르기 */
   private readonly dial = new DialView();
+  /** 걸어 다닐 때의 점프 단추 */
+  private readonly jump: HTMLButtonElement;
   private readonly emoteList: HTMLElement;
   private readonly emoteToggle: HTMLButtonElement;
   private readonly place = h('p', { class: 'place', attrs: { 'aria-live': 'polite', 'data-visible': 'false' } });
@@ -138,6 +141,13 @@ export class HudView {
     this.emoteList = h('div', { class: 'emote-list', hidden: true, attrs: { role: 'group', 'aria-label': '인사' } }, ...gestures.map(([kind, label, name]) => this.tool(label, name, () => this.pickGesture(kind, actions))));
     this.emoteToggle = h('button', { type: 'button', class: 'round', onclick: () => this.setEmotes(this.emoteList.hidden === true), attrs: { 'aria-label': '인사하기', 'aria-expanded': 'false' } }, icon('smile'));
     this.emotes = h('div', { class: 'emotes' }, this.emoteList, this.emoteToggle);
+    this.jump = h('button', { type: 'button', class: 'tool jump', hidden: true, attrs: { 'aria-label': '점프하기' } }, h('i', {}, icon('jump')), h('span', { attrs: { 'aria-hidden': 'true' } }, '점프'));
+    // 조이스틱을 잡은 채로 다른 엄지로 누르므로 손가락이 닿는 순간에 뛴다.
+    this.jump.addEventListener('pointerdown', () => actions.onJump());
+    this.jump.addEventListener('click', ({ detail }) => {
+      if (detail === 0) actions.onJump();
+    });
+    this.jump.addEventListener('contextmenu', (event) => event.preventDefault());
     this.guide = h('button', { type: 'button', class: 'guide', hidden: true, onclick: actions.onGuideEnd, attrs: { 'aria-label': '길 안내 끝내기' } }, this.guideArrow, this.guideText);
     this.element = h(
       'div',
@@ -155,6 +165,7 @@ export class HudView {
       this.map.element,
       this.cluster,
       this.dial.element,
+      this.jump,
       this.emotes,
     );
     this.menuToggle.onclick = () => this.setMenu(this.menuItems.hidden === true);
@@ -381,6 +392,11 @@ export class HudView {
     this.element.toggleAttribute('data-dial', dial !== null);
   }
 
+  /** 서 있을 때만 점프 단추를 보인다. 탈것에서는 놀이 버튼에 함께 있다. */
+  setJump(visible: boolean): void {
+    if (this.jump.hidden === visible) this.jump.hidden = !visible;
+  }
+
   /** 지금 하는 놀이의 버튼들. 같은 배열이면 켜짐 표시와 이름만 바꾼다. */
   setActions(actions: readonly Action[] | null): void {
     if (actions !== this.shownActions) {
@@ -389,6 +405,7 @@ export class HudView {
       this.cluster.replaceChildren(...this.buttons.map(({ element }) => element));
       this.cluster.hidden = this.buttons.length === 0;
       this.emotes.hidden = this.buttons.length > 0;
+      this.element.toggleAttribute('data-busy', this.buttons.length > 0);
       this.setEmotes(false);
     }
     for (const button of this.buttons) {

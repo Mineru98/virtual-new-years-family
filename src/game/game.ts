@@ -126,7 +126,7 @@ export class Game {
     this.crew = new Crew(maker, engine.scene, world, this.seats);
     this.clock = new SunClock(world.clock);
     this.marker = new Marker(world);
-    this.subject = { position: this.walker.motion.position, heading: 0, speed: 0, eyes: this.me.eyeHeight, company: new Vector3(), spread: 0, car: null, driving: false, seat: null, turn: null };
+    this.subject = { position: this.walker.motion.position, heading: 0, speed: 0, lift: 0, eyes: this.me.eyeHeight, company: new Vector3(), spread: 0, car: null, driving: false, seat: null, turn: null };
     const settings = { muted: load('muted') === '1', large: load('large') === '1' };
     sound.muted = settings.muted;
     this.enlarge(settings.large);
@@ -152,6 +152,7 @@ export class Game {
           save('large', large ? '1' : '0');
         },
         onGesture: (kind) => this.session?.play.gestures.play(kind),
+        onJump: () => this.session?.play.jumps.jump(),
         onGuideEnd: () => this.marker.clear(),
       },
       settings,
@@ -350,6 +351,7 @@ export class Game {
         walker.stand(x, z, heading);
         this.rig.setView('walk');
       },
+      leap: () => this.mode === 'play' && walker.leap(),
       walkTo: (at, heading, clip) => {
         if (walker.place !== PLACE.ground) this.dropEverything();
         walker.walkTo(at, heading, clip);
@@ -612,12 +614,13 @@ export class Game {
   private shortcut(code: string): void {
     const { session } = this;
     if (this.mode !== 'play' || !session) return;
-    const { windows, play: { rides, bikes } } = session;
+    const { windows, play: { rides, bikes, jumps } } = session;
     if (code === 'KeyE' || code === 'Enter') this.hud.pressPrompt();
     else if (code === 'KeyQ') this.hud.pressSide();
     else if (code === 'KeyM') windows.map();
     else if (code === 'KeyF') windows.family();
     else if (code === 'Escape') this.hud.closeMenus();
+    else if (code === 'KeyC' || (code === 'Space' && !rides.driving && !bikes.driving)) jumps.jump();
     else if (code === 'KeyX' || code === 'KeyZ') (rides.dial ?? bikes.dial)?.shift(code === 'KeyX' ? 1 : -1);
     else if (rides.driving && code === 'KeyL') rides.toggleLights();
     else if (rides.current && code === 'KeyR') rides.tune();
@@ -682,6 +685,7 @@ export class Game {
     this.listen(play, dt);
     if (this.mode !== 'play') return;
     prompter.update(dt);
+    this.hud.setJump(walker.place === PLACE.ground);
     tags.update(dt, crew.family, walker.place);
     this.guide();
     this.hud.map.update(dt, () => this.cornerState(play));
@@ -717,6 +721,7 @@ export class Game {
     rig.indoors = this.mode === 'tour' || this.mode === 'models' || visits.here?.open ? null : visits.here;
     subject.heading = motion.heading;
     subject.speed = motion.speed;
+    subject.lift = motion.leap.height;
     subject.eyes = onFloor(walker.place) ? me.eyeHeight - me.seatHeight * 6 : me.eyeHeight;
     subject.spread = ride ? 0 : crew.company(motion.position, subject.company);
     subject.car = ride?.body ?? null;

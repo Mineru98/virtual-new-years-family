@@ -3,6 +3,7 @@ import { createContactShadow } from '../game/contact-shadow';
 import { setMoving } from '../game/props';
 import type { BikeModel } from '../world/api';
 import type { CarBody } from './car-physics';
+import { NOSE } from './car-view';
 import type { BikeSpec } from './vehicles';
 
 const X = new Vector3(1, 0, 0);
@@ -62,9 +63,9 @@ export class BikeView {
     }
     const lying = clamp(Math.abs(this.tilt) / spec.fall, 0, 1);
     root.position.copy(car.position);
-    root.position.y += car.bounce * 0.5 + 0.015 + 0.035 * lying;
+    root.position.y += car.air + car.bounce * 0.5 + 0.015 + 0.035 * lying;
     // 두 바퀴로 서 있을 때는 비탈에서도 똑바로 서고, 누우면 땅을 따라 기운다.
-    root.rotation.set(car.pitch, car.heading, car.roll * lying);
+    root.rotation.set(car.pitch - car.rise * NOSE * 1.6, car.heading, car.roll * lying);
     this.level.copy(root.quaternion);
     this.turn.copy(this.level).multiply(this.spin.setFromAxisAngle(Z, this.tilt));
     root.quaternion.copy(this.turn);
@@ -84,7 +85,8 @@ export class BikeView {
   }
 
   toWorld(car: CarBody, x: number, y: number, z: number, target: Vector3): Vector3 {
-    return target.set(x, y, z).applyQuaternion(this.turn).add(car.position);
+    target.set(x, y, z).applyQuaternion(this.turn).add(car.position).y += car.air;
+    return target;
   }
 
   seat(car: CarBody, index: number, at: Vector3, turn: Quaternion): void {

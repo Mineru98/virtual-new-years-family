@@ -1,10 +1,14 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { roadLoop } from '../world/layout';
-import type { CarInput } from './car-physics';
+import { widest, type CarBody, type CarInput, type Frame } from './car-physics';
 import { wrapAngle } from './motion';
 
-/** 천천히 해안도로를 도는 속도(m/s). 약 32 km/h */
-const CRUISE = 8.9;
+/** 해안도로를 도는 빠르기(m/s). 기어 단추로 하나씩 바꾼다. 처음에는 시속 58 km이다. */
+const CRUISES = [6.5, 11, 16, 21, 26, 32, 38] as const;
+const USUAL = 2;
+/** 굽은 길에서 편하게 돌 수 있는 빠르기에 남겨 두는 여유와, 앞의 사람이나 차에 맞춰 줄이는 정도(m/s²) */
+const MARGIN = 0.92;
+const GENTLE = 4.6;
 /** 앞이 막혔을 때 남기는 거리(m) */
 const KEEP_CLEAR = 4.5;
 /** 차로에 서 있는 차를 비켜 갈 때 넘어가는 거리(m) */
@@ -59,14 +63,30 @@ const bends: Float32Array = (() => {
   });
 })();
 
+const bendsOf = new WeakMap<Frame, Float32Array>();
+/** 바퀴 사이가 긴 버스는 빨리 달릴 때 조금밖에 꺾지 못하므로, 굽은 곳마다 핸들로 돌 수 있는 빠르기까지 더 줄인다. */
+function bendsFor(spec: Frame): Float32Array {
+  let own = bendsOf.get(spec);
+  if (own) return own;
+  own = bends.map((most) => {
+    const curve = EASY_GRIP / most ** 2;
+    let speed = Math.min(most, 60);
+    while (speed > 3 && Math.tan(widest(spec, speed)) / spec.wheelBase < curve * 1.35) speed *= 0.96;
+    return speed;
+  });
+  bendsOf.set(spec, own);
+  return own;
+}
+
 /** 도로의 index번 점에서 heading 쪽으로 speed로 달릴 때, 앞의 굽은 길을 편하게 돌 수 있는 지금의 빠르기(m/s) */
-export function bendLimit(index: number, heading: number, speed: number): number {
+export function bendLimit(index: number, heading: number, speed: number, spec?: Frame): number {
+  const limits = spec ? bendsFor(spec) : bends;
   const k = wrap(index + 1) * 2;
   const forward = Math.atan2(roadPath[k] - roadPath[index * 2], roadPath[k + 1] - roadPath[index * 2 + 1]);
   const direction = Math.abs(wrapAngle(forward - heading)) <= Math.PI / 2 ? 1 : -1;
   const steps = Math.ceil((speed * speed) / (2 * EASY_BRAKE) / STEP) + 4;
   let most = Infinity;
-  for (let i = 0; i <= steps; i++) most = Math.min(most, Math.sqrt(bends[wrap(index + direction * i)] ** 2 + 2 * EASY_BRAKE * i * STEP));
+  for (let i = 0; i <= steps; i++) most = Math.min(most, Math.sqrt(limits[wrap(index + direction * i)] ** 2 + 2 * EASY_BRAKE * i * STEP));
   return most;
 }
 
@@ -95,17 +115,34 @@ export class Autopilot {
   gap = Infinity;
   /** 볼거리가 있으면 1보다 작아져서 천천히 달린다. */
   pace = 1;
+  /** 길 옆에 사람이 가까이 있으면 넘지 않을 빠르기(m/s). 없으면 Infinity이다. */
+  care = Infinity;
   /** true이면 앞에 서 있는 차를 비켜서 반대쪽 차로로 지나간다. */
   passing = false;
   private at = -1;
   private direction: 1 | -1 = 1;
-  private cruise = CRUISE;
+  /** 고른 빠르기의 순서(CRUISES) */
+  private level = USUAL;
+  private cruise = 0;
   private out = LANE;
   private readonly ahead: RoadPlace = { x: 0, z: 0, heading: 0 };
-  private readonly far: RoadPlace = { x: 0, z: 0, heading: 0 };
   private readonly input: CarInput = { throttle: 0, steer: 0, handbrake: false };
 
-  start(x: number, z: number, heading: number): void {
+  /** 빠르기를 하나 올리거나 내리고, 그 빠르기(m/s)를 돌려준다. most보다 빠른 것은 고르지 않는다. */
+  adjust(step: 1 | -1, most: number): number {
+    const top = CRUISES.reduce((best, speed, i) => (speed <= most * 0.97 ? i : best), 0);
+    this.level = Math.max(0, Math.min(top, this.level + step));
+    return CRUISES[this.level];
+  }
+
+  /** 처음보다 빠르게 골랐으면 true. 볼거리가 있어도 늦추지 않는다. */
+  get eager(): boolean {
+    return this.level > USUAL;
+  }
+
+  start(x: number, z: number, heading: number, speed = 0): void {
+    this.level = USUAL;
+    this.cruise = Math.max(CRUISES[0], speed);
     this.at = nearestOnRoad(x, z);
     const forward = laneAt(this.at, 1, this.ahead).heading;
     this.direction = Math.abs(wrapAngle(forward - heading)) <= Math.PI / 2 ? 1 : -1;
@@ -116,25 +153,28 @@ export class Autopilot {
     return laneAt(this.at + this.direction * Math.round(meters / STEP), this.direction, target, this.out);
   }
 
-  steer(x: number, z: number, heading: number, speed: number, dt = 1 / 60): CarInput {
+  steer(car: CarBody, dt = 1 / 60): CarInput {
+    const { position: { x, z }, heading, speed } = car;
     this.at = nearestOnRoad(x, z, this.at);
     this.out += ((this.passing ? PASSING : LANE) - this.out) * (1 - Math.exp(-1.6 * dt));
-    const look = 5 + Math.max(0, speed) * 0.75;
+    const look = 4 + Math.max(0, speed) * 0.45;
     const next = this.lookAhead(look, this.ahead);
     const dx = next.x - x;
     const dz = next.z - z;
     const turn = wrapAngle(Math.atan2(dx, dz) - heading);
-    // 뒤쪽을 봐야 하면 끝까지 꺾는다. 왼쪽으로 돌면 방향이 커지므로 부호를 뒤집는다.
+    // 앞의 한 점을 지나는 원을 그리도록 앞바퀴를 꺾는다. 왼쪽으로 돌면 방향이 커지므로 부호를 뒤집는다.
     const { input } = this;
-    input.steer = Math.max(-1, Math.min(1, -turn * (speed > 4 ? 2.4 : 1.6)));
-    const bend = Math.abs(wrapAngle(this.lookAhead(28, this.far).heading - heading));
-    // 속도를 갑자기 바꾸지 않도록 볼거리에 맞춘 빠르기는 천천히 따라간다.
-    this.cruise += (CRUISE * this.pace - this.cruise) * (1 - Math.exp(-0.7 * dt));
+    const wheel = Math.atan((2 * Math.sin(turn) * car.spec.wheelBase) / Math.max(1, Math.hypot(dx, dz)));
+    input.steer = Math.abs(turn) > 1.4 ? -Math.sign(turn) : Math.max(-1, Math.min(1, -wheel / widest(car.spec, speed)));
+    // 속도를 갑자기 바꾸지 않도록 고른 빠르기와 볼거리에 맞춘 빠르기는 천천히 따라간다.
+    this.cruise += (CRUISES[this.level] * this.pace - this.cruise) * (1 - Math.exp(-0.9 * dt));
     const free = Math.max(0, this.gap - KEEP_CLEAR);
-    const goal = Math.min(free * 0.8, Math.max(2.4, this.cruise * (1 - Math.min(0.45, bend * 0.55)) * (Math.abs(turn) > 0.9 ? 0.45 : 1)));
+    const bend = bendLimit(this.at, heading, Math.max(speed, 4), car.spec) * MARGIN;
+    const clear = Math.max(2.4, Math.min(this.cruise, bend) * (Math.abs(turn) > 0.9 ? 0.45 : 1));
+    const goal = Math.min(free * 0.8, Math.sqrt(2 * GENTLE * free), this.care, clear);
     const lack = goal - speed;
-    const brake = free < 8 ? 1 : 0.4;
-    input.throttle = lack > 0 ? Math.min(0.75, 0.12 + lack * 0.35) : lack < -1.5 || free < 6 ? Math.max(-brake, Math.min(0, lack + (free < 6 ? 0 : 1.5)) * (free < 8 ? 0.5 : 0.15)) : 0;
+    const brake = free < 8 || lack < -3 ? 1 : 0.4;
+    input.throttle = lack > 0 ? Math.min(1, 0.15 + lack * 0.4) : goal < clear && free > 8 ? Math.max(-1, lack * 0.35) : lack < -1.5 || free < 6 ? Math.max(-brake, Math.min(0, lack + (free < 6 ? 0 : 1.5)) * (free < 8 ? 0.5 : 0.15)) : 0;
     if (goal < 0.3 && speed < 0.4) input.throttle = 0;
     return input;
   }

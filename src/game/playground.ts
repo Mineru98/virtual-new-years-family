@@ -13,6 +13,7 @@ import { placeFurniture } from './furniture';
 import { Gestures } from './gestures';
 import { Gulls } from './gulls';
 import { Hands } from './hands';
+import { Jumps } from './jumps';
 import { Kites } from './kite';
 import { LanternFleet } from './lantern-fleet';
 import { Lanterns } from './lanterns';
@@ -25,6 +26,7 @@ import { Swing } from './swing';
 import { Telescope } from './telescope';
 import { Tteokguk } from './tteokguk';
 import { Visits } from './visits';
+import { Wind } from './wind';
 import { Yut } from './yut';
 
 /** 월드에 있는 모든 놀거리 */
@@ -40,6 +42,7 @@ export interface Playground {
   fleet: LanternFleet;
   gestures: Gestures;
   hands: Hands;
+  jumps: Jumps;
   letters: Letters;
   photo: PhotoMode;
   pouches: Pouches;
@@ -63,6 +66,7 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
   const bows = new Bows(stage, gestures);
   const family = new FamilyPhoto(stage, gestures);
   const visits = new Visits(stage, options);
+  const jumps = new Jumps(stage, rides, bikes);
   const activities: Activity[] = [
     rides,
     bikes,
@@ -82,6 +86,8 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
     new Gulls(stage),
     pouches,
     visits,
+    jumps,
+    new Wind(stage, rides, bikes),
     // 가족을 눌렀을 때 고르는 일은 이 순서대로 보인다.
     bows,
     hands,
@@ -89,5 +95,5 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
     family,
   ];
   if (world.pouches.length !== POUCHES) console.warn(`복주머니 자리가 ${world.pouches.length}개입니다`);
-  return { activities, rides, bikes, bows, family, fire, fireworks, fleet, gestures, hands, letters, photo: new PhotoMode(stage, gestures), pouches, visits, yut };
+  return { activities, rides, bikes, bows, family, fire, fireworks, fleet, gestures, hands, jumps, letters, photo: new PhotoMode(stage, gestures), pouches, visits, yut };
 }

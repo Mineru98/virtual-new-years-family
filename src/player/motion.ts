@@ -1,5 +1,6 @@
 import { Vector2, Vector3 } from 'three';
 import type { Terrain } from '../world/api';
+import { Leap } from './leap';
 
 const WALK_SPEED = 1.9;
 const RUN_SPEED = 4.2;
@@ -16,6 +17,8 @@ export class Motion {
   heading = Math.PI / 2;
   speed = 0;
   gait: Gait = 'idle';
+  /** 점프. position은 늘 땅 위의 자리이고, 떠 있는 높이는 따로 센다. */
+  readonly leap = new Leap();
 
   private readonly velocity = new Vector2();
   private readonly wish = new Vector2();

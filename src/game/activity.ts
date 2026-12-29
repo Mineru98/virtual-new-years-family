@@ -87,6 +87,8 @@ export interface Stage {
   stand(x?: number, z?: number, heading?: number): void;
   /** 정한 자리로 걸어가서 자세를 취한다. 가족사진을 찍을 때 쓴다. */
   walkTo(at: Vector3, heading: number, clip: ClipName | null): void;
+  /** 폴짝 뛴다. 앉아 있거나 이미 떠 있으면 false이다. */
+  leap(): boolean;
   /** 하던 일을 멈추고 두 손을 비운다. 앉기처럼 새로운 일을 시작할 때 부른다. */
   dropEverything(): void;
   /** 화면 전체를 쓰는 창을 연다. 이미 다른 화면이 열려 있으면 build를 부르지 않고 false를 돌려준다. */
@@ -99,8 +101,14 @@ export interface Dial {
   /** 지금 단(0부터)과 단의 수 */
   readonly gear: number;
   readonly gears: number;
-  /** 시속(km) */
+  /** 시속(km). 뒤로 가면 0보다 작다. */
   readonly speed: number;
+  /** 엔진의 회전수(player/gearbox.ts) */
+  readonly revs: number;
+  /** 지금 단을 올리면 좋으면 true */
+  readonly ripe: boolean;
+  /** 알맞은 때에 단을 올릴 때마다 커진다. */
+  readonly crisp: number;
   /** 내가 몰고 있으면 true. 함께 탄 사람은 보기만 한다. */
   readonly driving: boolean;
   shift(step: 1 | -1): void;

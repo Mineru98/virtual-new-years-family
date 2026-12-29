@@ -36,6 +36,8 @@ export class Prompter {
 
   update(dt: number): void {
     this.since += dt;
+    // 회전계의 바늘은 매 프레임 움직인다.
+    this.hud.setDial(this.play.rides.dial ?? this.play.bikes.dial);
     if (this.since >= LOOK_EVERY) {
       this.since = 0;
       this.choose();
@@ -50,7 +52,6 @@ export class Prompter {
     const { hud, stage, play } = this;
     this.at = null;
     hud.setActions(this.actions());
-    hud.setDial(play.rides.dial ?? play.bikes.dial);
     const quit = this.quit();
     // 다른 사람에게 답하는 중이거나, 등불을 바라보는 것처럼 정해진 구도를 보여 줄 때는 행동 버튼을 숨긴다.
     if (hud.asking || stage.rig.shot) {

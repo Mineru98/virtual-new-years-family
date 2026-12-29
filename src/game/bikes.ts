@@ -101,8 +101,9 @@ export class Bikes implements Activity {
     const wave: Action = { id: 'wave', label: '손 흔들기', short: '인사', icon: 'wave', act: () => gestures.play('wave') };
     const point: Action = { id: 'point', label: '저기 봐', icon: 'point', act: () => gestures.play('point') };
     const photo: Action = { id: 'photo', label: '사진 찍기', short: '사진', icon: 'camera', act: options.onPhoto };
+    const jump: Action = { id: 'jump', label: '점프하기', short: '점프', icon: 'jump', hold: true, act: (down) => down && this.leap() };
     this.horns = [bell, horn];
-    this.buttons = { bicycle: [bell, wave, photo], motorbike: [horn, wave, photo], back: [photo, wave, cheer, point] };
+    this.buttons = { bicycle: [bell, wave, photo, jump], motorbike: [horn, wave, photo, jump], back: [photo, wave, cheer, point] };
     this.dust = { at: new Vector3(), velocity: new Vector3(0, 0.6, 0), spread: 0.3, color: '#b9a88c', size: 0.32, life: 0.9, gravity: 0.25, count: 1, glow: false };
     sync.events.on('car', ({ from, car }) => this.receive(car, from.id));
   }
@@ -294,6 +295,11 @@ export class Bikes implements Activity {
     this.stage.sync.sendEvent({ type: 'horn', vehicle: VEHICLES + bike.index, down });
   }
 
+  /** 타고 있는 것이 폴짝 뛴다. */
+  leap(): void {
+    if (this.driving && this.current?.body.hop()) this.stage.sound.leap(true);
+  }
+
   private ring({ kind }: Bike, down: boolean, near: number): void {
     const { sound } = this.stage;
     if (kind === 'motorbike') sound.horn(down, near * 0.8);
@@ -397,8 +403,8 @@ export class Bikes implements Activity {
     input.steer = smooth.x;
     input.throttle = push === 0 && Math.abs(smooth.y) < 0.05 ? 0 : smooth.y;
     input.handbrake = stage.input.isDown('Space');
-    this.throttle = Math.max(0, input.throttle);
-    input.limit = this.lever.limit(dt);
+    this.throttle = body.clutch > 0 ? 0 : Math.max(0, input.throttle);
+    input.limit = this.lever.limit();
     bike.drive(dt, input);
     bike.remote.clear();
     this.keepOut(bike);
@@ -452,7 +458,8 @@ export class Bikes implements Activity {
     for (const bike of this.list) {
       if (!this.ridden(bike)) continue;
       this.raiseDust(bike, dt);
-      if (bike.heard !== bike.body.gear) stage.sound.shift(bike.body.gear > bike.heard, this.nearness(bike) * 0.8);
+      if (bike.heard !== bike.body.gear) stage.sound.shift(bike.body.gear > bike.heard, this.nearness(bike) * (bike.kind === 'bicycle' ? 0.45 : 0.85), bike.body.surge, bike.spec.clutch);
+      if (bike.body.landed > 0) this.land(bike);
       bike.heard = bike.body.gear;
       const level = bike.kind === 'motorbike' ? this.nearness(bike) : 0;
       if (level > near) [loudest, near] = [bike, level];
@@ -482,7 +489,7 @@ export class Bikes implements Activity {
     bike.sinceSend += dt;
     if (bike.sinceSend < SEND) return;
     const { position, heading, speed, slide, yawRate, steer, braking } = bike.body;
-    const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), (braking > 0.1 ? CAR_FLAG.brake : 0) | (bike.body.gear << GEAR_AT), VEHICLES + bike.index];
+    const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), (braking > 0.1 ? CAR_FLAG.brake : 0) | (bike.body.air > 0 ? CAR_FLAG.hop : 0) | (bike.body.gear << GEAR_AT), VEHICLES + bike.index];
     const key = car.slice(1).join();
     if (key === bike.sent && bike.sinceSend < HEARTBEAT) return;
     bike.sent = key;
@@ -493,6 +500,20 @@ export class Bikes implements Activity {
   private nearness(bike: Bike): number {
     if (bike === this.current) return 1;
     return 1 / (1 + (this.stage.engine.camera.position.distanceTo(bike.body.position) / 8) ** 2);
+  }
+
+  /** 폴짝 뛰었다가 땅에 닿았다. */
+  private land(bike: Bike): void {
+    const { stage, dust } = this;
+    const { body, spec } = bike;
+    stage.sound.thump(body.landed * 0.6 * this.nearness(bike));
+    if (bike === this.current) stage.rig.jolt(body.landed * 0.7);
+    if (bike === this.current && this.driving) navigator.vibrate?.(28);
+    dust.color = '#a9a6a2';
+    for (const end of [1, -1]) {
+      bike.view.toWorld(body, 0, 0.06, (spec.wheelBase / 2) * end, dust.at);
+      stage.world.particles.emit(dust);
+    }
   }
 
   private raiseDust(bike: Bike, dt: number): void {

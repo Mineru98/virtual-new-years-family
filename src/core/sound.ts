@@ -1,3 +1,4 @@
+import { revsOf, type GearBox } from '../player/gearbox';
 import type { Surface } from '../world/api';
 import { HOUR, showSeconds } from '../world/timeline';
 import { Instruments, MusicPlayer } from './music';
@@ -46,11 +47,6 @@ const moods: Record<Exclude<Mood, 'show'>, Song[]> = {
 const BUS = 0;
 const ROADSTER = 1;
 const MOTORBIKE = 2;
-/** 소리를 맞출 단. 탈것의 움직임(CarBody)을 그대로 넘긴다. */
-interface GearBox {
-  readonly gear: number;
-  readonly spec: { readonly gears: readonly number[] };
-}
 const QUIET: GearBox = { gear: 3, spec: { gears: [4.2, 8.4, 13, 21] } };
 const AMBIENT = 0.5;
 const SHOW = 0.62;
@@ -407,14 +403,16 @@ export class Sound {
 
   // 자동차
 
-  /** 단을 바꾸는 소리. 올리면 찰칵 하고 힘차게 붙고, 내리면 낮게 떨어진다. */
-  shift(up: boolean, near: number): void {
+  /** 단을 바꾸는 소리. 클러치를 밟고(철컥), 바람이 빠지고(피슝), 새 단이 물린다(쿵). power는 실린 힘(0..1)이다. */
+  shift(up: boolean, near: number, power = 0.5, clutch = 0.16): void {
     const { context } = this;
     if (!context || near < 0.05) return;
     const now = context.currentTime;
-    this.burst(now, 0.035, up ? 2300 : 1500, 3, 0.16 * near);
-    this.burst(now + 0.05, 0.05, up ? 900 : 620, 2, 0.12 * near);
-    if (up) this.burst(now + 0.08, 0.7, 520, 0.7, 0.07 * near);
+    this.burst(now, 0.03, up ? 2500 : 1700, 3, 0.15 * near);
+    this.burst(now + clutch * 0.55, 0.045, up ? 1150 : 760, 2.4, 0.15 * near);
+    this.burst(now + clutch, 0.11, 135, 0.9, (0.2 + power * 0.3) * near, 'lowpass');
+    if (up) this.burst(now + 0.02, 0.18 + power * 0.22, 2900, 0.6, (0.02 + power * 0.06) * near);
+    if (up) this.burst(now + clutch, 0.5 + power * 0.4, 430, 0.7, (0.03 + power * 0.07) * near);
   }
 
   /** throttle은 0..1, near는 내가 듣는 크기(0..1), vehicle은 0이 가족 버스, 1이 오픈카이다. */
@@ -428,14 +426,11 @@ export class Sound {
     }
     const v = Math.abs(speed);
     const bus = vehicle === BUS;
-    // 보통 단까지는 저절로 변속하는 것처럼 회전수가 다시 떨어지고, 그 위의 단은 직접 올린 만큼 이어진다. 버스는 낮고 느긋하게 돈다.
+    // 단을 올리면 회전수가 뚝 떨어졌다가 다시 차오르고, 내리면 확 솟는다. 버스는 낮고 느긋하게 돈다.
     const bike = vehicle === MOTORBIKE;
-    let gear = 1;
-    while (gear <= box.gear && v >= box.spec.gears[gear - 1]) gear++;
-    const from = gear > 1 ? box.spec.gears[gear - 2] : 0;
-    const turn = Math.min(1.15, (v - from) / (box.spec.gears[gear - 1] - from));
-    const pitch = bus ? 25 + (gear === 1 ? turn * 24 : 9 + turn * 17) + throttle * 4 : (bike ? 44 : 36) + (gear === 1 ? turn * 42 : 16 + turn * 30) * (bike ? 1.25 : 1) + throttle * 7;
-    motor.tones.forEach((tone, i) => this.set(tone.frequency, pitch * [1, 2.01, bus ? 3.02 : 0.5][i], bus ? 0.14 : 0.09));
+    const revs = revsOf(speed, box);
+    const pitch = bus ? 25 + revs * 34 + throttle * 4 : (bike ? 44 : 36) + (revs * 58 + box.gear * 1.6) * (bike ? 1.25 : 1) + throttle * 7;
+    motor.tones.forEach((tone, i) => this.set(tone.frequency, pitch * [1, 2.01, bus ? 3.02 : 0.5][i], bus ? 0.09 : 0.05));
     this.set(motor.filter.frequency, bus ? 150 + throttle * 210 + v * 9 : 190 + throttle * 360 + v * 12, 0.12);
     this.set(motor.gain.gain, on ? near * (bus ? 0.12 + throttle * 0.07 : 0.075 + throttle * 0.06) : 0, on ? 0.12 : 0.35);
     if (!bus) return;
@@ -469,6 +464,14 @@ export class Sound {
     for (const wait of [0, 0.24]) {
       for (const [ratio, level, decay] of [[1, 0.13, 1.1], [2.41, 0.055, 0.6], [3.9, 0.03, 0.32], [5.8, 0.014, 0.16]] as const) this.chime(784 * ratio, level * near, decay, wait, 0.003);
     }
+  }
+
+  /** 폴짝 뛰어오른다. heavy이면 차의 스프링이 튕긴다. */
+  leap(heavy: boolean): void {
+    if (!this.context) return;
+    const now = this.context.currentTime;
+    this.burst(now, 0.16, heavy ? 420 : 900, 0.8, heavy ? 0.12 : 0.07);
+    this.burst(now + 0.04, 0.22, heavy ? 760 : 1500, 0.9, heavy ? 0.06 : 0.04);
   }
 
   thump(strength: number): void {

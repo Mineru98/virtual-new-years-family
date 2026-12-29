@@ -65,7 +65,7 @@ bus.place(place.x, place.z, place.heading);
 pilot.start(place.x, place.z, place.heading);
 let stopped = 0;
 for (let t = 0; t < 420; t += 1 / 60) {
-  bus.drive(1 / 60, pilot.steer(bus.position.x, bus.position.z, bus.heading, bus.speed));
+  bus.drive(1 / 60, pilot.steer(bus));
   seen.add(nearestOnRoad(bus.position.x, bus.position.z) >> 3);
   if (t > 6 && Math.abs(bus.speed) < 0.6) stopped += 1 / 60;
 }

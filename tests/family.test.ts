@@ -98,7 +98,7 @@ describe('버스와 오픈카', () => {
     const { people, run } = createFamily(3);
     board(people, run);
     people[0].press('자동');
-    run(6);
+    run(14);
     const [driver, rider] = people;
     let before = rider.rides.list[0].body.position.clone();
     let worst = 0;
@@ -110,7 +110,7 @@ describe('버스와 오픈카', () => {
       before = body.position.clone();
       worst = Math.max(worst, flat(body.position, rider.walker.motion.position));
     }
-    expect(Math.min(...speeds)).toBeGreaterThan(4);
+    expect(Math.min(...speeds)).toBeGreaterThan(8);
     expect(Math.max(...speeds) - Math.min(...speeds)).toBeLessThan(4);
     expect(worst).toBeLessThan(2.2);
     expect(flat(driver.rides.list[0].body.position, rider.rides.list[0].body.position)).toBeLessThan(5);
@@ -123,7 +123,7 @@ describe('버스와 오픈카', () => {
     run(6);
     const [locked] = people.splice(0, 1);
     locked.away(true);
-    run(9);
+    run(14);
     for (const side of people) expect(side.rides.list[0].body.stopped).toBe(true);
     expect(flat(people[0].rides.list[0].body.position, people[1].rides.list[0].body.position)).toBeLessThan(0.1);
   });
@@ -185,13 +185,14 @@ describe('버스와 오픈카', () => {
     front.x += Math.sin(bus.body.heading) * 22;
     front.z += Math.cos(bus.body.heading) * 22;
     walker.go(front.x, front.z, bus.body.heading);
+    const before = bus.body.speed;
     let slowest = Infinity;
     for (let i = 0; i < 30 * 5; i++) {
       run(1 / 30);
       slowest = Math.min(slowest, Math.abs(bus.body.speed));
       expect(bus.gap(walker.walker.motion.position)).toBeGreaterThan(0.2);
     }
-    expect(slowest).toBeLessThan(6);
+    expect(slowest).toBeLessThan(before - 2);
   });
 });
 

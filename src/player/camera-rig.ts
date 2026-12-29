@@ -24,7 +24,11 @@ const ABOVE_EYES = 0.1;
 /** 좁은 곳에서도 캐릭터의 뒤통수에 붙지 않도록 남기는 거리의 비율 */
 const MIN_CLEARANCE = 0.3;
 /** 차 뒤에서 따라갈 때 속도에 따라 더 물러나는 거리와, 카메라의 높이에 대한 시선의 높이의 비율 */
-const CHASE = { backBySpeed: 0.11, look: 0.58 };
+const CHASE = { backBySpeed: 0.07, look: 0.58 };
+/** 빨리 달릴수록 낮게 따라가서 길이 가까이 흐르게 한다. m/s마다 낮아지는 비율과 가장 많이 낮아지는 비율 */
+const LOW = { by: 0.009, most: 0.26 };
+/** 이보다 빠르면(m/s) 화면이 아주 살짝 떨린다. */
+const TREMBLE = 22;
 /** 차 안에서 볼 때 앞으로 내민 거리와 숙인 각도 */
 const EYE = { ahead: 0.02, tilt: 0.21, tiltTall: 0.17 };
 /** 볼거리를 바라보기 시작할 때까지 화면을 건드리지 않고 기다리는 시간(초) */
@@ -38,6 +42,8 @@ export interface Subject {
   position: Vector3;
   heading: number;
   speed: number;
+  /** 폴짝 뛰어서 땅에서 떨어진 높이(m) */
+  lift: number;
   /** 발바닥에서 눈까지의 높이(m). 아이는 낮은 곳에서 본다. */
   eyes: number;
   /** 가까이 있는 사람들이 함께 보이도록 옮길 만큼과 물러설 거리(m) */
@@ -88,6 +94,8 @@ export class CameraRig {
   private lookPitch = 0;
   private chaseYaw = 0;
   private shake = 0;
+  /** 힘이 끊기면 차가 다가오고, 힘이 실리면 멀어지는 거리(m) */
+  private lag = 0;
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -207,7 +215,7 @@ export class CameraRig {
     return true;
   }
 
-  private follow(dt: number, { position: focus, heading, speed, eyes, company, spread }: Subject): void {
+  private follow(dt: number, { position: focus, heading, speed, lift, eyes, company, spread }: Subject): void {
     const { look } = this.input;
     const sitting = this.view === 'sit';
     if (this.takeLook()) {
@@ -231,7 +239,7 @@ export class CameraRig {
       this.yaw = wrapAngle(this.yaw + turn * (1 - Math.exp(-0.9 * dt)));
     }
 
-    this.goalTarget.set(focus.x + company.x, focus.y + eyes + (sitting ? -0.14 : ABOVE_EYES), focus.z + company.z);
+    this.goalTarget.set(focus.x + company.x, focus.y + lift * 0.35 + eyes + (sitting ? -0.14 : ABOVE_EYES), focus.z + company.z);
     const distance = this.indoors ? Math.min(this.distance, INDOORS) : this.distance + spread;
     const flat = Math.cos(this.pitch) * distance;
     const height = 0.55 - Math.sin(this.pitch) * distance;
@@ -299,20 +307,24 @@ export class CameraRig {
 
   private chase(dt: number, car: CarBody, driving: boolean): number {
     const speed = Math.abs(car.speed);
-    const { back: distance, up } = car.spec.camera;
+    const { calm } = this;
+    const { back: distance, up: high } = car.spec.camera;
+    const up = high * (1 - (calm ? 0 : Math.min(LOW.most, speed * LOW.by)));
+    this.lag += ((calm ? 0 : car.clutch > 0 ? -0.5 : car.surge * 1.1) - this.lag) * (1 - Math.exp(-9 * dt));
+    if (!calm && speed > TREMBLE) this.shake = Math.max(this.shake, (speed - TREMBLE) * 0.0006);
     if (this.mode !== 'chase') this.chaseYaw = car.heading;
     this.lookAround(dt, speed > 2, Math.PI, this.chaseYaw, driving);
     // 돌 때 카메라가 살짝 늦게 따라오면 차가 묵직하게 느껴진다.
     this.chaseYaw = wrapAngle(this.chaseYaw + wrapAngle(car.heading - this.chaseYaw) * (1 - Math.exp(-(2.2 + speed * 0.12) * dt)));
     const yaw = this.chaseYaw + this.lookYaw;
     this.yaw = wrapAngle(yaw);
-    const back = distance + (this.camera.aspect < 1 ? distance * 0.2 : 0) + (this.calm ? 0 : speed * CHASE.backBySpeed);
+    const back = distance + (this.camera.aspect < 1 ? distance * 0.2 : 0) + (calm ? 0 : speed * CHASE.backBySpeed) + this.lag;
     const lead = Math.min(5, speed * 0.22) * Math.max(0, Math.cos(this.lookYaw));
-    this.goalTarget.set(car.position.x + Math.sin(car.heading) * lead, car.position.y + up * CHASE.look + 0.12, car.position.z + Math.cos(car.heading) * lead);
+    this.goalTarget.set(car.position.x + Math.sin(car.heading) * lead, car.position.y + car.air * 0.45 + up * CHASE.look + 0.12, car.position.z + Math.cos(car.heading) * lead);
     const flat = back * Math.cos(this.lookPitch * 0.8);
-    this.goal.set(car.position.x - Math.sin(yaw) * flat, car.position.y + up - Math.sin(this.lookPitch) * back, car.position.z - Math.cos(yaw) * flat);
+    this.goal.set(car.position.x - Math.sin(yaw) * flat, car.position.y + car.air * 0.25 + up - Math.sin(this.lookPitch) * back, car.position.z - Math.cos(yaw) * flat);
     this.keepClear(0.45, 0.6);
-    return this.calm ? 0 : Math.min(17, speed * 0.55 + car.surge * 5);
+    return calm ? 0 : Math.min(this.camera.aspect < 1 ? 20 : 24, speed * 0.72 + car.surge * 6);
   }
 
   private cabin(dt: number, seat: Vector3, turn: Quaternion, front: number, driving: boolean): number {

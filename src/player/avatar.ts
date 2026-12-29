@@ -4,6 +4,7 @@ import { createContactShadow } from '../game/contact-shadow';
 import { reachWith } from './arm';
 import type { FigureId } from './family';
 import { armOf, builds, eyeHeightOf, seatHeightOf, shoulderOf, type Build } from './figures/build';
+import type { Leap } from './leap';
 import { wrapAngle } from './motion';
 
 /** 번호로 주고받으므로 순서를 바꾸지 말고 뒤에만 더한다. */
@@ -397,6 +398,27 @@ export class Avatar {
   private aim(side: Side, local: Vector3): void {
     this.reaches[`arm-${side}`].next.copy(local);
     this.reaches[`arm-${side}`].wanted = true;
+  }
+
+  /** 점프한 높이만큼 몸을 띄우고, 떠 있는 동안 무릎을 접고 팔을 벌린다. group의 자리를 정한 다음에 부른다. 앉아 있으면 null이다. */
+  lift(leap: Leap | null): void {
+    const { group, shadow, reaches } = this;
+    const { build } = this.body;
+    const height = leap?.height ?? 0;
+    group.position.y += height;
+    // 그림자는 땅에 남아 있고, 높이 뜰수록 작아진다.
+    shadow.position.y = 0.025 - height;
+    const spot = build.scale * (1 - Math.min(0.35, height * 0.5));
+    shadow.scale.set(0.92 * spot, 1, 0.68 * spot);
+    const squash = (leap?.squash ?? 0) * 0.13;
+    group.scale.set(1 + squash * 0.5, 1 - squash, 1 + squash * 0.5);
+    if (!leap?.flying) return;
+    const size = build.scale * build.leg;
+    reaches['leg-left'].next.set(0.1, 0.26, 0.15).multiplyScalar(size);
+    reaches['leg-right'].next.set(-0.1, 0.22, -0.13).multiplyScalar(size);
+    reaches['leg-left'].wanted = reaches['leg-right'].wanted = true;
+    this.reachLocal('left', 0.46, 0.96, 0.12);
+    this.reachLocal('right', 0.46, 0.96, 0.12);
   }
 
   /** 이번 프레임에 고개를 돌려 target을 바라본다. */

@@ -8,6 +8,8 @@ import type { VehicleSpec } from './vehicles';
 const X = new Vector3(1, 0, 0);
 const Y = new Vector3(0, 1, 0);
 const Z = new Vector3(0, 0, 1);
+/** 뛰어오르는 동안 앞이 들리는 정도(라디안 / (m/s)) */
+export const NOSE = 0.028;
 const WHEELS = ['fl', 'fr', 'rl', 'rr'] as const;
 
 /** 차 모델의 부품을 CarBody의 상태에 맞춰 움직인다. */
@@ -20,6 +22,7 @@ export class CarView {
   private readonly steering: Object3D | null;
   private readonly steeringRest = new Quaternion();
   private readonly column: Vector3;
+  private readonly shadow: Object3D;
   private readonly sway = new Quaternion();
   private readonly spin = new Quaternion();
 
@@ -36,9 +39,9 @@ export class CarView {
     if (this.steering) this.steeringRest.copy(this.steering.quaternion);
     // 차체는 낮아서 바로 밑이 거의 까맣다.
     const shadow = createContactShadow(halfWidth * 3, halfLength * 2.6, 0.88, 0.5);
-    shadow.position.y = 0.04;
     setMoving(shadow);
     this.root.add(shadow);
+    this.shadow = shadow;
   }
 
   /**
@@ -74,8 +77,11 @@ export class CarView {
   apply(car: CarBody): void {
     const { root, body, sway } = this;
     root.position.copy(car.position);
+    root.position.y += car.air;
+    // 뛰어오를 때는 그림자만 땅에 남는다.
+    this.shadow.position.y = 0.04 - car.air;
     root.rotation.set(car.pitch, car.heading, car.roll);
-    sway.setFromAxisAngle(X, car.dive).multiply(this.spin.setFromAxisAngle(Z, car.lean));
+    sway.setFromAxisAngle(X, car.dive - car.rise * NOSE).multiply(this.spin.setFromAxisAngle(Z, car.lean));
     this.turn.copy(root.quaternion).multiply(sway);
     if (body) {
       body.quaternion.copy(sway);
@@ -88,7 +94,8 @@ export class CarView {
 
   /** 차 안의 좌표를 월드 좌표로 바꾼다. */
   toWorld(car: CarBody, x: number, y: number, z: number, target: Vector3): Vector3 {
-    return target.set(x, y + car.bounce, z).applyQuaternion(this.turn).add(car.position);
+    target.set(x, y + car.bounce, z).applyQuaternion(this.turn).add(car.position).y += car.air;
+    return target;
   }
 
   /** index번 자리에서 앉는 면의 가운데와, 등받이에 기댄 회전 */

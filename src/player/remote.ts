@@ -3,6 +3,7 @@ import type { PoseData } from '../net/messages';
 import { Timeline } from '../net/timeline';
 import type { Terrain } from '../world/api';
 import { clipNames, type Avatar, type ClipName } from './avatar';
+import { Leap } from './leap';
 import { wrapAngle } from './motion';
 
 /** 다른 사람에게서 받은 위치를 이어서 부드럽게 움직인다. */
@@ -22,6 +23,7 @@ export class RemotePlayer {
   b = 0;
   /** 서 있는 층의 번호(indoors/site.ts의 floorOf) */
   floor = 0;
+  readonly leap = new Leap();
   private readonly timeline = new Timeline(11);
 
   constructor(

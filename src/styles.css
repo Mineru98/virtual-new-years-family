@@ -943,11 +943,47 @@ body {
 }
 
 .dial p {
+  position: relative;
   display: grid;
+  align-content: end;
   justify-items: center;
-  width: 74px;
-  margin: 0;
-  line-height: 1.15;
+  width: 92px;
+  height: 56px;
+  margin: 0 2px;
+  line-height: 1.1;
+}
+
+/* 회전계. 금색 구간에서 단을 올리면 힘이 가장 많이 실린다. */
+.dial .meter {
+  position: absolute;
+  inset: 1px 0 auto;
+}
+
+.dial svg {
+  display: block;
+  overflow: visible;
+  width: 92px;
+  height: 50px;
+  fill: none;
+  stroke: rgb(255 245 230 / 0.28);
+  stroke-width: 5;
+}
+
+.dial .sweet {
+  stroke: var(--sun);
+}
+
+.dial .red {
+  stroke: #e2604a;
+}
+
+.dial .hand {
+  stroke: var(--hanji);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform-origin: 46px 46px;
+  transform: rotate(var(--needle, 0deg));
+  transition: transform 70ms linear;
 }
 
 .dial b {
@@ -960,21 +996,23 @@ body {
   white-space: nowrap;
 }
 
-.dial .pips {
-  display: flex;
-  gap: 3px;
-  margin-top: 3px;
+/* 바늘이 금색 구간에 들어오면 올리라고 단추가 뛴다. */
+.dial[data-ripe] .up {
+  animation: ripe 420ms ease-in-out infinite alternate;
 }
 
-.dial s {
-  width: 7px;
-  height: 3px;
-  border-radius: 2px;
-  background: rgb(255 245 230 / 0.3);
+@keyframes ripe {
+  to {
+    box-shadow: 0 0 0 5px rgb(255 190 92 / 0.45);
+    transform: scale(1.09);
+  }
 }
 
-.dial s[data-on] {
-  background: var(--sun);
+@media (prefers-reduced-motion: reduce) {
+  .dial[data-ripe] .up {
+    animation: none;
+    box-shadow: 0 0 0 4px rgb(255 190 92 / 0.45);
+  }
 }
 
 /* 함께 탄 사람은 단과 빠르기만 본다. */
@@ -988,6 +1026,27 @@ body {
 
 .hud[data-dial] .cluster {
   bottom: calc(var(--safe-bottom) + var(--map) + 88px);
+}
+
+/* 걸을 때의 점프 단추. 인사 버튼의 왼쪽에 있고, 놀이 버튼이 나오면 그 왼쪽으로 비킨다. */
+.hud > .jump {
+  position: absolute;
+  right: calc(var(--safe-right) + 62px);
+  bottom: calc(var(--safe-bottom) + var(--map) + 14px);
+}
+
+.hud > .jump i {
+  border-color: transparent;
+  background: var(--sun);
+  color: var(--sun-ink);
+}
+
+.hud > .jump:active {
+  scale: 0.92;
+}
+
+.hud[data-busy] > .jump {
+  right: calc(var(--safe-right) + 128px);
 }
 
 .emotes {
@@ -1119,11 +1178,11 @@ body {
 }
 
 /* 한동안 조작하지 않으면 늘 떠 있는 버튼을 흐리게 만든다. */
-.hud > :is(.menu, .emotes, .cluster, .crew) {
+.hud > :is(.menu, .emotes, .jump, .cluster, .crew) {
   transition: opacity 600ms ease-out;
 }
 
-.hud[data-quiet='true'] > :is(.menu, .emotes, .cluster, .crew) {
+.hud[data-quiet='true'] > :is(.menu, .emotes, .jump, .cluster, .crew) {
   opacity: 0.62;
 }
 
@@ -2171,7 +2230,13 @@ textarea.handwriting {
   }
 
   .cluster {
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .hud > .jump,
+  .hud[data-busy] > .jump {
+    right: calc(var(--safe-right) + var(--map) + 14px);
+    bottom: calc(var(--safe-bottom) - 2px);
   }
 
   .emote-list {

@@ -6,6 +6,7 @@ import type { Avatar } from '../player/avatar';
 import type { CarInput } from '../player/car-physics';
 import { wrapAngle } from '../player/motion';
 import { CAR_FLAG, GEAR_AT } from '../player/remote-car';
+import { HOME } from '../player/vehicles';
 import { hasKeyboard } from '../ui/dom';
 import type { ParticleOptions } from '../world/api';
 import { map } from '../world/layout';
@@ -63,6 +64,7 @@ export class Rides implements Activity {
   private readonly trades: readonly Action[];
   private readonly buttons: Record<'driver' | 'passenger' | 'heir', readonly Action[]>;
   private readonly dust: ParticleOptions;
+  private readonly spark: ParticleOptions = { at: new Vector3(), velocity: new Vector3(), spread: 0.12, color: '#ffb066', size: 0.06, life: 0.35, gravity: 0.6, count: 6, glow: true };
   private readonly hand = new Vector3();
   private readonly point = new Vector3();
   private readonly lane: RoadPlace = { x: 0, z: 0, heading: 0 };
@@ -85,7 +87,7 @@ export class Rides implements Activity {
     gestures: Gestures,
     options: RidesOptions,
   ) {
-    this.lever = new Lever(stage);
+    this.lever = new Lever(stage, (step) => this.changeCruise(step));
     const { world, seats, sync } = stage;
     const { vehicles } = sync.shared;
     this.list = [new Ride(0, world, vehicles[0]), new Ride(1, world, vehicles[1])];
@@ -116,9 +118,10 @@ export class Rides implements Activity {
     const wave: Action = { id: 'wave', label: '손 흔들기', short: '인사', icon: 'wave', act: () => gestures.play('wave') };
     const point: Action = { id: 'point', label: '저기 봐', icon: 'point', act: () => gestures.play('point') };
     const photo: Action = { id: 'photo', label: '사진 찍기', short: '사진', icon: 'camera', act: options.onPhoto };
+    const jump: Action = { id: 'jump', label: '점프하기', short: '점프', icon: 'jump', hold: true, act: (down) => down && this.leap() };
     const { auto, radio, lamps, seatView, horn, wheel, shift } = this;
     this.buttons = {
-      driver: [auto, radio, lamps, seatView, horn, shift],
+      driver: [auto, radio, lamps, seatView, horn, shift, jump],
       passenger: [photo, radio, wave, cheer, point, seatView, shift],
       heir: [wheel, photo, radio, wave, cheer, seatView, shift],
     };
@@ -516,10 +519,26 @@ export class Rides implements Activity {
     if (on === this.autopilot || (on && !ride)) return;
     this.autopilot = on;
     if (on && ride) {
-      this.pilot.start(ride.body.position.x, ride.body.position.z, ride.body.heading);
+      this.pilot.start(ride.body.position.x, ride.body.position.z, ride.body.heading, ride.body.speed);
       this.waiting = 0;
     }
-    this.stage.say(on ? '해안도로를 천천히 달려요. 핸들을 돌리면 직접 운전해요.' : '이제 직접 운전해요.');
+    if (!on && ride) ride.body.reach = Math.max(HOME, ride.body.gear);
+    this.stage.say(on ? '해안도로를 시원하게 달려요. 기어 단추로 더 빠르게, 더 느리게 바꿔요.' : '이제 직접 운전해요.');
+  }
+
+  /** 스스로 달리는 동안에는 기어 단추가 달리는 빠르기를 바꾼다. */
+  private changeCruise(step: 1 | -1): boolean {
+    const ride = this.current;
+    if (!this.autopilot || !ride) return false;
+    const speed = this.pilot.adjust(step, ride.spec.gears[ride.spec.gears.length - 1]);
+    this.stage.say(`자동 드라이브: 시속 ${Math.round((speed * 3.6) / 10) * 10} km까지 달려요.`);
+    navigator.vibrate?.(12);
+    return true;
+  }
+
+  /** 운전하는 차가 폴짝 뛴다. */
+  leap(): void {
+    if (this.driving && this.current?.body.hop()) this.stage.sound.leap(true);
   }
 
   // 매 프레임
@@ -541,7 +560,7 @@ export class Rides implements Activity {
     }
     if (this.autopilot) {
       this.look(ride, dt);
-      return this.pilot.steer(body.position.x, body.position.z, body.heading, body.speed, dt);
+      return this.pilot.steer(body, dt);
     }
     const steer = keyboard ? x : Math.sign(x) * Math.abs(dead(x, 0.1)) ** 1.45;
     const throttle = keyboard ? y : dead(y, 0.16);
@@ -559,13 +578,17 @@ export class Rides implements Activity {
     const other = this.list[1 - ride.index];
     // 비켜 가는 동안에는 옆으로 벌어져 있으므로 더 넓게 본다. 다 지나간 다음에 원래 차로로 돌아간다.
     const ahead = ride.gapAhead(other.body.position, pilot.passing ? 5 : other.spec.halfWidth + 0.4) - other.spec.halfLength;
-    pilot.passing = Math.abs(other.body.speed) < 2 && ahead < 26 && ahead > -2 * (other.spec.halfLength + ride.spec.halfLength) - 1;
+    const sight = 20 + ride.body.speed ** 2 / 8;
+    pilot.passing = Math.abs(other.body.speed) < 2 && ahead < 26 + ride.body.speed * 1.2 && ahead > -2 * (other.spec.halfLength + ride.spec.halfLength) - 1;
     pilot.gap = pilot.passing || ahead < 0 ? Infinity : ahead;
     let blocked = false;
+    pilot.care = Infinity;
     for (const { player } of stage.family) {
       if (player.place !== 0 || Math.abs(player.position.y - ride.body.position.y) > 2.4) continue;
+      const beside = ride.gapAhead(player.position, BESIDE);
+      if (beside > -2 * ride.spec.halfLength && beside < 6 + ride.body.speed * 1.4) pilot.care = CAREFUL;
       const gap = ride.gapAhead(player.position, 0.7);
-      if (gap < 0 || gap > 20 || gap >= pilot.gap) continue;
+      if (gap < 0 || gap > sight || gap >= pilot.gap) continue;
       pilot.gap = gap;
       blocked = gap < 6;
     }
@@ -578,7 +601,7 @@ export class Rides implements Activity {
       }
       pilot.gap = 6;
     }
-    pilot.pace = this.pace(ride) * STROLL[ride.body.gear];
+    pilot.pace = pilot.eager ? 1 : this.pace(ride);
   }
 
   /** 드론쇼가 펼쳐지거나 해가 떠오를 때 바다가 보이는 길에서는 천천히 달린다. */
@@ -586,7 +609,7 @@ export class Rides implements Activity {
     const { value } = this.stage.world.clock;
     const watching = showSeconds(value) !== null || (value > HOUR.sunrise - 0.05 && value < HOUR.sunrise + 0.12);
     if (!watching) return 1;
-    return Math.hypot(body.position.x - map.stage.x, body.position.z - map.stage.z) < 300 ? 0.4 : 0.85;
+    return Math.hypot(body.position.x - map.stage.x, body.position.z - map.stage.z) < 300 ? 0.5 : 0.9;
   }
 
   private laneHelp({ body }: Ride, steer: number): number {
@@ -627,7 +650,14 @@ export class Rides implements Activity {
       else if (ride.rolling && !body.stopped) {
         // 운전하던 사람의 연결이 끊겼다. 모두 같은 방법으로 세우고, 한 화면만 그 자리를 알려 준다.
         ride.brake(dt);
-        if (this.keeping(ride)) this.send(ride, dt);
+        if (this.keeping(ride)) {
+          // 다 섰으면 멈춘 자리를 바로 알려서 모든 화면의 차가 같은 곳에 선다.
+          if (body.stopped) {
+            body.stop();
+            ride.sinceSend = SEND;
+          }
+          this.send(ride, dt);
+        }
       } else if (ride.rolling && !driver) {
         // 내린 사람이 세운 자리를 알려 주는 것이 먼저다. 소식이 없을 때만 대신 알려 준다.
         ride.idle += dt;
@@ -645,8 +675,10 @@ export class Rides implements Activity {
     const { stage } = this;
     const { body } = ride;
     const input = this.readInput(ride, dt);
-    this.throttle = Math.max(0, input.throttle);
-    input.limit = this.lever.limit(dt);
+    this.throttle = body.clutch > 0 ? 0 : Math.max(0, input.throttle);
+    input.limit = this.lever.limit();
+    // 스스로 달릴 때는 빠르기에 맞는 단을 모두 저절로 쓴다.
+    if (this.autopilot) body.reach = ride.spec.gears.length - 1;
     ride.drive(dt, input);
     ride.remote.clear();
     this.send(ride, dt);
@@ -690,7 +722,7 @@ export class Rides implements Activity {
     ride.sinceSend += dt;
     if (ride.sinceSend < SEND) return;
     const { position, heading, speed, slide, yawRate, steer, braking } = ride.body;
-    const flags = (braking > 0.1 ? CAR_FLAG.brake : 0) | (this.lightsOn(ride) ? CAR_FLAG.lights : 0) | (ride.body.gear << GEAR_AT);
+    const flags = (braking > 0.1 ? CAR_FLAG.brake : 0) | (this.lightsOn(ride) ? CAR_FLAG.lights : 0) | (ride.body.air > 0 ? CAR_FLAG.hop : 0) | (ride.body.gear << GEAR_AT);
     const car: CarData = [Math.round(performance.now()), round(position.x, 2), round(position.z, 2), round(heading, 3), round(speed, 2), round(slide, 2), round(yawRate, 3), round(steer, 2), flags, ride.index];
     const key = car.slice(1).join();
     if (key === ride.sent && ride.sinceSend < HEARTBEAT) return;
@@ -717,17 +749,46 @@ export class Rides implements Activity {
 
   private listen(ride: Ride): void {
     const { sound, sync } = this.stage;
-    const { body, index } = ride;
+    const { body, index, spec } = ride;
     const near = this.nearness(ride);
     const inside = ride === this.current;
     const running = (inside && this.driving) || this.driverOf(ride) !== null;
     const throttle = Math.min(1, inside && this.driving ? this.throttle : Math.abs(body.speed) / 20);
     sound.setEngine(running && near > 0.02, body.speed, throttle, near, index, body);
-    if (ride.heard !== body.gear && running) sound.shift(body.gear > ride.heard, near);
+    if (ride.heard !== body.gear && running) {
+      sound.shift(body.gear > ride.heard, near, body.surge, spec.clutch);
+      if (body.gear > HOME && body.gear > ride.heard) this.puff(ride);
+    }
     ride.heard = body.gear;
+    if (body.landed > 0) this.land(ride, near);
     const offRoad = body.surface !== 'road' && body.surface !== 'wood';
     sound.setTyres(running ? body.speed : 0, offRoad, Math.abs(body.slide), near, index);
     sound.setRadio(sync.shared.radio[index], near, inside, index);
+  }
+
+  /** 높은 단을 넣으면 배기구에서 불꽃이 톡 튄다. */
+  private puff({ body, spec, view }: Ride): void {
+    const { spark } = this;
+    view.toWorld(body, spec.halfWidth * 0.5, 0.28, -spec.halfLength, spark.at);
+    spark.velocity!.set(-Math.sin(body.heading), 0.25, -Math.cos(body.heading)).multiplyScalar(1.6);
+    spark.count = Math.round(4 + body.surge * 10);
+    this.stage.world.particles.emit(spark);
+  }
+
+  /** 폴짝 뛰었다가 땅에 닿았다. */
+  private land(ride: Ride, near: number): void {
+    const { stage, dust } = this;
+    const { body, spec } = ride;
+    stage.sound.thump(body.landed * near);
+    if (ride === this.current) stage.rig.jolt(body.landed * 0.9);
+    if (ride === this.current && this.driving) navigator.vibrate?.(35);
+    dust.color = '#a9a6a2';
+    for (const side of [1, -1]) {
+      for (const end of [1, -1]) {
+        ride.view.toWorld(body, spec.halfWidth * side, 0.1, (spec.wheelBase / 2) * end, dust.at);
+        stage.world.particles.emit(dust);
+      }
+    }
   }
 
   /** 모래밭과 풀밭을 달리거나 미끄러지면 뒷바퀴에서 먼지가 인다. */
@@ -744,8 +805,9 @@ export class Rides implements Activity {
   }
 }
 
-/** 자동으로 달릴 때 단마다의 빠르기 */
-const STROLL = [0.55, 0.7, 0.85, 1, 1.25, 1.45] as const;
+/** 스스로 달릴 때 차 옆으로 이만큼(m) 안에 사람이 있으면, 이 빠르기(m/s)로 천천히 지나간다. */
+const BESIDE = 2.2;
+const CAREFUL = 8;
 
 /** 조이스틱의 가운데에서 zone만큼은 움직이지 않은 것으로 본다. */
 const dead = (value: number, zone: number): number => (Math.abs(value) < zone ? 0 : (value - Math.sign(value) * zone) / (1 - zone));

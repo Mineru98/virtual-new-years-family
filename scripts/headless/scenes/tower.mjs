@@ -31,7 +31,7 @@ export default async function tower(kit) {
   await until('모든 화면에서 같은 층에 서고 문이 열린다', (all) => all.every(({ y, lifts }) => lifts[cabin]?.at === 1 && lifts[cabin].open === 1 && Math.abs(y - sky.y) < 0.2) && level(all), 22);
   await everyone(async (side, i) => {
     await sleep(i * 300);
-    await side.press('승강기에서 내리기');
+    await kit.press(side, '승강기에서 내리기');
   });
   await until('모두 전망대로 걸어 나온다', (all) => all.every(({ here, floor }) => here === sky.id && floor === sky.id) && level(all), 12);
   // 창 쪽으로 계속 걸어도 떨어지지 않는다.
@@ -56,10 +56,14 @@ export default async function tower(kit) {
   await people[0].call('rides.takeWheel');
   await until('한 사람이 핸들을 잡는다', (all) => all.filter(({ place }) => place === 10).length === 1, 12);
   const at = (await kit.states()).findIndex(({ place }) => place === 10);
+  // 길까지는 자동으로 나간 다음에 직접 몬다.
+  await kit.press(people[at], '자동');
+  await until('큰길로 나와 4단까지 저절로 오른다', (all) => all[at].rides[0].gear >= 3 && all[at].rides[0].speed > 12.6, 40);
+  await kit.press(people[at], '자동');
   await people[at].stick(0, 1);
-  await sleep(5000);
-  await people[at].press('기어 올리기').catch(() => people[at].call('rides.dial.shift', 1));
-  await until('올린 단이 모든 화면에서 같다', (all) => all.every(({ rides }) => rides[0].gear === 4), 8);
+  const { gear } = (await kit.states())[at].rides[0];
+  await kit.press(people[at], '기어 올리기').catch(() => people[at].call('rides.dial.shift', 1));
+  await until('올린 단이 모든 화면에서 같다', (all) => all.every(({ rides }) => rides[0].gear > gear && rides[0].gear === all[at].rides[0].gear), 8);
   let fastest = 0;
   for (let i = 0; i < 10; i++) {
     await sleep(600);

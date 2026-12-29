@@ -250,7 +250,7 @@ describe('차를 이어받기', () => {
     for (let i = 0; i < 60 * 14; i++) {
       const now = (i / 60) * 1000;
       if (now < 6000) {
-        real.drive(STEP, pilot.steer(real.body.position.x, real.body.position.z, real.body.heading, real.body.speed));
+        real.drive(STEP, pilot.steer(real.body));
         if (i % 6 === 0) post(now, 'a', real);
       } else if (now > 7600 && now < 9000) {
         // 다른 사람이 조금 다른 자리에서부터 이어서 운전한다.
@@ -310,7 +310,7 @@ describe('자동 드라이브', () => {
       let time = 0;
       let highest = 0;
       for (; time < 420; time += STEP) {
-        car.drive(STEP, pilot.steer(car.position.x, car.position.z, car.heading, car.speed));
+        car.drive(STEP, pilot.steer(car));
         distance += car.speed * STEP;
         highest = Math.max(highest, car.position.y);
         const near = nearestOnRoad(car.position.x, car.position.z);
@@ -322,8 +322,8 @@ describe('자동 드라이브', () => {
       expect(worst + spec.track / 2).toBeLessThan(ROAD_HALF_WIDTH + 0.45);
       expect(highest).toBeGreaterThan(21);
       const average = (distance / time) * 3.6;
-      expect(average).toBeGreaterThan(25);
-      expect(average).toBeLessThan(35);
+      expect(average).toBeGreaterThan(48);
+      expect(average).toBeLessThan(60);
     }
   }, 30000);
 
@@ -334,7 +334,7 @@ describe('자동 드라이브', () => {
       car.place(spot.x, spot.z, spot.heading);
       const pilot = new Autopilot();
       pilot.start(spot.x, spot.z, spot.heading);
-      for (let t = 0; t < 16; t += STEP) car.drive(STEP, pilot.steer(car.position.x, car.position.z, car.heading, car.speed));
+      for (let t = 0; t < 16; t += STEP) car.drive(STEP, pilot.steer(car));
       const near = nearestOnRoad(car.position.x, car.position.z);
       expect(Math.hypot(roadPath[near * 2] - car.position.x, roadPath[near * 2 + 1] - car.position.z)).toBeLessThan(2.6);
       expect(car.speed).toBeGreaterThan(4);
@@ -348,12 +348,12 @@ describe('자동 드라이브', () => {
     const drive = (seconds: number, gapOf: () => number) => {
       for (let t = 0; t < seconds; t += STEP) {
         pilot.gap = gapOf();
-        car.drive(STEP, pilot.steer(car.position.x, car.position.z, car.heading, car.speed, STEP));
+        car.drive(STEP, pilot.steer(car, STEP));
       }
     };
     drive(6, () => Infinity);
     expect(car.speed).toBeGreaterThan(6);
-    let left = 18;
+    let left = 45;
     drive(8, () => (left -= car.speed * STEP));
     expect(car.stopped).toBe(true);
     expect(left).toBeGreaterThan(2);
@@ -366,9 +366,9 @@ describe('자동 드라이브', () => {
     const pilot = new Autopilot();
     pilot.start(car.position.x, car.position.z, car.heading);
     pilot.pace = 0.4;
-    for (let t = 0; t < 12; t += STEP) car.drive(STEP, pilot.steer(car.position.x, car.position.z, car.heading, car.speed, STEP));
+    for (let t = 0; t < 12; t += STEP) car.drive(STEP, pilot.steer(car, STEP));
     expect(car.speed).toBeGreaterThan(2);
-    expect(car.speed).toBeLessThan(4.5);
+    expect(car.speed).toBeLessThan(7);
   });
 
   it('등대마을의 언덕길도 버스가 한 바퀴 돈다', async () => {
@@ -384,7 +384,7 @@ describe('자동 드라이브', () => {
     pilot.start(lane.x, lane.z, lane.heading);
     const visited = new Set<number>();
     for (let t = 0; t < 300; t += STEP) {
-      car.drive(STEP, pilot.steer(car.position.x, car.position.z, car.heading, car.speed));
+      car.drive(STEP, pilot.steer(car));
       visited.add(village.nearestOnRoad(car.position.x, car.position.z) >> 3);
     }
     expect(visited.size).toBeGreaterThanOrEqual(Math.floor(village.roadPath.length / 2 / 8));

@@ -114,6 +114,8 @@ const isEvent = (value: unknown): value is GameEvent => {
       return oneOf(value.step, 'ask', 'accept', 'decline', 'release') && isId(value.to);
     case 'gesture':
       return oneOf(value.kind, 'cheer', 'wave', 'point', 'heart', 'bow', 'dance');
+    case 'jump':
+      return true;
     case 'gather':
       return isVec3(value.at) && isNumber(value.heading, 100) && isList(value.line, FAMILY_LIMIT, isId);
     case 'pose':
