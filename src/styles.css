@@ -1028,6 +1028,19 @@ body {
   bottom: calc(var(--safe-bottom) + var(--map) + 88px);
 }
 
+/* 세로가 짧은 휴대폰: 놀이 버튼이 위쪽 메뉴와 드론쇼 버튼에 닿지 않게 옆으로 늘어놓는다. */
+@media (max-height: 720px) and (orientation: portrait) {
+  .cluster {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+@media (max-height: 580px) and (orientation: portrait) {
+  .cluster {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
 /* 걸을 때의 점프 단추. 인사 버튼의 왼쪽에 있고, 놀이 버튼이 나오면 그 왼쪽으로 비킨다. */
 .hud > .jump {
   position: absolute;
