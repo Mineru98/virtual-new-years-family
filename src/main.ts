@@ -48,6 +48,7 @@ const lobby = new LobbyView({
   maps: [
     { id: 'gwangalli', title: '부산 광안리' },
     { id: 'village', title: '동해 등대마을' },
+    { id: 'jeju', title: '제주 성산' },
   ],
   map: currentMap(),
   onMap(map) {

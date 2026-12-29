@@ -3,7 +3,7 @@ import { boards, treats, type Board, type BoardName } from './menu';
 
 /** 실내에서 쓰는 작은 그림들. 한 장에 모아 처음 가게에 다가갈 때 그린다. 내려받는 것은 없다. */
 const WIDTH = 1024;
-const HEIGHT = 1536;
+const HEIGHT = 1632;
 
 const cells = {
   menuCafe: [0, 0, 192, 128], menuDiner: [192, 0, 192, 128], menuSea: [384, 0, 192, 128], menuBread: [576, 0, 192, 128], tv: [768, 0, 256, 128],
@@ -17,7 +17,7 @@ const cells = {
   backdrop: [0, 864, 256, 160], soup: [256, 864, 96, 96], platter: [352, 864, 128, 96], sides: [480, 864, 128, 64], tteokbokki: [608, 864, 96, 96], tangerines: [704, 864, 96, 96], coffee: [800, 864, 48, 48], paper: [848, 864, 96, 96], net: [256, 960, 128, 64], buoy: [384, 960, 64, 64], fortune: [480, 928, 128, 96], score: [608, 960, 192, 64], tatami: [944, 864, 80, 80],
   menuIce: [0, 1024, 192, 128], menuSnack: [192, 1024, 192, 128], menuNoodle: [384, 1024, 192, 128], menuChicken: [576, 1024, 192, 128], menuSoup: [768, 1024, 192, 128],
   menuCod: [0, 1152, 192, 128], menuHangover: [192, 1152, 192, 128], menuKalguksu: [384, 1152, 192, 128], menuDumpling: [576, 1152, 192, 128], menuEel: [768, 1152, 192, 128],
-  menuUdon: [0, 1280, 192, 128], menuMulhoe: [192, 1280, 192, 128], menuClam: [384, 1280, 192, 128], menuFish: [576, 1280, 192, 128],
+  menuUdon: [0, 1280, 192, 128], menuMulhoe: [192, 1280, 192, 128], menuClam: [384, 1280, 192, 128], menuFish: [576, 1280, 192, 128], menuHaenyeo: [768, 1280, 192, 128], menuOrange: [0, 1504, 192, 128],
   noodles: [0, 1408, 96, 96], gimbap: [96, 1408, 96, 96], chicken: [192, 1408, 96, 96], stew: [288, 1408, 96, 96], udon: [384, 1408, 96, 96], dumplings: [480, 1408, 96, 96], eel: [576, 1408, 96, 96], mulhoe: [672, 1408, 96, 96], clams: [768, 1408, 96, 96], fish: [864, 1408, 96, 96],
 } as const;
 

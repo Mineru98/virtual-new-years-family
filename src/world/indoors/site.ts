@@ -57,6 +57,8 @@ export interface RoomSite {
   lift?: Lift;
   /** 마을 집의 앞문: glass 유리문, half 위쪽에만 유리가 있는 문, paper 창호문, none 활짝 열린 문. 없으면 나무 문이다. */
   leaf?: 'glass' | 'half' | 'paper' | 'none';
+  /** 돌로 쌓은 집이라 안에서도 뒷벽의 현무암이 보인다. */
+  basalt?: true;
 }
 
 /** 승강기 한 대. 칸은 어느 층에서나 같은 자리에 있고, 높이만 달라진다. */

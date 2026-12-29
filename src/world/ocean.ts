@@ -20,14 +20,18 @@ const f = (v: number): string => v.toFixed(5);
 
 /**
  * 항구 안쪽의 잔잔한 물. [x가 여기보다 작아지면, 여기부터 잔잔, z가 북쪽 끝에서 들어오는 두 값, 남쪽 끝에서 들어오는 두 값]
- * 등대마을은 항구마을 앞, 광안리는 방파제로 막힌 민락 어항이다.
+ * 등대마을은 항구마을 앞, 광안리는 방파제로 막힌 민락 어항, 제주는 일출봉 뒤의 성산포항이다.
  */
-const HARBOR = currentMap() === 'village' ? { x: [262, 226], north: [-344, -326], south: [-186, -204] } : { x: [258, 240], north: [-420, -400], south: [-248, -268] };
+const HARBOR = {
+  gwangalli: { x: [258, 240], north: [-420, -400], south: [-248, -268] },
+  village: { x: [262, 226], north: [-344, -326], south: [-186, -204] },
+  jeju: { x: [196, 176], north: [-492, -466], south: [-392, -402] },
+}[currentMap()];
 /** 이보다 서쪽의 물은 바다와 이어지지 않은 호수이다. */
-const INLAND = currentMap() === 'village' ? [98, 124] : [-60, -40];
+const INLAND = { gwangalli: [-60, -40], village: [98, 124], jeju: [-20, 0] }[currentMap()];
 
 /** 부서지는 파도의 줄이 구불거리는 정도. 바닥이 완만한 광안리에서는 조금만 흔들어도 파도가 물가와 엇갈린다. */
-const WANDER = currentMap() === 'village' ? 2.6 : 1.1;
+const WANDER = currentMap() === 'gwangalli' ? 1.1 : 2.6;
 
 /** 해변의 물가가 오르내리는 높이. ocean.ts의 swash와 같은 식이다. */
 export const shoreChunk = /* glsl */ `

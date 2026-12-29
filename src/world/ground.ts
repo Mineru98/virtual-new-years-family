@@ -2,7 +2,9 @@ import { Box3, BufferAttribute, Frustum, InstancedBufferAttribute, InstancedBuff
 import type { Land } from './land';
 import { airChunk, light, litChunk, mirrorChunk, outputChunk, panoChunk, shadowChunk } from './light';
 import { shoreChunk } from './ocean';
+import { jejuCropChunk, jejuRockChunk, jejuSoilChunk } from './jeju-ground';
 import { WORLD_HALF } from './layout';
+import { currentMap } from './map-choice';
 
 const CHUNK = 64;
 const COUNT = (WORLD_HALF * 2) / CHUNK;
@@ -220,7 +222,7 @@ const clampTo = (v: number, max: number): number => Math.max(0, Math.min(max, v)
 
 function createGroundMaterial(land: Land, shadows: boolean): ShaderMaterial {
   return new ShaderMaterial({
-    defines: shadows ? { USE_DYNAMIC_SHADOW: '' } : {},
+    defines: { ...(shadows ? { USE_DYNAMIC_SHADOW: '' } : {}), ...(currentMap() === 'jeju' ? { JEJU: '' } : {}) },
     uniforms: {
       ...light,
       ...groundUniforms,
@@ -256,6 +258,7 @@ ${groundChunk}
 ${cliffChunk}
 ${shoreChunk}
 ${beamChunk}
+${currentMap() === 'jeju' ? jejuRockChunk : ''}
 void main() {
   vec2 uv = worldUv(vAt.xz);
   vec4 land = texture2D(uLand, uv);
@@ -287,6 +290,13 @@ void main() {
   w[0] = sand * (1.0 - rock) * (1.0 - snow);
   w[2] = litter * (1.0 - sand) * (1.0 - rock) * (1.0 - snow);
   w[1] = max(1.0 - w[5] - w[4] - w[3] - w[0] - w[2], 0.0);
+  #ifdef JEJU
+  // 물가까지 흘러내린 용암 바닥에는 풀이 없다.
+  float low = 1.0 - smoothstep(1.7, 2.7, vAt.y);
+  w[3] += (w[1] + w[2]) * low;
+  w[1] *= 1.0 - low;
+  w[2] *= 1.0 - low;
+  #endif
   int a = 0, b = 1;
   if (w[1] > w[0]) { a = 1; b = 0; }
   for (int i = 2; i < 6; i++) {
@@ -317,6 +327,10 @@ void main() {
   albedo *= 0.87 + 0.27 * broad.y;
   albedo = mix(albedo, albedo * mix(vec3(1.12, 1.0, 0.82), vec3(0.78, 0.92, 0.8), smoothstep(0.35, 0.65, broad.x)), grass * 0.8);
 
+  #ifdef JEJU
+  ${jejuSoilChunk}
+  #endif
+
   // 겨울 논: 칸마다 볏짚과 흙, 얇은 얼음의 양이 다르다.
   float ice = 0.0;
   if (field > 0.0) {
@@ -329,12 +343,18 @@ void main() {
     vec3 straw = mix(vec3(0.33, 0.255, 0.145), vec3(0.25, 0.18, 0.105), dice.x), soil = mix(vec3(0.105, 0.078, 0.055), vec3(0.15, 0.12, 0.09), dice.z);
     float stubble = mix(0.55, smoothstep(0.45, 0.8, rows * 0.7 + bump.z * 0.5), close);
     vec3 paddy = mix(soil, straw, stubble * (0.55 + 0.45 * dice.y)) * (0.75 + 0.5 * broad.y) * (0.8 + 0.4 * bump.z);
+    #ifdef JEJU
+    ${jejuCropChunk}
+    #else
     // 트랙터가 지나간 자국
     paddy *= 1.0 - 0.22 * smoothstep(0.9, 0.98, sin(fract(q.x) * 27.0 * 1.05 + dice.x * 6.0));
+    #endif
     albedo = mix(albedo, paddy, inner);
+    #ifndef JEJU
     ice = inner * step(0.62, dice.y) * smoothstep(0.5, 0.62, broad.x * 0.6 + patchy.x * 0.45 - 0.12 * bump.z);
     albedo = mix(albedo, vec3(0.2, 0.23, 0.26), ice * 0.55);
     bump.xy *= 1.0 - 0.9 * ice;
+    #endif
     grass *= 1.0 - inner * 0.6;
   }
 
@@ -353,6 +373,9 @@ void main() {
     float shade;
     cliffLayer(vAt, N, far, wall, tilt, shade);
     wall = mix(wall, vec3(dot(wall, vec3(0.34, 0.46, 0.2))) * vec3(0.86, 0.8, 0.74), 0.6) * (0.87 + 0.27 * broad.y);
+    #ifdef JEJU
+    wall = jejuRock(wall, vAt, broad.x);
+    #endif
     // 물이 닿는 곳은 젖어서 검고, 그 위로 따개비가 붙은 띠가 있다.
     float tide = vAt.y + (patchy.x - 0.5) * 1.4;
     wall *= mix(0.4, 1.0, smoothstep(0.3, 1.5, tide)) * (1.0 + 0.22 * smoothstep(1.2, 1.7, tide) * (1.0 - smoothstep(1.9, 2.8, tide)));

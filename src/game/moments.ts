@@ -88,7 +88,7 @@ export class Moments {
     }
     if (this.told || show < 1 || show > SHOW_SECONDS - 20) return;
     this.told = true;
-    const place = currentMap() === 'gwangalli' ? '광안리 ' : '바다 위 ';
+    const place = { gwangalli: '광안리 ', village: '바다 위 ', jeju: '성산 앞바다 ' }[currentMap()];
     this.screen.caption(show < 6 ? `${place}드론쇼가 시작돼요` : `${place}드론쇼가 한창이에요`);
     this.options.onShow();
   }

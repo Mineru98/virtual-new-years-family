@@ -104,7 +104,37 @@ const busan: Outland = {
   ships: [[-12.5, 3300, 230, 74, 0], [8.5, 4700, 180, 101, 1], [21, 2900, 140, 66, 2], [29, 3900, 260, 112, 0]],
 };
 
-const outland = (): Outland => (currentMap() === 'village' ? eastSea : busan);
+/** 제주의 오름 [x, z, 높이, 넓이] */
+const oreums: readonly [number, number, number, number][] = [
+  [-820, -260, 92, 300], [-760, 520, 78, 280], [-1500, 120, 128, 420], [-1380, -900, 104, 380], [-2100, 760, 150, 460], [-1150, 1250, 84, 330], [-2500, -500, 170, 520], [-2900, 1500, 140, 480], [-640, -1050, 62, 260], [-3400, 300, 190, 560],
+];
+/** 제주 동쪽 들판: 바다로 천천히 낮아지는 순한 땅에 오름이 솟고, 서쪽 멀리 눈 덮인 한라산이 섬 전체를 덮는다. 북동쪽 바다에는 소가 누운 모양의 우도가 있다. */
+const jejuEast: Outland = {
+  from: Math.PI * 0.4,
+  to: Math.PI * 1.9,
+  inland(x, z) {
+    const wobble = (noise(x / 210, z / 210) - 0.5) * 90;
+    const shore = z < 0 ? 50 + Math.min(0, z + 512) * 1.7 : 128 - Math.max(0, z - 512) * 1.15;
+    const udo = 520 - Math.hypot((x - 1760) * 0.92, z + 1480) + wobble;
+    return Math.max((shore - x) * 0.62 + wobble, udo);
+  },
+  height(x, z, inland) {
+    // 우도: 남쪽 끝의 우도봉만 높고 나머지는 평평하다.
+    if (x > 900) return smooth(-30, 40, inland) * (12 + 70 * smooth(420, 60, Math.hypot(x - 1900, z + 1180))) - 6;
+    const halla = Math.max(0, 1 - Math.hypot((x + 6300) * 0.82, z - 1300) / 5600);
+    let hills = 0;
+    for (const [px, pz, height, reach] of oreums) {
+      const d = Math.hypot(x - px, z - pz) / reach;
+      hills = Math.max(hills, height * smooth(1, 0.12, d) - height * 0.24 * smooth(0.2, 0, d));
+    }
+    const summit = 60 * smooth(420, 120, Math.hypot(x + 6300, z - 1300));
+    return smooth(-20, 60, inland) * 9 + smooth(100, 3600, inland) * 70 + 690 * halla ** 2.5 + summit * ridge(x / 300, z / 300) + hills + 5 * noise(x / 120, z / 120) - 7;
+  },
+  boats: [[-24, 3300, 0.8, 0.1], [-12, 3900, 0.95, 0], [-4.5, 4500, 0.5, 0.3], [6, 3600, 0.9, 0.05], [13, 4200, 0.7, 0], [24, 4700, 0.5, 0.35], [35, 3500, 0.85, 0.1], [47, 4000, 0.6, 0.2], [58, 3700, 0.8, 0]],
+  ships: [[2, 4300, 170, 80, 2], [42, 4600, 210, 112, 1]],
+};
+
+const outland = (): Outland => ({ gwangalli: busan, village: eastSea, jeju: jejuEast })[currentMap()];
 
 function heightAt(land: Land, { inland, height }: Outland, x: number, z: number): number {
   const out = Math.max(Math.abs(x) - 508, Math.abs(z) - 508);
@@ -122,8 +152,8 @@ function createMountains(land: Land, far: Outland, detail: number): Group {
   const positions = new Float32Array(around * rings * 3);
   const normals = new Float32Array(around * rings * 3);
   const tones = new Float32Array(around * rings * 2);
-  // 부산의 산에는 눈이 거의 쌓이지 않는다.
-  const snowy = far === eastSea ? 1 : 0.25;
+  // 부산의 산에는 눈이 거의 쌓이지 않고, 제주에서는 한라산 위쪽에만 쌓인다.
+  const snowy = far === busan ? 0.25 : 1;
   const { from, to } = far;
   for (let r = 0; r < rings; r++) {
     const t = r / (rings - 1);

@@ -1,8 +1,8 @@
-import { DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Sphere, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial, Sphere, Vector3 } from 'three';
 import { groundUniforms } from './ground';
 import type { Land } from './land';
 import { airChunk, leafChunk, light, litChunk, outputChunk, panoChunk, shadowChunk } from './light';
-import { currentMap } from './map-choice';
+import { currentMap, type MapId } from './map-choice';
 import { flatten, type Dresser, type Models } from './models';
 import type { LazyView } from './scatter';
 
@@ -13,8 +13,53 @@ const GRASSES: readonly [string, number, number, number][] = [
   ['reed', 0.15, 46, 2],
   ['beachgrass', 0.12, 30, 3],
 ];
-/** 광안리에는 갈대밭과 모래언덕이 없다. */
-const CITY_GRASSES: typeof GRASSES = [['grass-dry', 0.7, 15, 0], ['silvergrass', 0.12, 46, 1]];
+/** 광안리에는 갈대밭과 모래언덕이 없고, 제주의 밭에는 유채꽃이 핀다. */
+const LOCAL_GRASSES: Record<MapId, typeof GRASSES> = {
+  gwangalli: [['grass-dry', 0.7, 15, 0], ['silvergrass', 0.12, 46, 1]],
+  village: GRASSES,
+  jeju: [['grass-dry', 0.6, 14, 0], ['silvergrass', 0.12, 46, 1], ['canola', 1, 15, 2], ['beachgrass', 0.08, 30, 3]],
+};
+
+/** 유채 한 포기: 가는 줄기와 넓은 잎 위에 노란 꽃 뭉치가 달린다. 꽃의 모양이 작아서 그림 없이 만든다. */
+function canolaTuft(): BufferGeometry {
+  const position: number[] = [];
+  const normal: number[] = [];
+  const color: number[] = [];
+  const add = (points: number[][], tones: number[][]) => {
+    for (const k of points.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) {
+      const [x, y, z] = points[k];
+      const l = Math.hypot(x, 0.6, z);
+      position.push(x, y, z);
+      normal.push(x / l, 0.6 / l, z / l);
+      color.push(...tones[k], 1);
+    }
+  };
+  // 색은 제곱근으로 적는다. 셰이더가 다시 제곱한다.
+  const stem = [0.36, 0.5, 0.2];
+  const dark = [0.2, 0.33, 0.14];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 2.4;
+    const [x, z] = [Math.sin(a) * 0.24, Math.cos(a) * 0.24];
+    const top = 0.78 + 0.22 * fract(i * 0.618);
+    add([[x * 0.3 - 0.012, 0, z * 0.3], [x * 0.3 + 0.012, 0, z * 0.3], [x, top, z]], [dark, dark, stem]);
+    if (i < 4) add([[x * 0.3, 0.08, z * 0.3], [x * 1.1 - z * 0.45, 0.3, z * 1.1 + x * 0.45], [x * 1.5, 0.42, z * 1.5], [x * 1.1 + z * 0.45, 0.26, z * 1.1 - x * 0.45]], [dark, stem, stem, stem]);
+    // 줄기 끝에 둥글게 모여 핀 작은 꽃들
+    for (let k = 0; k < 4; k++) {
+      const b = a + k * 1.9;
+      const [cx, cy, cz] = [x + Math.sin(b) * 0.05, top - 0.055 * k + 0.03, z + Math.cos(b) * 0.05];
+      const [s, tilt] = [0.05 + 0.012 * fract(k * 0.7 + i * 0.31), 0.03 * Math.sin(b * 3)];
+      const yellow = [0.98, 0.84 - 0.03 * k, 0.1];
+      add([[cx - s, cy + tilt, cz - s * 0.4], [cx - s * 0.3, cy - tilt, cz + s], [cx + s, cy - tilt, cz + s * 0.4], [cx + s * 0.3, cy + tilt + 0.02, cz - s]], [yellow, yellow, yellow, yellow]);
+    }
+  }
+  const geometry = new BufferGeometry();
+  const attribute = (list: number[], size: number) => new BufferAttribute(new Float32Array(list), size);
+  geometry.setAttribute('position', attribute(position, 3));
+  geometry.setAttribute('normal', attribute(normal, 3));
+  geometry.setAttribute('color', attribute(color, 4));
+  geometry.setAttribute('uv', attribute(new Array((position.length / 3) * 2).fill(0), 2));
+  return geometry;
+}
 
 const fract = (v: number): number => v - Math.floor(v);
 const smooth = (a: number, b: number, v: number): number => {
@@ -61,14 +106,15 @@ export class Grass {
   private readonly sphere = new Sphere();
 
   constructor(models: Models, private readonly land: Land, count: number) {
-    for (const [name, share, reach, zone] of currentMap() === 'village' ? GRASSES : CITY_GRASSES) {
-      const object = models.node('nature', name);
-      const flat = object && flatten(object).find(({ kind }) => kind === 'leaf');
-      if (!flat) continue;
+    for (const [name, share, reach, zone] of LOCAL_GRASSES[currentMap()]) {
+      const flower = name === 'canola';
+      const object = flower ? null : models.node('nature', name);
+      const source = flower ? canolaTuft() : object && flatten(object).find(({ kind }) => kind === 'leaf')?.geometry;
+      if (!source) continue;
       const number = Math.round(count * share);
       const geometry = new InstancedBufferGeometry();
-      for (const key of ['position', 'normal', 'color', 'uv'] as const) geometry.setAttribute(key, flat.geometry.getAttribute(key));
-      geometry.setIndex(flat.geometry.getIndex());
+      for (const key of ['position', 'normal', 'color', 'uv'] as const) geometry.setAttribute(key, source.getAttribute(key));
+      geometry.setIndex(source.getIndex());
       const seeds = new Float32Array(number * 4);
       // 고르게 퍼지도록 R2 수열로 자리를 정한다.
       for (let i = 0; i < number; i++) seeds.set([fract(0.5 + i * 0.7548776662), fract(0.5 + i * 0.569840291), fract(i * 0.61803398), fract(i * 0.41421356)], i * 4);
@@ -76,7 +122,7 @@ export class Grass {
       placed.setUsage(DynamicDrawUsage);
       geometry.setAttribute('tuft', placed);
       geometry.instanceCount = 0;
-      const mesh = new Mesh<InstancedBufferGeometry, ShaderMaterial>(geometry, createGrassMaterial(reach, zone, models.dresser));
+      const mesh = new Mesh<InstancedBufferGeometry, ShaderMaterial>(geometry, createGrassMaterial(reach, zone, models.dresser, flower));
       mesh.frustumCulled = false;
       mesh.name = name;
       mesh.renderOrder = 14;
@@ -125,12 +171,12 @@ export class Grass {
   }
 }
 
-function createGrassMaterial(reach: number, zone: number, dresser: Dresser): ShaderMaterial {
+function createGrassMaterial(reach: number, zone: number, dresser: Dresser, flower: boolean): ShaderMaterial {
   const source = dresser.material('leaf', { soft: true }) as ShaderMaterial;
   return new ShaderMaterial({
     side: 2,
     alphaToCoverage: source.alphaToCoverage,
-    defines: { ...source.defines, ZONE: zone },
+    defines: { ...source.defines, ZONE: zone, ...(flower ? { FLOWER: '' } : {}) },
     uniforms: { ...light, uGroundColor: groundUniforms.uGroundColor, uLeaf: source.uniforms.uLeaf, uReach: { value: reach } },
     vertexShader: /* glsl */ `
 attribute vec4 color, tuft;
@@ -176,6 +222,8 @@ void main() {
   // 자란 자리의 땅과 비슷한 색을 띠어야 잔디밭에서 튀지 않는다.
   vec3 soil = textureLod(uGroundColor, vec3(mat2(0.8, 0.6, -0.6, 0.8) * xz * 0.071, 1.0), 4.0).rgb;
   vec3 hue = mix(vec3(1.5, 1.42, 1.2), soil * 9.0, 0.6);
+  #elif defined(FLOWER)
+  vec3 hue = vec3(1.0);
   #else
   vec3 hue = mix(vec3(1.25), vec3(0.98, 0.86, 0.68), smoothstep(0.5, 1.1, position.y));
   #endif
@@ -195,8 +243,13 @@ ${panoChunk}
 ${litChunk}
 ${shadowChunk}
 void main() {
+  #ifdef FLOWER
+  vec4 leaf = vec4(1.0);
+  float a = 1.0;
+  #else
   vec4 leaf = texture2D(uLeaf, vUv, -0.7);
   float a = leafEdge(leaf.a, vUv);
+  #endif
   #ifdef COVERAGE
   if (a < 0.05) discard;
   #else

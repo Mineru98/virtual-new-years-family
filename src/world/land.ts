@@ -18,7 +18,11 @@ export interface LandData {
   pines: Placement[];
   rocks: Placement[];
   shrubs: Placement[];
-  colliders: ['c', number, number, number][];
+  colliders: (['c', number, number, number] | ['b', number, number, number, number, number])[];
+  /** 밭담 한 토막 */
+  walls?: Placement[];
+  /** 사람이 심은 나무 */
+  plants?: Record<'tangerine' | 'camellia' | 'palm', Placement[]>;
 }
 export type Placement = [number, number, number, number, number];
 
@@ -70,7 +74,7 @@ export class Land implements Terrain {
     release(this.landTexture);
     this.maskTexture = dataTexture(masks, { mipmaps: true });
     this.extraTexture = dataTexture(extra, { mipmaps: true });
-    for (const [, x, z, r] of data.colliders) this.add({ type: 'circle', x, z, r });
+    for (const [type, x, z, a, b = 0, angle = 0] of data.colliders) this.add(type === 'c' ? { type: 'circle', x, z, r: a } : { type: 'box', x, z, half: [a, b], angle });
     this.onDeck = Uint8Array.from(data.road, ([x, z]) => (map.bridge && Math.abs(x - map.bridge.x) < 40 && z > map.bridge.landings[0] && z < map.bridge.landings[1] ? 1 : 0));
     data.road.forEach(([x, z], i) => {
       const key = cellOf(x, z);

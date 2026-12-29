@@ -2,7 +2,7 @@ import { Vector3, type Object3D } from 'three';
 import type { Shot } from '../player/camera-rig';
 import { scopeView } from '../ui/scope';
 import { map, type SpotName } from '../world/layout';
-import { currentMap } from '../world/map-choice';
+import { currentMap, type MapId } from '../world/map-choice';
 import { showSeconds } from '../world/timeline';
 import { flatDistance, type Activity, type Prompt, type Stage } from './activity';
 
@@ -40,18 +40,29 @@ const bridgeSights: readonly Sight[] = map.bridge
 
 const sights: readonly Sight[] = [
   ...bridgeSights,
-  ...(currentMap() === 'gwangalli'
-    ? ([
-        { at: 'lighthouse', name: '민락 방파제 등대', up: 9 },
-        { at: 'candleRock', name: '바다 위 바위섬', up: 8 },
-        { at: [360, -452], name: '마린시티', up: 50 },
-        { at: 'view', name: '광안리 해변', up: 1.5 },
-      ] as const)
-    : ([
-        { at: 'lighthouse', name: '해돋이 등대', up: 9 },
-        { at: 'candleRock', name: '촛대바위', up: 11 },
-        { at: 'pier', name: '방파제 끝', up: 2 },
-      ] as const)),
+  ...({
+    gwangalli: [
+      { at: 'lighthouse', name: '민락 방파제 등대', up: 9 },
+      { at: 'candleRock', name: '바다 위 바위섬', up: 8 },
+      { at: [360, -452], name: '마린시티', up: 50 },
+      { at: 'view', name: '광안리 해변', up: 1.5 },
+    ],
+    village: [
+      { at: 'lighthouse', name: '해돋이 등대', up: 9 },
+      { at: 'candleRock', name: '촛대바위', up: 11 },
+      { at: 'pier', name: '방파제 끝', up: 2 },
+    ],
+    jeju: [
+      { at: 'lighthouse', name: '섭지코지 등대', up: 9 },
+      { at: 'candleRock', name: '선돌바위', up: 10 },
+      { at: [286, 284], name: '섭지코지 연대', up: 3 },
+      { at: [1760, -1480], name: '우도', up: 40 },
+      { at: [-6200, 1300], name: '한라산', up: 520 },
+      { at: [30, -478], name: '바람개비', up: 38 },
+      { at: 'view', name: '광치기해변', up: 1.5 },
+      { at: 'visit', name: '초가마을', up: 3 },
+    ],
+  } satisfies Record<MapId, readonly Sight[]>)[currentMap()],
   ...common,
 ];
 

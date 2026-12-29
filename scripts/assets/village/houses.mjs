@@ -12,7 +12,7 @@ function corrugated(b, material, x0, x1, from, to, { pitch = 0.27, amp = 0.028, 
   if (under) { under = { ...under, bakeAO: false }; const g = (u, v) => [lerp(x0, x1, u), from[0] + dy * v - 0.035, from[1] + dz * v]; b.patch(under, g, 2, 1, { flip: true }); }
 }
 
-export function minbak(b) {
+export function minbak(b, name = '바다민박') {
   const W = 7.4, D = 5.4, H = 2.62, wall = plaster('#dcd8cc'), mint = plaster('#a9c4b8', { base: 2.6, dirt: 0.14, blotch: 0.13 }), trim = M.concrete;
   const blue = paint('#4f7f95', 0.5);
   b.in(at(-0.45, 0, -0.75), () => {
@@ -45,7 +45,7 @@ export function minbak(b) {
     // 간판
     b.in(at(-1.35, H + 0.18, z0 + out), () => {
       b.box(mat(worn('#e2dccb', { dirt: 0, blotch: 0.08 }), 0.5, P.paint), 0, 0, 0.03, 3.7, 0.62, 0.07, { bevel: 0.015 });
-      text(b, '바다민박', mat('#2f6480', 0.45, P.paint, { emissive: 0.1 }), 0.32, 0.12, 0.065, 0.4, { depth: 0.035, side: paint('#234c62'), weight: 0.145, gap: 0.2, seg: 11 });
+      text(b, name, mat('#2f6480', 0.45, P.paint, { emissive: 0.1 }), 0.32, 0.12, 0.065, 0.4, { depth: 0.035, side: paint('#234c62'), weight: 0.145, gap: 0.2, seg: 11 });
       const wave = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [-0.28 + t * 0.5, 0.05 * Math.sin(t * Math.PI * 4)]; });
       for (const dy of [0.2, 0.36]) b.prism(paint('#6ea3b4'), -1.4, dy, 0.065, [...wave, ...wave.map(([x, y]) => [x, y + 0.07]).reverse()], 0.012, { sides: false });
       b.prism(paint('#cf7a45', 0.5, { emissive: 0.1 }), -1.42, 0.47, 0.065, circle(0.1, 8, 0, 0, 0, Math.PI), 0.012, { sides: false });

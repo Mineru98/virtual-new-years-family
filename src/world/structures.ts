@@ -49,6 +49,8 @@ export interface VillageData {
   halos?: [number, number, number, number][];
   /** 사람이 심은 소나무. 숲의 소나무와 함께 그린다. */
   pines?: Placement[];
+  /** 풍력발전기 [x, z, 크기, 방향] */
+  turbines?: [number, number, number, number][];
 }
 
 /** 바다 위 구조물은 y가 그대로 높이이고, 땅 위의 것은 over 자리의 땅에서 잰 높이이다. */
@@ -66,11 +68,11 @@ const WIDE_CELL = 170;
 const BEYOND = 190;
 const SMALL = /^(tree-seat|planter|trail|banner|silk-lantern|flagstone|stone-|watch-chair|lookout|walk)/;
 /** 배치에 나오는 물체를 찾는 파일 */
-const KITS = ['village', 'shore', 'coast', 'shore-coast'];
+const KITS = ['village', 'shore', 'jeju', 'coast', 'shore-coast'];
 /** 2 m 단위로 이어 붙이는 것은 땅의 기울기를 따라 눕힌다. */
 const LINED = new Set(['guardrail', 'rail-post', 'boardwalk']);
 /** 해 쪽으로 옮겨서 햇빛을 확인하는 거리(m). 자기 자신의 그림자에 잠기지 않게 한다. */
-const OFFSETS: Record<string, number> = { cafe: 9, seafood: 7.5, mart: 6.5, minbak: 8.5, giwa: 7.5, slate: 6.5, brick: 7.5, shed: 5.5 };
+const OFFSETS: Record<string, number> = { cafe: 9, seafood: 7.5, mart: 6.5, minbak: 8.5, giwa: 7.5, slate: 6.5, brick: 7.5, shed: 5.5, angeori: 6, bakgeori: 5.5, haenyeo: 6.5, 'orange-cafe': 8, 'orange-store': 6.5, 'stone-shop': 6.5, 'stone-home': 6.5, inn: 8.5 };
 
 interface Cell {
   kind: KitKind;
@@ -104,6 +106,7 @@ export class Village {
   readonly smoke: Vector3[];
   /** 들어갈 수 있는 집 */
   readonly rooms: RoomSite[];
+  readonly turbines: NonNullable<VillageData['turbines']>;
   /** 집마다 가까운 모습이 들어 있는 자리 */
   private readonly shells = new Map<number, { mesh: Mesh; start: number; count: number }[]>();
   private readonly cells: { mesh: Mesh; center: Vector3; from: number; to: number }[] = [];
@@ -116,7 +119,7 @@ export class Village {
       const key = `${level}/${type}`;
       let flats = sources.get(key);
       if (!flats) {
-        const light = level > 0 ? ((level === 2 ? models.node('shore-far', type) : null) ?? models.node('village-far', type) ?? models.node('shore', `${type}-far`)) : null;
+        const light = level > 0 ? ((level === 2 ? models.node('shore-far', type) : null) ?? models.node('village-far', type) ?? models.node('shore', `${type}-far`) ?? models.node('jeju', `${type}-far`)) : null;
         const node = light ?? KITS.reduce<Object3D | null>((found, file) => found ?? models.node(file, type), null) ?? models.make(type);
         if (!node) console.warn(`마을 모델이 없습니다: ${type}`);
         flats = node ? flatten(node) : [];
@@ -178,7 +181,7 @@ export class Village {
         this.group.add(mesh);
       }
     };
-    if (models.has('village-far') || models.has('shore')) {
+    if (models.has('village-far') || models.has('shore') || models.has('jeju')) {
       const near = (data?.near ?? NEAR) * detail;
       build(buildings, 0, near, 0);
       // 넓은 구역 안에 가까운 물건이 하나도 없을 만큼 멀어지면 가장 단순한 모습으로 바꾼다.
@@ -189,6 +192,7 @@ export class Village {
     build(data?.items ?? [], 0, (data?.reach ?? 150) * detail, 0);
     this.rooms = houseRooms(buildings, (x, z) => land.groundAt(x, z));
     for (const collider of openHouses(data?.colliders ?? [], this.rooms)) land.add(collider);
+    this.turbines = data?.turbines ?? [];
     this.smoke = (data?.smoke ?? []).map(({ x, y, z, over }) => new Vector3(x, levelOf(land, { y, over }), z));
     if (data?.wires) this.group.add(createWires(land, data));
     if (data?.tetrapods) this.addTetrapods(models, data.tetrapods, detail);
@@ -200,7 +204,7 @@ export class Village {
 
   /** 부두와 방파제, 다리는 이미 지도의 좌표로 만들어져 있다. */
   private addCoast(models: Models, detail: number): void {
-    for (const file of ['coast', 'shore-coast']) {
+    for (const file of ['coast', 'shore-coast', 'jeju-coast']) {
       for (const name of models.names(file)) {
         if (/^(tetrapod|boardwalk)/.test(name)) continue;
         const node = models.node(file, name);

@@ -1,5 +1,6 @@
 import { currentMap, type MapId } from './map-choice';
 import { gwangalli } from './maps/gwangalli';
+import { jeju } from './maps/jeju';
 import type { WorldMap } from './maps/types';
 import { village } from './maps/village';
 
@@ -14,7 +15,7 @@ export const WORLD_HALF = 512;
 /** 도로 폭의 절반(m) */
 export const ROAD_HALF_WIDTH = 3.4;
 
-export const maps: Record<MapId, WorldMap> = { gwangalli, village };
+export const maps: Record<MapId, WorldMap> = { gwangalli, village, jeju };
 
 /** 이 파일을 처음 불러올 때 골라 둔 무대로 정해지고, 그 뒤에는 바뀌지 않는다. */
 export const map: WorldMap = maps[currentMap()];

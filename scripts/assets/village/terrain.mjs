@@ -1,10 +1,10 @@
-/** public/world/village의 지형 자료를 읽는다. 배치를 확인하고 구조물의 높이를 맞출 때 쓴다. 자료가 없으면 null이다. */
+/** public/world의 지형 자료를 읽는다. id는 지도의 이름이다. 배치를 확인하고 구조물의 높이를 맞출 때 쓴다. 자료가 없으면 null이다. */
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 
-export async function loadTerrain(root) {
-  const base = `${root}/public/world/village`;
+export async function loadTerrain(root, id = 'village') {
+  const base = `${root}/public/world/${id}`;
   if (!existsSync(`${base}/height.bin`)) return null;
   const world = JSON.parse(await readFile(`${base}/world.json`, 'utf8')), N = world.size, count = N * N;
   const bytes = gunzipSync(await readFile(`${base}/height.bin`)), q = new Uint16Array(count), h = new Float32Array(count);

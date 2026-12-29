@@ -2,13 +2,13 @@
  * 월드를 여러 자리와 시간에서 찍는다. 브라우저 없이 WebGL2로 그린다.
  * 사용법: node scripts/headless/shots.mjs [이름,이름…|all] [--tier 0|1|2] [--clock 1.1,1.5] [--portrait] [--size 1280x720] [--out /tmp/shots] [--sheet /tmp/sheet.jpg] [--stats]
  *        node scripts/headless/shots.mjs at --from x,y,z --yaw 20 --pitch -3   (y는 땅에서의 높이, yaw는 +x에서 +z 쪽으로 도는 각도)
- * 무대는 WORLD_MAP=village로 바꾼다. 하늘의 시간은 -2(저녁)..2(아침)이다.
+ * 무대는 WORLD_MAP=village, WORLD_MAP=jeju로 바꾼다. 하늘의 시간은 -2(저녁)..2(아침)이다.
  */
 import { mkdir } from 'node:fs/promises';
 import sharp from 'sharp';
 import { createEnv, createLoader } from './env.mjs';
 
-const mapId = process.env.WORLD_MAP === 'village' ? 'village' : 'gwangalli';
+const mapId = process.env.WORLD_MAP ?? 'gwangalli';
 
 /** 이름: [x, 땅에서의 높이, z, yaw(도), pitch(도), 시계] */
 const gwangalli = {
@@ -86,7 +86,44 @@ const village = {
   aerial: [40, 90, -60, 30, -24, 1.4],
   map: [150, 420, 60, 180, -74, 1.8],
 };
-const places = { gwangalli, village }[mapId];
+const jeju = {
+  start: [106, 2, 5.6, 0, -2, 1.12],
+  beach: [139, 1.7, 6, 28, 0, 1.12],
+  peak: [146, 1.6, 30, -52, 6, 1.35],
+  peakside: [140, 3, -70, -42, 8, 1.7],
+  moss: [152, 1.3, 88, -20, -8, 1.6],
+  trail: [160, 2, -243, 0, 12, 1.5],
+  summit: [233, 2.2, -240, 16, -4, 1.12],
+  summitwest: [240, 2.4, -232, 175, -10, 1.7],
+  crater: [236, 14, -236, 0, -18, 1.8],
+  village: [66, 2.2, 47.5, 182, 0, 1.6],
+  yard: [41, 2, 48, 200, -2, 1.7],
+  cafe: [92, 2.2, 58, 200, 0, 1.4],
+  haenyeo: [142, 2.4, 118, 200, 2, 1.5],
+  canola: [64, 2.6, -40, 200, -6, 1.7],
+  orchard: [-66, 2.4, -60, 160, -4, 1.7],
+  road: [94, 2.2, -60, -80, -2, 1.5],
+  town: [148, 2.4, -216, -96, 2, 1.6],
+  harbor: [110, 4, -390, -50, -4, 1.4],
+  headland: [330, 3, 268, 26, 4, 1.4],
+  lighthouse: [372, 3, 288, 14, 8, 1.2],
+  yeondae: [302, 2.6, 300, 220, 4, 1.6],
+  bell: [-216, 3.4, 146, -20, -3, 1.25],
+  hill: [-236, 3, 30, 200, 2, 1.7],
+  hallasan: [-20, 30, 20, 178, 2, 1.8],
+  udo: [300, 24, -60, -40, -2, 1.7],
+  turbine: [96, 3, -384, 230, 10, 1.6],
+  aerial: [-40, 110, 190, -34, -20, 1.5],
+  map: [90, 640, -20, 0, -88, 1.8],
+  night: [139, 1.7, 6, 20, 6, 0.05],
+  show: [128, 1.7, 2, 6, 11, -1.3],
+  gwangchigi: [138, 1.5, 44, -22, 5, 1.16],
+  field: [70, 3.4, -58, 196, -4, 1.6],
+  jeongnang: [68.5, 1.9, 49, 176, 0, 1.65],
+  hareubang: [109, 1.6, -40, 215, 2, 1.5],
+  stairs: [214, 3.4, -258, 60, 6, 1.6],
+};
+const places = { gwangalli, village, jeju }[mapId];
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback);
@@ -120,7 +157,7 @@ engine.camera.updateProjectionMatrix();
 
 if (args.includes('--who')) {
   // 크기를 가늠할 캐릭터 둘을 세운다. --who-at x,z,방향
-  const [x, z, heading] = option('who-at', mapId === 'village' ? '111,6,1.57' : '29.5,2,1.57').split(',').map(Number);
+  const [x, z, heading] = option('who-at', mapId === 'gwangalli' ? '29.5,2,1.57' : '111,6,1.57').split(',').map(Number);
   const { AnimationMixer } = await import('three');
   for (const [i, name] of ['character-a', 'character-b'].entries()) {
     const { scene, animations } = await assets.model(`${name}.glb`);

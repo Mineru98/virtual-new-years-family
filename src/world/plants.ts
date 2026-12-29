@@ -38,6 +38,17 @@ export class Woods {
     });
     const shrub = pieces(models.node('nature', 'shrub'), dresser, { offset: 0.8, sway: 0.03 });
     if (shrub.length) this.add('shrub', land.data.shrubs, [{ pieces: shrub, reach: 90 * quality.terrain, limit: 130 }], groundAt, { height: 1, radius: 1, sink: 0.04 });
+    const { walls, plants } = land.data;
+    const planted = (name: string, list: Placement[], reach: [number, number], limit: [number, number], size: { height: number; radius: number; sink: number }, options: Parameters<Dresser['material']>[1]) => {
+      const [near, wide] = [name, `${name}-far`].map((node) => pieces(models.node('jeju', node), dresser, options));
+      if (near.length) this.add(name, list, [{ pieces: near, reach: reach[0] * quality.terrain, limit: limit[0] }, { pieces: wide, reach: reach[1] * quality.terrain, limit: limit[1] }], groundAt, size);
+    };
+    ['batdam-a', 'batdam-b'].forEach((name, type) => planted(name, ofType(walls ?? [], type), [34, 230], [32, 460], { height: 1, radius: 1.1, sink: 0.12 }, { offset: 1.2 }));
+    if (plants) {
+      planted('tangerine', plants.tangerine, [28, 160], [20, 170], { height: 2.2, radius: 1.2, sink: 0.06 }, { offset: 1.6, sway: 0.02 });
+      planted('camellia', plants.camellia, [26, 160], [7, 40], { height: 3, radius: 1.4, sink: 0.06 }, { offset: 1.8, sway: 0.03 });
+      planted('palm', plants.palm, [46, 420], [8, 40], { height: 9, radius: 2.4, sink: 0.12 }, { offset: 3, sway: 0.1 });
+    }
     if (far) this.group.add(createImpostors(land, far, quality.pines.mid, (models.data('nature').impostor as ImpostorLayout | undefined) ?? standardLayout));
   }
 

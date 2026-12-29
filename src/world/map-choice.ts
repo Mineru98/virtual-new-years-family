@@ -1,5 +1,5 @@
 /** 고를 수 있는 무대. 앞에 있는 것이 기본이다. */
-export const mapIds = ['gwangalli', 'village'] as const;
+export const mapIds = ['gwangalli', 'village', 'jeju'] as const;
 
 export type MapId = (typeof mapIds)[number];
 

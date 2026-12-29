@@ -342,8 +342,8 @@ export function snowGeometry(w, d, { thick = 0.07, cover = 0.45, cell = 0.45, se
 // ---------------------------------------------------------------- 만드는 도구
 
 export class Builder {
-  /** far를 주면 멀리서 볼 때 쓰는 단순한 모델을 만든다. 이 크기(m)보다 작은 부품은 빼고, 둥근 것은 각을 줄인다. */
-  constructor(name, { far = 0 } = {}) { this.part = new Part(name); this.m = new Matrix4(); this.name = name; this.far = far; }
+  /** far를 주면 멀리서 볼 때 쓰는 단순한 모델을 만든다. 이 크기(m)보다 작은 부품은 빼고, 둥근 것은 각을 줄인다. bare이면 쌓인 눈을 뺀다. */
+  constructor(name, { far = 0, bare = false } = {}) { this.part = new Part(name); this.m = new Matrix4(); this.name = name; this.far = far; this.bare = bare; }
   /** 좌표계를 옮긴 상태로 fn을 실행한다. */
   in(matrix, fn) { const old = this.m; this.m = old.clone().multiply(matrix); fn(this); this.m = old; return this; }
   /** 벽의 좌표계: x는 벽을 따라 오른쪽, y는 위, z는 바깥쪽. side는 front right back left */
@@ -352,6 +352,7 @@ export class Builder {
     return this.in(at(0, y, 0, a).multiply(at(shift, 0, distance)), fn);
   }
   put(geometry, material, x = 0, y = 0, z = 0, { ry = 0, rx = 0, rz = 0, s = 1, maxEdge = 0 } = {}) {
+    if (this.bare && material === M.snow) return this;
     if (process.env.PROFILE) {
       const lines = new Error().stack.split('\n').slice(2).map((l) => l.match(/village\/(\w+)\.mjs:(\d+)/)).filter((l) => l && l[1] !== 'lib' && l[1] !== 'build');
       const key = process.env.PROFILE === 'in' ? new Error().stack.split('\n').slice(2).map((l) => l.match(/at (?:Module\.|Builder\.)?(\w+)/)?.[1]).find((n) => !['box', 'put', 'cyl', 'tube', 'lathe', 'patch', 'prism'].includes(n)) : lines.length > 1 && lines[0][1] === 'fittings' ? new Error().stack.split('\n').slice(2).filter((l) => /fittings/.test(l)).at(-1).match(/at (?:Module\.)?(\S+)/)[1] : lines[0]?.slice(1, 3).join(':');

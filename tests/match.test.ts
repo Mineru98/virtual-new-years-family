@@ -214,8 +214,10 @@ describe('창', () => {
 describe('마을의 집', () => {
   it('앞벽의 창과 문은 집 모델의 것과 같은 자리에 있다', async () => {
     const { Builder } = await import('../scripts/assets/village/lib.mjs');
-    const models = { ...(await import('../scripts/assets/village/houses.mjs')), ...(await import('../scripts/assets/village/shops.mjs')) } as unknown as Record<string, (b: unknown) => void>;
-    const names = ['cafe', 'seafood', 'mart', 'minbak', 'giwa', 'slate', 'brick', 'shed'];
+    const models = { ...(await import('../scripts/assets/village/houses.mjs')), ...(await import('../scripts/assets/village/shops.mjs')), ...(await import('../scripts/assets/jeju/houses.mjs')) } as unknown as Record<string, (b: unknown) => void>;
+    const names = ['cafe', 'seafood', 'mart', 'minbak', 'giwa', 'slate', 'brick', 'shed', 'angeori', 'bakgeori', 'haenyeo', 'orange-cafe', 'orange-store', 'stone-shop', 'stone-home', 'inn'];
+    /** 제주의 모델은 이름이 두 낱말이면 붙여 쓴다. */
+    const modelOf = (name: string) => name.replace(/-(\w)/, (_, c: string) => c.toUpperCase());
     const rooms = houseRooms(names.map((type) => ({ type, x: 0, z: 0, heading: 0 })), flat);
     expect(rooms.length).toBe(names.length);
     names.forEach((name, n) => {
@@ -230,7 +232,7 @@ describe('마을의 집', () => {
         }
         return wall(material, w, h, list, options);
       };
-      models[name](b);
+      models[modelOf(name)](b);
       const site = rooms[n];
       const within = (x0: number, y0: number, x1: number, y1: number) => holes.some(([a, c, d, e]) => x0 > a - 0.12 && x1 < d + 0.12 && y0 > c - 0.12 && y1 < e + 0.12);
       for (const [x0, y0, x1, y1] of site.windows) expect(within(site.x + x0, site.y + y0, site.x + x1, site.y + y1), `${name}의 창 ${x0.toFixed(2)}`).toBe(true);

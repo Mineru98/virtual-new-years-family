@@ -1,4 +1,4 @@
-import { currentMap, type MapId } from '../world/map-choice';
+import { currentMap, mapIds, type MapId } from '../world/map-choice';
 
 /** 방 번호와 암호, 그리고 함께 노는 무대. 주소의 # 뒤에만 들어가므로 웹 서버로 전송되지 않는다. */
 export interface Invite {
@@ -9,7 +9,7 @@ export interface Invite {
 
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-const letters: Record<MapId, string> = { gwangalli: 'g', village: 'v' };
+const letters: Record<MapId, string> = { gwangalli: 'g', village: 'v', jeju: 'j' };
 
 function randomCode(length: number): string {
   const limit = 256 - (256 % ALPHABET.length);
@@ -28,8 +28,8 @@ export function createInvite(map: MapId = currentMap()): Invite {
 
 /** 무대가 적혀 있지 않은 주소는 광안리이다. */
 export function parseInvite(hash: string): Invite | null {
-  const match = /^#?([A-Za-z0-9]{10})\.([A-Za-z0-9]{20})(?:\.([gv]))?$/.exec(hash);
-  return match ? { room: match[1], secret: match[2], map: match[3] === letters.village ? 'village' : 'gwangalli' } : null;
+  const match = /^#?([A-Za-z0-9]{10})\.([A-Za-z0-9]{20})(?:\.([gvj]))?$/.exec(hash);
+  return match ? { room: match[1], secret: match[2], map: mapIds.find((id) => letters[id] === match[3]) ?? 'gwangalli' } : null;
 }
 
 export function inviteUrl(invite: Invite, page: string = location.href): string {

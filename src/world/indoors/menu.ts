@@ -64,6 +64,14 @@ export const treats: readonly Treat[] = [
   treat('아메리카노', '어른들의 한 잔', 'mug', '#3a2014', 'sip', '4.0'),
   treat('크림빵', '한 입에 크림이 쏙', 'bread', '#e2b878', 'bite', '3.0'),
   treat('찹쌀도넛', '겉에 설탕을 솔솔', 'bread', '#b8722f', 'bite', '2.5'),
+  treat('전복죽', '해녀 할머니가 끓인 고소한 죽', 'bowl', '#c9c08a', 'dish', '13.0'),
+  treat('성게미역국', '바다 향이 가득해요', 'bowl', '#8f8a4a', 'dish', '12.0'),
+  treat('고기국수', '뽀얀 국물에 돼지고기 고명', 'bowl', '#ead9b8', 'dish', '9.0'),
+  treat('갈치구이', '은빛 갈치를 노릇하게', 'plate', '#cfc7b4', 'dish', '22.0'),
+  treat('한라봉 주스', '꼭지가 볼록한 한라봉을 짰어요', 'glass', '#f2a02c', 'sip', '6.0'),
+  treat('감귤 라떼', '귤청 위에 우유 거품', 'mug', '#f0b45a', 'sip', '5.8'),
+  treat('당근 케이크', '구좌 당근으로 구웠어요', 'cake', '#c8762c', 'bite', '7.0'),
+  treat('오메기떡', '팥고물을 묻힌 차조떡', 'bread', '#5a3024', 'bite', '2.0'),
 ];
 
 const pick = (...names: string[]): number[] => names.map((name) => treats.findIndex((one) => one.name === name));
@@ -100,6 +108,8 @@ export const boards = {
   menuMulhoe: { title: '물 회', ...SEA, list: pick('물회', '모둠회', '매운탕', '사이다') },
   menuClam: { title: '조개구이', ...SEA, list: pick('조개구이', '곰장어구이', '해물칼국수', '사이다') },
   menuFish: { title: '생선구이', ...SEA, list: pick('생선구이', '대구탕', '매운탕', '사이다') },
+  menuHaenyeo: { title: '해녀의 집', ...SEA, list: pick('전복죽', '성게미역국', '갈치구이', '고기국수', '물회', '오메기떡') },
+  menuOrange: { title: '감귤 카페', back: '#7a3d16', ink: '#fff1d6', warm: '#ffc04a', list: pick('한라봉 주스', '감귤 라떼', '유자차', '따뜻한 코코아', '당근 케이크', '오메기떡') },
 } as const satisfies Record<string, Board>;
 
 export type BoardName = keyof typeof boards;
@@ -109,13 +119,14 @@ const SPECIAL: Record<string, readonly [BoardName, ...PictureName[]]> = {
   밀면: ['menuNoodle', 'noodles'], 분식: ['menuSnack', 'tteokbokki', 'gimbap'], 떡볶이: ['menuSnack', 'tteokbokki'], 치킨: ['menuChicken', 'chicken'], 돼지국밥: ['menuSoup', 'soup'],
   대구탕: ['menuCod', 'soup', 'stew'], 해장국: ['menuHangover', 'stew'], 해물칼국수: ['menuKalguksu', 'udon'], 만두: ['menuDumpling', 'dumplings'], 곰장어: ['menuEel', 'eel'],
   우동: ['menuUdon', 'udon'], 물회: ['menuMulhoe', 'mulhoe'], 조개구이: ['menuClam', 'clams'], 생선구이: ['menuFish', 'fish'],
+  '해녀의 집': ['menuHaenyeo', 'soup', 'fish', 'platter'], '감귤 카페': ['menuOrange', 'soup'],
 };
 
 const COMMON: Partial<Record<RoomKind, readonly [BoardName, ...PictureName[]]>> = { diner: ['menuDiner', 'soup', 'tteokbokki', 'gimbap'], seafood: ['menuSea', 'platter'] };
 
 /** 이 식당의 차림표와 상에 차려 둔 음식의 그림 */
 export function tableOf({ kind, name }: Pick<RoomSite, 'kind' | 'name'>): readonly [BoardName, ...PictureName[]] {
-  return (kind === 'diner' || kind === 'seafood' ? SPECIAL[name] : undefined) ?? COMMON[kind] ?? ['menuCafe', 'soup'];
+  return (kind === 'diner' || kind === 'seafood' || kind === 'cafe' ? SPECIAL[name] : undefined) ?? COMMON[kind] ?? ['menuCafe', 'soup'];
 }
 
 const DRINKS = boards.menuCafe.list;
@@ -131,6 +142,7 @@ const others: Partial<Record<RoomKind, readonly number[]>> = {
 /** 이곳에서 고를 수 있는 것의 번호 */
 export function menuOf(site: Pick<RoomSite, 'kind' | 'name'>): readonly number[] {
   if (site.kind === 'diner' || site.kind === 'seafood') return boards[tableOf(site)[0]].list;
+  if (site.name === '감귤 카페') return [...boards.menuOrange.list, ...pick('소금빵', '아메리카노')];
   return others[site.kind] ?? LIGHT;
 }
 

@@ -336,7 +336,7 @@ async function main() {
     kit.hash = await first.enter(NAMES[0]);
     first.label = NAMES[0];
     kit.people.push(first);
-    if (!/^#\w{10}\.\w{20}\.[gv]$/.test(kit.hash)) throw new Error(`초대 링크가 이상합니다: ${kit.hash}`);
+    if (!/^#\w{10}\.\w{20}\.[gvj]$/.test(kit.hash)) throw new Error(`초대 링크가 이상합니다: ${kit.hash}`);
     await Promise.all(Array.from({ length: size - 1 }, (_, i) => kit.join(i + 1)));
     for (const name of names) {
       const { default: play } = await import(`./scenes/${name}.mjs`);

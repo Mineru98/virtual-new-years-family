@@ -69,8 +69,9 @@ class Room {
   }
 
   /** 바닥, 벽, 천장과 앞쪽의 유리 */
-  shell({ wall, dado, floor, ceiling = paint('#f0ebe0'), back = wall }: Look): void {
+  shell({ wall, dado, floor, ceiling = paint('#f0ebe0'), back: plain = wall }: Look): void {
     const { m, w, d, h } = this;
+    const back = m.site.basalt ? skin('#7d776f', PAT.stone, 0.95) : plain;
     m.quad([-w / 2, 0, 0.12], [w / 2, 0, 0.12], [w / 2, 0, -d], [-w / 2, 0, -d], floor);
     m.panel([-w / 2, h, -d], [w / 2, h, -d], [-w / 2, h, 0], ceiling, 0.9);
     const side = (x: number, turn: number, s: Skin, length: number, z: number) => m.at(x, z, turn, () => this.wallFace(length, s, dado));
@@ -326,7 +327,8 @@ function cafe(r: Room, m: Maker): void {
     showcaseOnTop(m, x1 - 0.55, front - 0.28, 'cakes');
     cat(m, r.dx - 0.75 - (x0 < -3 ? 0.35 : 0), 1, front - 0.32, 0.4);
   });
-  const menus: PictureName[] = r.w > 7 ? ['menuCafe', 'menuBread'] : ['menuCafe'];
+  const [menu] = tableOf(m.site);
+  const menus: PictureName[] = r.w > 7 ? [menu, 'menuBread'] : [menu];
   boards(r, menus);
   pantry(r, ['bottles', 'leaves', 'booksB'], S.dark, menus.length);
   const [a, b] = [bright(r), other(r)];
@@ -1007,9 +1009,22 @@ function shed(r: Room, m: Maker): void {
   r.shell({ wall: skin('#a08a6a', PAT.wood, 0.9), floor: skin('#9a948a', PAT.concrete, 0.9), ceiling: skin('#8a7458', PAT.wood, 0.9) });
   pendant(m, 0, -r.d * 0.5, 1.95, S.black, '#ffdcac', 2.4, 0.17);
   back(r, 0, () => {
-    m.picture('net', 0, 0.9, 0.04, Math.min(2.4, r.w - 0.6), 1.2, 0, { rough: 1 });
-    m.picture('buoy', -0.6, 1.3, 0.08, 0.55, 0.55);
-    m.picture('buoy', 0.7, 1.5, 0.08, 0.45, 0.45);
+    if (!m.site.basalt) {
+      m.picture('net', 0, 0.9, 0.04, Math.min(2.4, r.w - 0.6), 1.2, 0, { rough: 1 });
+      m.picture('buoy', -0.6, 1.3, 0.08, 0.55, 0.55);
+      m.picture('buoy', 0.7, 1.5, 0.08, 0.45, 0.45);
+      return;
+    }
+    // 귤을 담아 쌓아 둔 상자
+    const crate = skin('#d8a92f', PAT.none, 0.55);
+    for (let i = 0; i < 5; i++) {
+      m.at((i - 2) * 0.66, 0.36, (i % 2) * 0.08 - 0.04, () => {
+        const high = [3, 2, 4, 3, 2][i];
+        for (let k = 0; k < high; k++) m.box(-0.28, k * 0.3, -0.21, 0.28, k * 0.3 + 0.27, 0.21, crate, 'fbrlt');
+        bowl(m, 'tangerines', 0, high * 0.3, 0, 0.5, 0.36);
+        m.solid(0, 0, 0.29, 0.22);
+      });
+    }
   });
   const [a, b] = [bright(r), other(r)];
   r.onWall(a, -r.d * 0.6, () => {

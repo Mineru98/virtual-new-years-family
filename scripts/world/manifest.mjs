@@ -16,5 +16,5 @@ for (const folder of ['models', 'textures', 'world']) await list(folder);
 await writeFile(path.join(root, 'manifest.json'), JSON.stringify(files, null, 1));
 // src/world/map-files.ts의 나눔과 같다.
 const size = (keep) => (Object.entries(files).filter(([name]) => keep(name)).reduce((sum, [, bytes]) => sum + bytes, 0) / 1e6).toFixed(2);
-const village = /^(world\/village\/|models\/(village|coast))/, gwangalli = /^(world\/gwangalli\/|models\/(shore|bridge)|textures\/city)/;
-console.log(`${Object.keys(files).length}개 파일, 광안리 ${size((name) => !village.test(name))} MB, 등대마을 ${size((name) => !gwangalli.test(name))} MB`);
+const only = { 광안리: /^(world\/gwangalli\/|models\/(shore|bridge)|textures\/city)/, 등대마을: /^(world\/village\/|models\/(village|coast))/, 제주: /^(world\/jeju\/|models\/jeju)/ };
+console.log(`${Object.keys(files).length}개 파일, ${Object.keys(only).map((map) => `${map} ${size((name) => Object.entries(only).every(([other, own]) => other === map || !own.test(name)))} MB`).join(', ')}`);

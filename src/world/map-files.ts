@@ -4,6 +4,7 @@ import { currentMap, type MapId } from './map-choice';
 const only: Record<MapId, RegExp> = {
   gwangalli: /^(world\/gwangalli\/|models\/(shore|bridge)|textures\/city)/,
   village: /^(world\/village\/|models\/(village|coast))/,
+  jeju: /^(world\/jeju\/|models\/jeju)/,
 };
 
 export const isForeign = (path: string): boolean => (Object.keys(only) as MapId[]).some((id) => id !== currentMap() && only[id].test(path));

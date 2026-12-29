@@ -34,5 +34,14 @@ export const tourScenes: Record<MapId, readonly TourScene[]> = {
     { title: '해안도로', from: [84, 13, -70], to: [86, 9, -34], lookFrom: [150, 0, 60], lookTo: [170, 0, 60], fov: 46 },
     { title: '종각 언덕', from: [-212.6, 2.5, 139.4], to: [-211.2, 2.2, 136.6], lookFrom: [-196, 2.2, 141], lookTo: [-196, 2, 142], fov: 50 },
     { title: '바다를 보는 그네', from: [312, 2.4, 238], to: [316.5, 2, 240.5], lookFrom: [345, 0.4, 252], lookTo: [345, 0.6, 253], fov: 42 },
+  ],  jeju: [
+    { title: '광치기해변의 새벽', from: [132, 1.4, 52], to: [138, 1.2, 40], lookFrom: [290, 30, -200], lookTo: [300, 34, -190], fov: 46, fromSea: 'look' },
+    { title: '성산일출봉', from: [196, 26, -60], to: [224, 40, -74], lookFrom: [316, 40, -236], lookTo: [322, 46, -240], fov: 50, fromSea: 'both' },
+    { title: '분화구를 내려다보며', from: [232, 5.5, -262], to: [236, 7, -252], lookFrom: [330, 44, -236], lookTo: [336, 44, -226], fov: 54, fromSea: 'look' },
+    { title: '유채꽃이 핀 돌담 밭', from: [58, 2.6, -36], to: [50, 3.4, -28], lookFrom: [16, 1, -70], lookTo: [8, 1, -62], fov: 50 },
+    { title: '초가마을', from: [62, 3.2, 47], to: [55, 2.4, 47.4], lookFrom: [40, 1.4, 45], lookTo: [32, 1.4, 48], fov: 54 },
+    { title: '섭지코지 등대', from: [342, 4.4, 300], to: [352, 3.6, 304], lookFrom: [398, 8, 298], lookTo: [398, 9, 298], fov: 46 },
+    { title: '성산포항', from: [112, 5, -386], to: [122, 4, -390], lookFrom: [140, 2, -432], lookTo: [146, 2, -430], fov: 46 },
+    { title: '오름에서 본 바다', from: [-214, 4, 150], to: [-212, 3.4, 144], lookFrom: [-196, 2.2, 134], lookTo: [-190, 1.6, 130], fov: 52 },
   ],
 };

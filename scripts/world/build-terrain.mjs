@@ -1,5 +1,5 @@
 /**
- * 무대의 지형 자료를 만든다. 사용법: node scripts/world/build-terrain.mjs [gwangalli|village] [--preview]
+ * 무대의 지형 자료를 만든다. 사용법: node scripts/world/build-terrain.mjs [gwangalli|village|jeju] [--preview]
  *
  * public/world/<무대>/height.bin   16비트 높이. 이웃과의 차이를 저장하고 gzip으로 압축했다.
  * public/world/<무대>/ao.webp      주변광 차폐(512 x 512)
@@ -8,6 +8,6 @@
  * public/world/<무대>/world.json   도로, 식생, 장애물
  */
 const id = process.argv.slice(2).find((arg) => !arg.startsWith('--')) ?? process.env.WORLD_MAP ?? 'gwangalli';
-if (id !== 'gwangalli' && id !== 'village') throw new Error(`모르는 무대입니다: ${id}`);
+if (!['gwangalli', 'village', 'jeju'].includes(id)) throw new Error(`모르는 무대입니다: ${id}`);
 process.env.WORLD_MAP = id;
 await import(`./terrain/${id}.mjs`);

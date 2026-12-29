@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createInvite, inviteUrl, parseInvite, roomName } from '../src/net/invite';
+import { mapIds } from '../src/world/map-choice';
 import type { Letter, Message, Shared, YutState } from '../src/net/messages';
 import { connectPacket, disconnectPacket, PacketReader, publishPacket, Seal, subscribePacket } from '../src/net/mqtt';
 import { personKey } from '../src/net/person';
@@ -44,7 +45,7 @@ const good: Message[] = [
 
 describe('초대 링크', () => {
   it('만든 주소에서 방 번호와 암호, 무대를 다시 읽는다', () => {
-    for (const map of ['gwangalli', 'village'] as const) {
+    for (const map of mapIds) {
       const invite = createInvite(map);
       const url = inviteUrl(invite, 'https://example.com/virtual-new-years-family/?q=1#old');
       expect(url).toBe(`https://example.com/virtual-new-years-family/#${invite.room}.${invite.secret}.${map[0]}`);

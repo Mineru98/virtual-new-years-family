@@ -30,6 +30,7 @@ import { createRoad } from './road';
 import { LazyView } from './scatter';
 import { castsShadow, DynamicShadows, SHADOW_LAYER } from './shadows';
 import { createSky } from './sky';
+import { Turbines } from './turbines';
 import { createBeacon, createLampPools, createParking, levelOf, Village, type VillageData } from './structures';
 import { dataTexture, loadGround, loadNoise, loadWaves } from './textures';
 
@@ -53,12 +54,13 @@ const PROPS = [
 ];
 
 /** 무대마다 따로 있는 모델 */
-const LOCAL = { gwangalli: ['shore', 'shore-coast', 'shore-far', 'bridge'], village: ['village', 'village-far', 'coast'] } as const;
+const LOCAL = { gwangalli: ['shore', 'shore-coast', 'shore-far', 'bridge'], village: ['village', 'village-far', 'coast'], jeju: ['jeju', 'jeju-coast'] } as const;
 
 /** 바다의 바위섬 [모델, x, 높이, z, 크기, 방향] */
 const ISLETS: Record<ReturnType<typeof currentMap>, [string, number, number, number, number, number][]> = {
   gwangalli: [['islet', 482, -0.6, 262, 1, 2.4], ['candle-rock', 500, -0.4, 292, 0.9, 1.1], ['islet', 566, -0.4, 246, 1.7, 0.4], ['islet', 640, -0.6, 300, 2.2, 1.9], ['islet', 720, -1, 262, 1.5, 3.6]],
   village: [['candle-rock', 322, 0, 88, 1, 0], ['islet', 560, -0.4, -96, 1.5, 0.5]],
+  jeju: [['candle-rock', 330, -0.4, 122, 0.92, 0.6], ['islet', 352, -0.8, 146, 0.5, 2.2], ['islet', 470, -0.6, 262, 0.7, 1.2]],
 };
 
 export class World implements WorldApi {
@@ -91,6 +93,7 @@ export class World implements WorldApi {
   private readonly missing = new Set<string>();
   private readonly nightly: Object3D[] = [];
   private beacon: Object3D | null = null;
+  private readonly turbines: Turbines;
   private flashPower = 0;
   private frame = 0;
   /** 지난번에 재질을 맞출 때 장면에 있던 물체의 수 */
@@ -147,7 +150,9 @@ export class World implements WorldApi {
       ...this.particles.objects,
     );
     for (const place of [this.bridge, city]) if (place) this.group.add(place.group);
-    if (currentMap() === 'village') this.group.add(createParking(terrain));
+    if (!city) this.group.add(createParking(terrain));
+    this.turbines = new Turbines(terrain, models, village.turbines);
+    this.group.add(this.turbines.group);
     this.placeHeroes();
     this.plots = city?.plots ?? [];
     this.lanes = city?.lanes ?? [];
@@ -267,7 +272,7 @@ export class World implements WorldApi {
   }
 
   prop(name: string): Object3D {
-    const found = this.models.make(name) ?? this.models.node('nature', name === 'stone' ? `stone-${(this.stones++ % 5) + 1}` : name) ?? this.models.node(currentMap() === 'village' ? 'village' : 'shore', name);
+    const found = this.models.make(name) ?? this.models.node('nature', name === 'stone' ? `stone-${(this.stones++ % 5) + 1}` : name) ?? this.models.node({ gwangalli: 'shore', village: 'village', jeju: 'jeju' }[currentMap()], name);
     if (found) {
       this.models.dresser.dress(found);
       return found;
@@ -319,6 +324,7 @@ export class World implements WorldApi {
     this.flashPower *= Math.exp(-dt * 3.2);
     light.uFlash.value.copy(this.flashColor).multiplyScalar(this.flashPower < 0.002 ? 0 : this.flashPower * 0.05);
     if (this.beacon) this.beacon.rotation.y = -time * 0.42;
+    this.turbines.update(camera, time);
     this.particles.flush();
     const { children } = this.engine.scene;
     if (this.frame++ % 40 === 0 || children.length + this.group.children.length !== this.known) {
@@ -516,6 +522,7 @@ function clearPlants(land: Land, rooms: readonly RoomSite[]): void {
   const map = new RoomMap(rooms);
   const outdoors = ([x, z]: readonly number[]) => !map.near(x, z).some((room) => contains(room, x, z, 0.6));
   land.data.shrubs = land.data.shrubs.filter(outdoors);
+  if (land.data.walls) land.data.walls = land.data.walls.filter(outdoors);
   land.data.rocks = land.data.rocks.filter(outdoors);
   // 가지가 방 안으로 들어오는 나무도 치운다.
   land.data.pines = land.data.pines.filter(([x, z]) => {

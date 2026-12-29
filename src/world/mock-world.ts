@@ -31,7 +31,7 @@ import type { BikeModel, Collider, ParticleOptions, SkyClock, Surface, Terrain, 
  * 해안선 안쪽과 도로, 놀거리가 있는 자리는 평평한 땅이고, 도로는 지도에 적힌 높이를 따라가며, 나머지는 바다이다.
  */
 
-const LAND = currentMap() === 'gwangalli' ? 5 : 3;
+const LAND = currentMap() === 'village' ? 3 : 5;
 /** 바다 위를 지나는 다리의 폭의 절반과, 땅 위의 도로 곁에 있는 땅의 폭(m) */
 const DECK = 5;
 const VERGE = 14;
@@ -39,8 +39,11 @@ const SEABED = -2;
 const afloat: readonly SpotName[] = ['boatA', 'boatB', 'boatC', 'candleRock'];
 const dry = (Object.keys(spots) as SpotName[]).filter((name) => !afloat.includes(name)).map((name) => spots[name]);
 
-const insideShore = (x: number, z: number): boolean =>
-  currentMap() === 'gwangalli' ? x < (Math.abs(z) < 230 ? 60 + 90 * (z / 215) ** 2 : 160) : x < 150 || (z > 190 && x < 430) || (Math.abs(z + 210) < 9 && x < 210) || (x < 170 && z < -180);
+const insideShore = {
+  gwangalli: (x: number, z: number) => x < (Math.abs(z) < 230 ? 60 + 90 * (z / 215) ** 2 : 160),
+  village: (x: number, z: number) => x < 150 || (z > 190 && x < 430) || (Math.abs(z + 210) < 9 && x < 210) || (x < 170 && z < -180),
+  jeju: (x: number, z: number) => (z > -405 && x < 150) || (z > 200 && x < 430) || Math.hypot(x - 322, z + 238) < 140 || (Math.abs(x - 140) < 4 && z > -463 && z < 0),
+}[currentMap()];
 
 interface RoadPoint {
   gap: number;
