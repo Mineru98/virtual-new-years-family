@@ -40,14 +40,14 @@ function canolaTuft(): BufferGeometry {
   for (let i = 0; i < 5; i++) {
     const a = i * 2.4;
     const [x, z] = [Math.sin(a) * 0.24, Math.cos(a) * 0.24];
-    const top = 0.78 + 0.22 * fract(i * 0.618);
+    const top = 0.54 + 0.16 * fract(i * 0.618);
     add([[x * 0.3 - 0.012, 0, z * 0.3], [x * 0.3 + 0.012, 0, z * 0.3], [x, top, z]], [dark, dark, stem]);
     if (i < 4) add([[x * 0.3, 0.08, z * 0.3], [x * 1.1 - z * 0.45, 0.3, z * 1.1 + x * 0.45], [x * 1.5, 0.42, z * 1.5], [x * 1.1 + z * 0.45, 0.26, z * 1.1 - x * 0.45]], [dark, stem, stem, stem]);
     // 줄기 끝에 둥글게 모여 핀 작은 꽃들
     for (let k = 0; k < 4; k++) {
       const b = a + k * 1.9;
       const [cx, cy, cz] = [x + Math.sin(b) * 0.05, top - 0.055 * k + 0.03, z + Math.cos(b) * 0.05];
-      const [s, tilt] = [0.05 + 0.012 * fract(k * 0.7 + i * 0.31), 0.03 * Math.sin(b * 3)];
+      const [s, tilt] = [0.04 + 0.01 * fract(k * 0.7 + i * 0.31), 0.028 * Math.sin(b * 3)];
       const yellow = [0.98, 0.84 - 0.03 * k, 0.1];
       add([[cx - s, cy + tilt, cz - s * 0.4], [cx - s * 0.3, cy - tilt, cz + s], [cx + s, cy - tilt, cz + s * 0.4], [cx + s * 0.3, cy + tilt + 0.02, cz - s]], [yellow, yellow, yellow, yellow]);
     }

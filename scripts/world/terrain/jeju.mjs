@@ -46,7 +46,7 @@ function tuff(x, z) {
   const crown = (0.5 + 0.5 * Math.sin(a * 21 + 2.4 * Math.sin(a * 5 + 1))) * 7 + (0.5 + 0.5 * Math.sin(a * 47 + 3)) * 3 + noise(a * 9, 3, 6) * 5;
   const rim = PEAK.rim + 6 * noise(a * 2.2 + 9, 1, 4) + 3 * noise(a * 7, 5, 8);
   // 전망 마루에서 해가 뜨는 쪽의 봉우리 사이는 낮게 트여 있다.
-  const gap = 21 * Math.exp(-(((a - 0.95) / 0.21) ** 2));
+  const gap = 21 * Math.exp(-(((a - 0.92) / 0.22) ** 2));
   const top = lerp(60 + crown + 4 * Math.sin(a * 2 + 0.6) - gap, 55 + noise(a * 6, 2, 3) * 1.6, w);
   const bowl = 40 + 3 * smooth(0, 60, r) + 1.2 * noise(x / 26, z / 26, 7);
   if (r < rim) return lerp(bowl, top, smooth(rim - 31, rim - 1, r) ** 1.35);
@@ -201,6 +201,11 @@ const cropAt = (x, z) => { const [u, v] = cellOf(x, z); return cells.get(`${u},$
 {
   const soft = blur(height, 1, SIZE, 1);
   for (let i = 0; i < N; i++) height[i] = lerp(height[i], soft[i], harbor[i] > 0.4 && Math.abs(distance[i]) < 3 ? 0 : 0.45 * (1 - smooth(0.6, 1.6, Math.abs(height[i] - soft[i]))));
+}
+// 계단은 자리와 도로를 모두 고른 뒤의 땅을 따라간다.
+for (const p of trail) {
+  const ix = Math.floor(p[0]), iz = Math.floor(p[1]), u = p[0] - ix, v = p[1] - iz, at = (x, z) => height[index(x, z)];
+  p[2] = (at(ix, iz) * (1 - u) + at(ix + 1, iz) * u) * (1 - v) + (at(ix, iz + 1) * (1 - u) + at(ix + 1, iz + 1) * u) * v;
 }
 const walls = [], colliders = [], blocks = [];
 {
