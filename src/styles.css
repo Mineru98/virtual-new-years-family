@@ -959,7 +959,7 @@ body {
   inset: 1px 0 auto;
 }
 
-.dial svg {
+.dial .meter svg {
   display: block;
   overflow: visible;
   width: 92px;

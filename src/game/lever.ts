@@ -18,6 +18,7 @@ export class Lever implements Dial {
   ripe = false;
   crisp = 0;
   driving = false;
+  cruising = false;
   private body: CarBody | null = null;
   private roadAt = -1;
   /** 앞의 길에서 낼 수 있는 빠르기(m/s). 골목이면 0이다. */
@@ -31,7 +32,7 @@ export class Lever implements Dial {
   ) {}
 
   /** 매 프레임 부른다. body는 내가 탄 것이고, 타고 있지 않으면 null이다. 화면에 보일 계기판을 돌려준다. */
-  read(body: CarBody | null, driving: boolean): Dial | null {
+  read(body: CarBody | null, driving: boolean, cruising = false): Dial | null {
     if (body !== this.body || driving !== this.driving) {
       if (body && driving) body.ready();
       [this.body, this.driving, this.roadAt, this.room] = [body, driving, -1, 0];
@@ -42,7 +43,8 @@ export class Lever implements Dial {
     this.gears = gears.length;
     this.speed = Math.round(body.speed * 3.6);
     this.revs = body.revs;
-    this.ripe = driving && body.gear >= body.reach && body.gear < gears.length - 1 && this.revs > SWEET[0] && this.room > gears[body.gear] * 1.05;
+    this.cruising = cruising;
+    this.ripe = driving && !cruising && body.gear >= body.reach && body.gear < gears.length - 1 && this.revs > SWEET[0] && this.room > gears[body.gear] * 1.05;
     if (this.ripe && !Lever.told) {
       Lever.told = true;
       this.stage.say('바늘이 끝까지 오르면 기어를 올려 보세요. 힘차게 치고 나가요.');

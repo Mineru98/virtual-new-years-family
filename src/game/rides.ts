@@ -635,7 +635,7 @@ export class Rides implements Activity {
 
   move(dt: number): void {
     this.sinceLeave += dt;
-    this.dial = this.lever.read(this.current?.body ?? null, this.driving);
+    this.dial = this.lever.read(this.current?.body ?? null, this.driving, this.autopilot);
     for (const ride of this.list) this.moveOne(ride, dt);
     const { current } = this;
     if (this.wantsOut && current?.body.stopped) this.getOut();

@@ -105,6 +105,8 @@ export interface Dial {
   readonly speed: number;
   /** 엔진의 회전수(player/gearbox.ts) */
   readonly revs: number;
+  /** 스스로 달리는 중이면 true. 단추가 단 대신 달리는 빠르기를 바꾼다. */
+  readonly cruising: boolean;
   /** 지금 단을 올리면 좋으면 true */
   readonly ripe: boolean;
   /** 알맞은 때에 단을 올릴 때마다 커진다. */

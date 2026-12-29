@@ -23,7 +23,7 @@ export class DialView {
   private crisp = 0;
 
   constructor() {
-    this.meter.innerHTML = `<svg viewBox="0 0 92 50"><path d="${ARC}" pathLength="100"/><path class="sweet" d="${ARC}" pathLength="100" ${part(SWEET[0], 1)}/><path class="red" d="${ARC}" pathLength="100" ${part(1, FULL)}/><path class="hand" d="M4 46h13"/></svg>`;
+    this.meter.innerHTML = `<svg viewBox="0 0 92 50"><path d="${ARC}" pathLength="100"/><path class="sweet" d="${ARC}" pathLength="100" ${part(SWEET[0], 1)}/><path class="red" d="${ARC}" pathLength="100" ${part(1, FULL)}/><path class="hand" d="M3 46h9"/></svg>`;
   }
 
   set(dial: Dial | null): void {
@@ -35,21 +35,21 @@ export class DialView {
       this.shown = '';
     }
     if (!dial) return;
-    const { gear, gears, speed, revs, driving, ripe, crisp } = dial;
+    const { gear, gears, speed, revs, driving, cruising, ripe, crisp } = dial;
     const needle = Math.round(Math.min(1, revs / FULL) * 90) * 2;
     if (needle !== this.needle) {
       this.needle = needle;
       this.element.style.setProperty('--needle', `${needle}deg`);
     }
-    const key = `${gear}/${gears}/${speed}/${driving}/${ripe}`;
+    const key = `${gear}/${gears}/${speed}/${driving}/${cruising}/${ripe}`;
     if (key === this.shown) return;
     this.shown = key;
     this.gear.textContent = speed < -1 ? '후진' : `${gear + 1}단`;
     this.speed.textContent = `${Math.abs(speed)} km/h`;
     this.element.toggleAttribute('data-aboard', !driving);
     this.element.toggleAttribute('data-ripe', ripe);
-    this.up.setAttribute('aria-disabled', String(gear === gears - 1));
-    this.down.setAttribute('aria-disabled', String(gear === 0));
+    this.up.setAttribute('aria-disabled', String(!cruising && gear === gears - 1));
+    this.down.setAttribute('aria-disabled', String(!cruising && gear === 0));
     if (gear !== this.shownGear) this.turn(gear > this.shownGear, crisp !== this.crisp);
     this.shownGear = gear;
     this.crisp = crisp;
