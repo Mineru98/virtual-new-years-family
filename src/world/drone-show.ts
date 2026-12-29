@@ -3,6 +3,7 @@ import { REFLECT_LAYER, type Engine } from '../core/engine';
 import { Pen, type Dot } from './drone-pen';
 import { MOVE, program, type Formation } from './drone-shapes';
 import { map } from './layout';
+import type { SkyClock } from './api';
 import { airChunk, light, outputChunk, panoChunk } from './light';
 import { glowBlending } from './mirror';
 import { showSeconds } from './timeline';
@@ -15,6 +16,8 @@ export class DroneShow {
   readonly points: Points;
   private readonly material: ShaderMaterial;
   private readonly count: number;
+  /** 드론의 불빛. 시간을 멈추면 1초 안에 꺼진다. */
+  private power = 0;
 
   constructor(engine: Engine) {
     const count = (this.count = engine.quality.drones);
@@ -44,6 +47,7 @@ export class DroneShow {
         uTo: { value: new Vector3() },
         uScale: { value: 1 },
         uLeast: { value: 2 },
+        uPower: { value: 0 },
       },
       vertexShader: vertexShader,
       fragmentShader: /* glsl */ `
@@ -69,17 +73,19 @@ void main() {
     };
   }
 
-  /** 하늘의 시간에 맞는 그림을 고른다. */
-  update(clock: number): void {
-    const s = showSeconds(clock);
-    this.points.visible = s !== null;
-    if (s === null) return;
+  /** 하늘의 시간에 맞는 그림을 고른다. 쇼를 하지 않거나 시간이 흐르지 않으면 드론은 하늘에 남지 않는다. */
+  update({ value, running }: SkyClock, dt: number): void {
+    const s = showSeconds(value);
+    this.power = s === null ? Number(running) : Math.max(0, Math.min(1, this.power + (running ? dt : -dt) * 1.2));
+    this.points.visible = s !== null && this.power > 0;
+    if (s === null || this.power === 0) return;
     let to = program.length - 1;
     while (to > 0 && program[to].at > s) to--;
     const from = Math.max(0, to - 1);
     const a = program[from];
     const b = program[to];
-    const { uRows, uMoves, uFrom, uTo } = this.material.uniforms;
+    const { uRows, uMoves, uFrom, uTo, uPower } = this.material.uniforms;
+    uPower.value = this.power;
     uRows.value.set(from, to, Math.min(1, (s - b.at) / b.travel));
     uMoves.value.set(MOVE[a.move], MOVE[b.move], s);
     uFrom.value.set(s - a.at, a.power ?? 0, a.solid ?? 0);
@@ -225,7 +231,7 @@ const vertexShader = /* glsl */ `
 uniform sampler2D uSpots, uColors;
 uniform mat3 uFrame;
 uniform vec3 uCenter, uRows, uMoves, uFrom, uTo;
-uniform float uSize, uScale, uLeast, uTime;
+uniform float uSize, uScale, uLeast, uPower, uTime;
 varying vec3 vLight;
 varying float vCore;
 ${panoChunk}
@@ -366,6 +372,6 @@ void main() {
   vCore = mix(0.5, 0.36, smoothstep(uLeast, uLeast * 2.5, real));
   float air = airAmount(cameraPosition, at);
   color = max(mix(vec3(dot(color, vec3(0.25, 0.6, 0.15))), color, 1.3), 0.0);
-  vLight = color * near * 1.5 * (1.0 - 0.5 * air) * min(1.0, 0.35 + 0.65 * real / uLeast);
+  vLight = color * near * uPower * 1.5 * (1.0 - 0.5 * air) * min(1.0, 0.35 + 0.65 * real / uLeast);
   if (dot(vLight, vec3(1.0)) < 0.004 || at.y < 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;

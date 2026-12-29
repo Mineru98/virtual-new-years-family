@@ -101,6 +101,7 @@ type RGB = [number, number, number];
 export class Atmosphere implements SkyClock {
   value = 0;
   rate = 0;
+  running = true;
   elevation = -0.2;
   readonly sunDirection = light.uSunDir.value;
 

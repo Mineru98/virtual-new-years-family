@@ -2,6 +2,10 @@ import type { ClockData } from '../net/messages';
 import type { SkyClock } from '../world/api';
 import { HOUR, SHOW_RATE, showSeconds } from '../world/timeline';
 
+/** 드론쇼는 누군가 시작하기를 누를 때까지 밤에서 기다린다. 저절로 시작하지 않으므로 드론이 원하지 않을 때 떠 있지 않는다. */
+export const SHOW_WAIT_AT = HOUR.showStart - 0.02;
+const SHOW_GO_AT = HOUR.showStart - 0.015;
+
 /** 여명에서 가족을 기다린다. 둘 이상이 있으면 잠시 머물렀다가(LINGER) 해돋이로 흐른다. */
 export const WAIT_AT = HOUR.dawn;
 export const GO_AT = HOUR.dawn + 0.01;
@@ -21,10 +25,10 @@ const LATE = 0.12;
 
 export type SkyScene = 'dusk' | 'show' | 'stars' | 'dawn' | 'sunrise' | 'morning';
 
-/** 고를 수 있는 하늘. 드론쇼는 시작하기 3초 전부터, 해돋이는 해가 뜨기 25초쯤 전부터 이어서 흐른다. */
+/** 고를 수 있는 하늘. 드론쇼는 곧바로 시작하고, 해돋이는 해가 뜨기 25초쯤 전부터 이어서 흐른다. */
 export const skyScenes: Record<SkyScene, { label: string; value: number; held: boolean }> = {
   dusk: { label: '저녁 노을', value: HOUR.dusk, held: false },
-  show: { label: '드론쇼', value: HOUR.showStart - 0.015, held: false },
+  show: { label: '드론쇼', value: SHOW_GO_AT, held: false },
   stars: { label: '별밤', value: HOUR.stars, held: true },
   dawn: { label: '여명', value: 0.64, held: true },
   sunrise: { label: '해돋이', value: 0.927, held: false },
@@ -39,12 +43,14 @@ function skyRate(value: number, together: boolean, held: boolean): number {
   if (value >= WAIT_AT) return together ? (GO_AT - WAIT_AT) / LINGER : 0;
   if (value >= HOUR.showEnd) return (WAIT_AT - HOUR.showEnd) / STARS;
   if (value >= HOUR.showStart) return SHOW_RATE;
+  if (value >= SHOW_GO_AT) return (HOUR.showStart - HOUR.night) / NIGHT;
+  if (value >= SHOW_WAIT_AT) return 0;
   if (value >= HOUR.night) return (HOUR.showStart - HOUR.night) / NIGHT;
   return (HOUR.night - HOUR.dusk) / DUSK;
 }
 
 /** 빠르기가 바뀌는 곳 */
-const EDGES = [HOUR.night, HOUR.showStart, HOUR.showEnd, WAIT_AT, GO_AT, HOUR.sunrise, HOUR.morning];
+const EDGES = [HOUR.night, SHOW_WAIT_AT, HOUR.showStart, HOUR.showEnd, WAIT_AT, GO_AT, HOUR.sunrise, HOUR.morning];
 
 /** dt초 뒤의 시간. 구간이 바뀌는 곳을 정확히 나누어 계산하므로 화면이 느린 휴대폰에서도 같은 때에 도착한다. */
 export function flow(value: number, dt: number, together: boolean, held: boolean): number {
@@ -102,16 +108,20 @@ export class SunClock {
     this.held = held;
   }
 
-  /** 여명에서 기다리는 중이면 true */
-  get waiting(): boolean {
-    return !this.held && this.value >= WAIT_AT && this.value < GO_AT;
+  /** 누군가 시작하기를 기다리는 장면. 밤에는 드론쇼, 여명에는 해돋이이다. */
+  get waiting(): 'show' | 'sunrise' | null {
+    const { value } = this;
+    if (this.held) return null;
+    if (value >= SHOW_WAIT_AT && value < SHOW_GO_AT) return 'show';
+    return value >= WAIT_AT && value < GO_AT ? 'sunrise' : null;
   }
 
-  /** 더 기다리지 않고 해돋이로 흐르게 한다. */
+  /** 기다리던 장면으로 넘어간다. */
   go(): void {
+    const next = this.waiting === 'show' ? SHOW_GO_AT : GO_AT;
     this.epoch += 1;
     this.held = false;
-    this.value = Math.max(this.value, GO_AT);
+    this.value = Math.max(this.value, next);
   }
 
   /** 다른 사람의 시간을 받는다. 내 시간이 더 최신이면 true를 돌려주므로 답장을 보내야 한다. */
@@ -140,9 +150,9 @@ export class SunClock {
     return ((shown - HOUR.sunrise) * (shown < HOUR.sunrise ? TO_SUNRISE : TO_MORNING)) / (shown < HOUR.sunrise ? HOUR.sunrise - GO_AT : HOUR.morning - HOUR.sunrise);
   }
 
-  /** 화면에 보이는 드론쇼의 시간(초). 쇼를 하지 않으면 null이다. 다시 감는 동안 스쳐 지나가는 것은 세지 않는다. */
+  /** 화면에 보이는 드론쇼의 시간(초). 쇼를 하지 않거나 시간을 멈추면 null이다. 다시 감는 동안 스쳐 지나가는 것은 세지 않는다. */
   get show(): number | null {
-    return this.steady ? showSeconds(this.shown) : null;
+    return this.steady && !this.held ? showSeconds(this.shown) : null;
   }
 
   /** 화면에 보이는 시간이 실제 시간과 거의 같으면 true. 하늘을 새로 고르면 따라잡는 동안 false이다. */
@@ -159,5 +169,6 @@ export class SunClock {
     this.shown = Math.abs(gap) < 1e-5 ? this.value : flowed + gap * (1 - Math.exp(-EASE * dt));
     this.sky.value = this.shown;
     this.sky.rate = skyRate(this.value, together, this.held);
+    this.sky.running = this.steady && !this.held;
   }
 }

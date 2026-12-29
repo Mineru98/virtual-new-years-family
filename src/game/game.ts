@@ -102,7 +102,7 @@ export class Game {
   private overlap = 0;
   private area: string | null = null;
   private horning = false;
-  private offeringSunrise = false;
+  private offering: SunClock['waiting'] = null;
 
   constructor(
     private readonly engine: EngineApi,
@@ -693,9 +693,9 @@ export class Game {
     this.sinceAwake += dt;
     this.alone = together ? 0 : this.alone + dt;
     if (this.alone > ALONE_AFTER) clock.settle();
-    if (clock.waiting !== this.offeringSunrise) {
-      this.offeringSunrise = clock.waiting;
-      this.hud.offer(clock.waiting ? '해돋이 보러 가기' : null, () => {
+    if (clock.waiting !== this.offering) {
+      this.offering = clock.waiting;
+      this.hud.offer(this.offering && { show: '드론쇼 시작하기', sunrise: '해돋이 보러 가기' }[this.offering], () => {
         clock.go();
         sync.sendClock(clock.data);
       });

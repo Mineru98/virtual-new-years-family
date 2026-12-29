@@ -50,6 +50,8 @@ export interface SkyClock {
   value: number;
   /** 1초에 value가 늘어나는 양. 0이면 멈춘다. */
   rate: number;
+  /** 시간이 제 빠르기로 흐르고 있으면 true. 멈추거나 다시 감는 동안에는 드론이 하늘에 남지 않는다. */
+  running: boolean;
   /** 해의 고도(라디안). 수평선 아래이면 음수이다. */
   readonly elevation: number;
   readonly sunDirection: Vector3;

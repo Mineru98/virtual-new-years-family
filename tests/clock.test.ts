@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Cues } from '../src/game/cues';
-import { flow, GO_AT, skyScenes, startHour, SunClock, WAIT_AT } from '../src/game/sun-clock';
+import { flow, GO_AT, SHOW_WAIT_AT, skyScenes, startHour, SunClock, WAIT_AT } from '../src/game/sun-clock';
 import type { SkyClock } from '../src/world/api';
 import { HOUR, MIDNIGHT, MIDNIGHT_SECONDS, SHOW_SECONDS, showSeconds } from '../src/world/timeline';
 
@@ -25,11 +25,45 @@ describe('하늘의 시계', () => {
     expect([at(5), at(9), at(15, 59)]).toEqual([0.1, 0.1, 0.1]);
   });
 
-  it('노을 50초, 밤 20초 뒤에 드론쇼가 시작하고 쇼는 236초, 그 뒤 45초면 여명이다', () => {
+  it.each([false, true])('드론쇼는 저절로 시작하지 않는다. 여럿이어도 시작하기를 누를 때까지 밤에서 기다린다', (together) => {
+    const { clock, sky } = make(HOUR.dusk);
+    run(clock, 900, together);
+    expect(clock.value).toBeCloseTo(SHOW_WAIT_AT, 6);
+    expect(clock.waiting).toBe('show');
+    expect(sky.rate).toBe(0);
+    expect(showSeconds(sky.value)).toBeNull();
+    // 값은 백만분의 일로 반올림해서 보낸다. 받은 쪽도 똑같이 기다려야 한다.
+    const guest = make().clock;
+    guest.receive([1, 0, clock.data[2]]);
+    run(guest, 60, true);
+    expect(guest.waiting).toBe('show');
+  });
+
+  it('드론쇼는 시간을 멈추거나 다시 감는 동안에는 하지 않고, 끝나면 하늘이 빈다', () => {
+    const { clock, sky } = make(HOUR.showStart);
+    run(clock, 60, true);
+    expect([sky.running, clock.show !== null]).toEqual([true, true]);
+    clock.hold(true);
+    run(clock, 2, true);
+    expect([sky.running, clock.show]).toEqual([false, null]);
+    clock.hold(false);
+    run(clock, 2, true);
+    expect(sky.running).toBe(true);
+    clock.choose('dawn');
+    run(clock, 0.5, true);
+    expect(sky.running).toBe(false);
+    const { clock: whole, sky: above } = make(HOUR.showStart);
+    run(whole, SHOW_SECONDS + 1, true);
+    expect([showSeconds(above.value), whole.show]).toEqual([null, null]);
+  });
+
+  it('노을 50초 뒤가 밤이고, 드론쇼를 시작하면 곧 막이 올라 236초 동안 하고, 그 뒤 45초면 여명이다', () => {
     const { clock } = make(HOUR.dusk);
     run(clock, 50, false);
     expect(clock.value).toBeCloseTo(HOUR.night, 4);
-    run(clock, 20, false);
+    run(clock, 60, false);
+    clock.go();
+    run(clock, 3, false);
     expect(clock.value).toBeCloseTo(HOUR.showStart, 4);
     run(clock, MIDNIGHT_SECONDS, false);
     expect(clock.value).toBeCloseTo(MIDNIGHT, 4);
@@ -41,11 +75,11 @@ describe('하늘의 시계', () => {
   });
 
   it('화면이 느린 휴대폰에서도 같은 때에 같은 하늘을 본다', () => {
-    const [smooth, choppy] = [make(HOUR.dusk), make(HOUR.dusk)];
+    const [smooth, choppy] = [make(HOUR.showStart), make(HOUR.showStart)];
     run(smooth.clock, 400, true, 1 / 60);
     run(choppy.clock, 400, true, 1 / 4);
     expect(choppy.clock.value).toBeCloseTo(smooth.clock.value, 5);
-    expect(flow(HOUR.dusk, 1000, true, false)).toBeCloseTo(flow(flow(HOUR.dusk, 400, true, false), 600, true, false), 6);
+    expect(flow(HOUR.showStart, 1000, true, false)).toBeCloseTo(flow(flow(HOUR.showStart, 400, true, false), 600, true, false), 6);
   });
 
   it('혼자서는 여명에서 기다리다가, 해돋이 보러 가기를 누르면 150초 뒤에 해가 뜬다', () => {
@@ -53,9 +87,9 @@ describe('하늘의 시계', () => {
     run(clock, 600, false);
     expect(sky.value).toBeCloseTo(WAIT_AT, 3);
     expect(sky.rate).toBe(0);
-    expect(clock.waiting).toBe(true);
+    expect(clock.waiting).toBe('sunrise');
     clock.go();
-    expect(clock.waiting).toBe(false);
+    expect(clock.waiting).toBeNull();
     run(clock, 149, false);
     expect(clock.sinceSunrise).toBeCloseTo(-1, 0);
     run(clock, 1.2, false);
@@ -69,9 +103,9 @@ describe('하늘의 시계', () => {
   it('둘 이상이면 잠시 기다린 뒤 저절로 흐른다', () => {
     const { clock } = make(WAIT_AT);
     run(clock, 24, true);
-    expect(clock.waiting).toBe(true);
+    expect(clock.waiting).toBe('sunrise');
     run(clock, 2, true);
-    expect(clock.waiting).toBe(false);
+    expect(clock.waiting).toBeNull();
     expect(clock.value).toBeGreaterThan(GO_AT);
   });
 

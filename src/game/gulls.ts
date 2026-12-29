@@ -1,6 +1,5 @@
 import { BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, Object3D, Vector3 } from 'three';
 import type { Avatar } from '../player/avatar';
-import { map, spots } from '../world/layout';
 import { flatDistance, ITEM, type Activity, type Prompt, type Quit, type Stage } from './activity';
 import { setMoving } from './props';
 
@@ -10,12 +9,8 @@ const CARES = 90;
 /** 한꺼번에 모여드는 사람의 수. 많으면 가까운 사람에게만 간다. */
 const HOSTS = 4;
 
-/** 갈매기가 모여 사는 곳. 가까운 쪽으로 천천히 옮겨 간다. */
-const HOMES = [
-  new Vector3(spots.pier.x + 6, 14, spots.pier.z),
-  new Vector3(spots.view.x + (map.stage.x - spots.view.x) * 0.24, 13, spots.view.z - 24),
-  new Vector3(spots.telescope.x + 14, 24, spots.telescope.z - 12),
-];
+/** 과자가 없으면 먼바다로 돌아간다. 화면에서 이만큼 멀어지면 보이지 않으므로 더 그리지 않는다(m). */
+const GONE = 230;
 
 /** 날개를 편 갈매기 한 마리. wing은 날갯짓의 크기로, 몸통은 0이고 날개 끝은 1이다. */
 function gullGeometry(): BufferGeometry {
@@ -77,15 +72,22 @@ interface Gull {
   heading: number;
 }
 
+/** 과자를 주던 자리에서 먼바다까지 */
+const OUT = new Vector3(420, 46, 0);
+
 const goal = new Vector3();
 const steer = new Vector3();
 
-/** 해변과 항구를 맴도는 갈매기 떼. 과자를 들고 있는 사람들의 손 주위로 나뉘어 모여든다. */
+/**
+ * 과자를 든 사람에게 바다에서 날아오는 갈매기 떼. 손 주위로 나뉘어 모여들었다가, 과자를 내리면 먼바다로 돌아간다.
+ * 아무도 부르지 않았을 때 머리 위를 맴돌면 밤에는 검은 드론처럼 보이므로, 평소에는 하늘을 비워 둔다.
+ */
 export class Gulls implements Activity {
   private readonly mesh: InstancedMesh;
   private readonly beat: InstancedBufferAttribute;
   private readonly gulls: Gull[];
-  private readonly home = HOMES[1].clone();
+  /** 먼바다로 돌아가는 곳. 마지막으로 과자를 주던 자리에서 바다 쪽이다. */
+  private readonly away = new Vector3();
   private readonly helper = new Object3D();
   private readonly prompt: Prompt;
   private readonly found: Prompt[];
@@ -118,12 +120,13 @@ transformed.x -= sign(position.x) * wing * abs(lift) * 0.07;`,
         );
     };
     this.mesh = new InstancedMesh(geometry, material, count);
+    this.mesh.name = 'gulls';
     this.mesh.frustumCulled = false;
     this.mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     setMoving(this.mesh);
     world.group.add(this.mesh);
     this.gulls = Array.from({ length: count }, (_, i) => ({
-      at: this.home.clone().add(new Vector3(Math.cos(i * 2.4) * 14, (i % 5) * 1.4, Math.sin(i * 2.4) * 14)),
+      at: new Vector3(1e4, 0, 0),
       velocity: new Vector3(Math.sin(i), 0, Math.cos(i)).multiplyScalar(5),
       radius: 9 + ((i * 37) % 17),
       height: ((i * 13) % 9) - 3,
@@ -169,14 +172,9 @@ transformed.x -= sign(position.x) * wing * abs(lift) * 0.07;`,
     if (this.feeding) this.offer(me, 0, true);
     for (const { player, avatar } of family) if (player.item === ITEM.bread) this.offer(avatar, flatDistance(player.position, engine.camera.position), false);
 
-    let home = HOMES[0];
-    for (const candidate of HOMES) if (candidate.distanceToSquared(motion.position) < home.distanceToSquared(motion.position)) home = candidate;
-    this.home.lerp(home, 1 - Math.exp(-0.12 * dt));
-    if (this.home.distanceTo(home) > 120) this.home.copy(home);
-
-    const far = this.count === 0 && engine.camera.position.distanceTo(this.home) > 420;
-    this.mesh.visible = !far;
-    if (far) return;
+    if (this.count > 0) this.away.copy(this.hosts[0].hand).add(OUT);
+    this.mesh.visible = this.count > 0 || this.gulls.some(({ at }) => at.distanceTo(engine.camera.position) < GONE);
+    if (!this.mesh.visible) return;
     this.visit(dt);
     for (let i = 0; i < this.gulls.length; i++) this.fly(this.gulls[i], i, dt, time);
     this.mesh.instanceMatrix.needsUpdate = true;
@@ -239,20 +237,21 @@ transformed.x -= sign(position.x) * wing * abs(lift) * 0.07;`,
     const host = slot < 0 ? null : this.hosts[slot];
     const hand = host?.hand ?? null;
     const visiting = host !== null && host.visitIn < 0 && index === this.guest(slot, host.visitor);
-    let top = 7.5;
+    let top = 13;
     if (visiting && hand) {
       goal.copy(hand).y += 0.16;
       top = 6;
     } else if (hand) {
       const ring = 2.4 + (gull.radius - 9) * 0.2;
       const round = angle * 2.6;
+      top = 7.5;
       goal.set(hand.x + Math.cos(round) * ring, hand.y + 0.7 + (gull.height + 3) * 0.22 + Math.sin(time + gull.phase) * 0.3, hand.z + Math.sin(round) * ring);
     } else {
-      goal.set(this.home.x + Math.cos(angle) * gull.radius * 1.6, this.home.y + gull.height + Math.sin(time * 0.31 + gull.phase) * 2.2, this.home.z + Math.sin(angle) * gull.radius * 1.6);
+      goal.set(this.away.x, this.away.y + gull.height * 3, this.away.z + Math.sin(gull.phase) * gull.radius * 4);
     }
     steer.subVectors(goal, at);
     let distance = steer.length();
-    if (distance > 90) {
+    if (hand && distance > 90) {
       // 멀리 있던 갈매기는 바다 쪽 하늘에서 날아오게 한다.
       at.set(goal.x + 34 + gull.radius, goal.y + 9 + gull.height, goal.z + Math.sin(gull.phase) * 34);
       velocity.set(-top, 0, 0);

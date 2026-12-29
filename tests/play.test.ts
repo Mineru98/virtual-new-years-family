@@ -388,6 +388,23 @@ describe('하늘과 바닷가에서', () => {
     expect(() => run(1)).not.toThrow();
   });
 
+  it('갈매기는 과자를 들 때만 날아오고, 내리면 먼바다로 돌아가 하늘이 빈다', () => {
+    const { people, run } = createFamily(2);
+    const [a, b] = people;
+    const flying = (side: Side) => side.world.group.getObjectByName('gulls')?.visible;
+    run(20);
+    expect([flying(a), flying(b)]).toEqual([false, false]);
+    gather(people, run, 'pier', { dx: -1 });
+    run(5);
+    expect(flying(a)).toBe(false);
+    a.press('갈매기에게 과자 주기');
+    run(8);
+    expect([flying(a), flying(b)]).toEqual([true, true]);
+    a.press('그만 주기');
+    run(40);
+    expect([flying(a), flying(b)]).toEqual([false, false]);
+  });
+
   it('번갈아 돌을 쌓으면 모두의 돌탑이 같다', () => {
     const { people, run } = createFamily(3);
     gather(people, run, 'cairn', { dx: -0.9, gap: 0.4 });

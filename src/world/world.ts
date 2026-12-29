@@ -325,7 +325,7 @@ export class World implements WorldApi {
       this.known = children.length + this.group.children.length;
       this.adopt(this.engine.scene);
     }
-    this.show.update(this.clock.value);
+    this.show.update(this.clock, dt);
     this.shadows?.update(focus);
     this.mirror.update();
     this.aimRays();
