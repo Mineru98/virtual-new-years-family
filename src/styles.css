@@ -1566,6 +1566,78 @@ textarea.handwriting {
   background: var(--glass-solid);
 }
 
+/* 소원지에 적기 */
+.wish-writer small {
+  display: block;
+  margin: 8px 4px 0;
+  color: var(--ink-soft);
+  font-size: calc(14 * var(--u));
+  text-align: right;
+}
+
+textarea.wish-paper {
+  height: 4.4em;
+  padding: 16px 18px;
+  border-color: rgb(38 42 77 / 0.2);
+  border-radius: 3px;
+  box-shadow: 0 5px 14px rgb(60 40 20 / 0.2);
+  text-align: center;
+}
+
+.wish-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 2px 2px 8px;
+  list-style: none;
+}
+
+.wish-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 104px;
+  box-sizing: border-box;
+  padding: 12px 12px 8px;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgb(60 40 20 / 0.22);
+}
+
+.wish-list p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: var(--hand);
+  font-size: calc(24 * var(--u));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.wish-list small {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: calc(14 * var(--u));
+  text-align: right;
+}
+
+.wish-list button {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+  min-height: 36px;
+  margin: -4px 0 -4px -8px;
+  padding: 0 10px;
+  color: var(--ink);
+  font-size: calc(14 * var(--u));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .pouch-note small {
   display: block;
   margin-top: 18px;

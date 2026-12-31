@@ -49,6 +49,7 @@ describe('상태 합치기', () => {
       bowls: { a: random(3) },
       cairn: { round: random(2), stones: Array.from({ length: random(4) }, () => [random(3), 0, 0, 0]) },
       yut: random(3) ? yut(random(3), { last: 1 + random(5) }) : null,
+      wishes: Array.from({ length: random(20) }, () => ({ text: random(4) ? '소원' : '', at: random(40), key: `k${random(2)}`, name: '엄마', tint: 0, slot: random(24) })),
       marks: [random(3), random(3), random(3), random(3)],
     });
     for (let i = 0; i < 300; i++) {

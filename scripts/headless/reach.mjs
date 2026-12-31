@@ -54,7 +54,7 @@ for (const room of world.rooms.sites) {
   }
   if (Math.hypot(to.x - p.x, to.z - p.z) > 0.36) problems.push(`${room.name}(${room.x.toFixed(0)}, ${room.z.toFixed(0)})의 문 앞이 막혀 있다`);
 }
-for (const [name, at] of Object.entries(world.spots)) if (!/boat|candle|telescope|lighthouse|bell|sculpture|foodtruck|swing/.test(name) && pushed(at, 0.4)) problems.push(`${name} 자리에 장애물이 있다`);
+for (const [name, at] of Object.entries(world.spots)) if (!/boat|candle|telescope|lighthouse|bell|sculpture|foodtruck|swing|wishes/.test(name) && pushed(at, 0.4)) problems.push(`${name} 자리에 장애물이 있다`);
 for (const { root } of world.bikes) if (pushed(root.position, 0.4)) problems.push(`${root.position.x.toFixed(0)}, ${root.position.z.toFixed(0)}의 자전거에 장애물이 겹친다`);
 world.pouches.forEach((at, i) => pushed(at, 0.3) && problems.push(`복주머니 ${i + 1}에 장애물이 겹친다`));
 

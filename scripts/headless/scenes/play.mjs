@@ -205,6 +205,23 @@ export default async function play(kit) {
       await until('등불을 띄운 뒤에 다시 논다', standing, 12);
     },
 
+    async wishes() {
+      title('소원나무');
+      await gather('wishes', { gap: 0.9 });
+      const wishes = ['모두 건강하기', '웃는 한 해', '여행 가기', '강아지 키우기'].slice(0, size);
+      const writers = people.slice(0, wishes.length);
+      await Promise.all(writers.map((side) => press(side, '소원 적어 걸기', 12)));
+      await Promise.all(writers.map((side, i) => side.type('.wish-paper', wishes[i])));
+      await Promise.all(writers.map((side) => side.press('소원나무에 걸기')));
+      const same = (all) => all.every(({ shared }) => JSON.stringify(shared.wishes) === JSON.stringify(all[0].shared.wishes));
+      await until('동시에 건 소원이 모두에게 똑같이 걸린다', (all) => same(all) && wishes.every((wish) => all[0].shared.wishes.some(({ text }) => text === wish)), 10);
+      await until('소원을 건 뒤에 다시 논다', standing, 12);
+      await press(people[0], '걸린 소원 읽기');
+      await people[0].press('떼기');
+      await until('떼어 낸 소원이 모두에게서 사라진다', (all) => same(all) && all[0].shared.wishes.filter(({ text }) => text).length === wishes.length - 1, 10);
+      await people[0].press('닫기');
+    },
+
     async cairn() {
       title('돌탑');
       await gather('cairn', { gap: 0.4 });

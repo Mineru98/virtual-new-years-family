@@ -21,3 +21,10 @@ export function badge(name: string, tint: number, away = false): HTMLElement {
   element.toggleAttribute('data-away', away);
   return element;
 }
+
+/** 그 사람이 쓴 소원지의 색. 글씨가 잘 보이도록 한지의 빛을 많이 섞는다. */
+export const paperOf = (tint: number): string => {
+  const color = colorOf(tint);
+  const mix = [0xff, 0xf6, 0xe4].map((hanji, i) => Math.round(hanji * 0.66 + parseInt(color.slice(1 + i * 2, 3 + i * 2), 16) * 0.34));
+  return `rgb(${mix.join(' ')})`;
+};

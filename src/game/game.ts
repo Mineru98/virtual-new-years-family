@@ -137,6 +137,7 @@ export class Game {
         onMap: () => this.session?.windows.map(),
         onPhoto: () => this.startPhoto(),
         onLetter: () => this.session?.play.letters.write(),
+        onWish: () => this.session?.play.wishes.write(),
         onTour: () => this.startTour(),
         onModels: () => this.startModels(),
         onSky: () => this.session?.windows.sky(),

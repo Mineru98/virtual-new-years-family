@@ -27,6 +27,7 @@ import { Telescope } from './telescope';
 import { Tteokguk } from './tteokguk';
 import { Visits } from './visits';
 import { Wind } from './wind';
+import { WishTree } from './wish-tree';
 import { Yut } from './yut';
 
 /** 월드에 있는 모든 놀거리 */
@@ -47,6 +48,7 @@ export interface Playground {
   photo: PhotoMode;
   pouches: Pouches;
   visits: Visits;
+  wishes: WishTree;
   yut: Yut;
 }
 
@@ -66,6 +68,7 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
   const bows = new Bows(stage, gestures);
   const family = new FamilyPhoto(stage, gestures);
   const visits = new Visits(stage, options);
+  const wishes = new WishTree(stage);
   const jumps = new Jumps(stage, rides, bikes);
   const activities: Activity[] = [
     rides,
@@ -75,6 +78,7 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
     new Benches(stage),
     yut,
     new Lanterns(stage, fleet),
+    wishes,
     new Sparklers(stage),
     new Fireworks(stage, fireworks),
     new Bell(stage, fireworks),
@@ -95,5 +99,5 @@ export function createPlayground(stage: Stage, options: { onPhoto: () => void; o
     family,
   ];
   if (world.pouches.length !== POUCHES) console.warn(`복주머니 자리가 ${world.pouches.length}개입니다`);
-  return { activities, rides, bikes, bows, family, fire, fireworks, fleet, gestures, hands, jumps, letters, photo: new PhotoMode(stage, gestures), pouches, visits, yut };
+  return { activities, rides, bikes, bows, family, fire, fireworks, fleet, gestures, hands, jumps, letters, photo: new PhotoMode(stage, gestures), pouches, visits, wishes, yut };
 }

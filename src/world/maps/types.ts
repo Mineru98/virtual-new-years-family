@@ -13,7 +13,7 @@ export const spotNames = [
   'spawn',
   /** 가족 버스와 오픈카가 처음 서 있는 자리 */
   'bus', 'car',
-  'sculpture', 'foodtruck', 'campfire', 'lanterns', 'sparklers', 'fireworks', 'kite', 'cairn', 'yut',
+  'sculpture', 'foodtruck', 'campfire', 'lanterns', 'wishes', 'sparklers', 'fireworks', 'kite', 'cairn', 'yut',
   'pier', 'swing', 'mailbox', 'telescope', 'lighthouse', 'bell',
   'benchNorth', 'benchSouth', 'benchHill',
   'harbor', 'boatA', 'boatB', 'boatC', 'candleRock',

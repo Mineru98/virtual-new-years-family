@@ -11,6 +11,9 @@ export type Vec3 = [number, number, number];
 /** at은 보낸 시각이며, key와 함께 편지를 구별하는 번호로도 쓴다. */
 export type Letter = { text: string; at: number; key: string; name: string; tint: number };
 
+/** 소원나무에 건 소원지. slot은 걸린 자리의 번호이다. 떼어 내면 text가 빈 채로 남아서, 늦게 온 사람의 화면에서 되살아나지 않는다. */
+export type Wish = Letter & { slot: number };
+
 /** 돌탑에 올린 돌. [모양 번호, 가운데에서 벗어난 x, z(m), 돌린 각도] */
 export type Stone = [number, number, number, number];
 
@@ -59,6 +62,8 @@ export interface Shared {
   /** round는 돌탑을 새로 쌓기 시작할 때마다 커진다. */
   cairn: { round: number; stones: Stone[] };
   yut: YutState | null;
+  /** 소원나무의 소원지. 오래된 것부터 정렬되어 있다. */
+  wishes?: Wish[];
   /** 건물의 방마다 켜 놓은 것 [바꾼 횟수, 상태]. 승강기 칸이면 상태가 가는 층의 순서이다. 상태의 비트: 1 전등을 끔, 2 화면, 4 색색의 조명, 8 세탁기. 16부터는 틀어 놓은 노래의 번호이다. */
   rooms?: Record<string, [number, number]>;
   /**

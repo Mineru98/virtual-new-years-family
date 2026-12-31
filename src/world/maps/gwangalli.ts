@@ -20,6 +20,8 @@ export const gwangalli: WorldMap = {
     foodtruck: { x: 25, z: -36, heading: SEA },
     campfire: { x: 46, z: 38, heading: LAND },
     lanterns: { x: 53, z: 22, heading: SEA },
+    /** 산책로의 소원나무 */
+    wishes: { x: 27.5, z: -24, heading: 2.6 },
     sparklers: { x: 49, z: -52, heading: SEA },
     fireworks: { x: 57, z: 62, heading: SEA },
     kite: { x: 66, z: -92, heading: SEA },

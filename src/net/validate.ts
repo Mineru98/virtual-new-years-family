@@ -1,15 +1,19 @@
 import { FAMILY_LIMIT, isFigure } from '../player/family';
 import { BIKES, VEHICLES } from './messages';
-import type { ClockData, Counts, GameEvent, Letter, Message, Profile, Shared, Stone, Vec3, YutState } from './messages';
+import type { ClockData, Counts, GameEvent, Letter, Message, Profile, Shared, Stone, Vec3, Wish, YutState } from './messages';
 
 /** 다른 화면이 고장 났거나 예전 버전이어도 내 화면이 멈추지 않도록, 받은 메시지의 모양을 먼저 확인한다. */
 
 export const NAME_LIMIT = 12;
 export const LETTER_LIMIT = 600;
+/** 등불에 적는 소원과 소원지에 적는 소원의 길이 */
 export const WISH_LIMIT = 24;
+export const PAPER_LIMIT = 40;
 /** 세뱃돈 대신 봉투에 넣어 주는 덕담의 길이 */
 export const BLESSING_LIMIT = 40;
 export const LETTERS_KEPT = 20;
+/** 소원나무에 걸 수 있는 소원지의 수. 더 걸면 가장 오래된 것부터 내린다. */
+export const WISHES_KEPT = 24;
 export const STONES = 12;
 export const POUCHES = 12;
 /** 사람마다 세는 표에 남기는 사람 수. 다녀간 사람까지 넉넉히 담는다. */
@@ -45,6 +49,8 @@ const isStone = (value: unknown): value is Stone => isTuple(value, 4, 100) && is
 
 export const isLetter = (value: unknown): value is Letter =>
   isObject(value) && isText(value.text, LETTER_LIMIT) && isTime(value.at) && isId(value.key) && isText(value.name, NAME_LIMIT * 2) && isTint(value.tint);
+
+const isWish = (value: unknown): value is Wish => isLetter(value) && value.text.length <= PAPER_LIMIT && isCount((value as Fields & Letter).slot, WISHES_KEPT - 1);
 
 const isProfile = (value: unknown): value is Profile =>
   isObject(value) && isText(value.name, NAME_LIMIT * 2) && isFigure(value.figure) && isTint(value.tint) && isId(value.key) && typeof value.away === 'boolean';
@@ -96,6 +102,7 @@ export const isShared = (value: unknown): value is Shared =>
   isCount(value.cairn.round) &&
   isList(value.cairn.stones, STONES, isStone) &&
   (value.yut === null || isYut(value.yut)) &&
+  (value.wishes === undefined || isList(value.wishes, WISHES_KEPT, isWish)) &&
   (value.rooms === undefined || isRooms(value.rooms)) &&
   (value.bikes === undefined || isBikes(value.bikes)) &&
   (value.marks === undefined || (Array.isArray(value.marks) && value.marks.length === 4 && value.marks.every((mark) => isCount(mark, 1e9))));

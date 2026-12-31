@@ -13,6 +13,7 @@ export interface HudActions {
   onMap: () => void;
   onPhoto: () => void;
   onLetter: () => void;
+  onWish: () => void;
   onTour: () => void;
   onModels: () => void;
   onSky: () => void;
@@ -231,6 +232,7 @@ export class HudView {
       item('sun', '하늘 시간', actions.onSky),
       item('view', '풍경 감상', actions.onTour),
       item('model', '모형 감상', actions.onModels),
+      item('wish', '소원 적기', actions.onWish),
       item('letter', '편지 쓰기', actions.onLetter),
       item('pouch', '복주머니', actions.onPouches, this.pouches),
       large,

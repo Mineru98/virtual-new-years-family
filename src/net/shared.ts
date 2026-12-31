@@ -1,6 +1,6 @@
 import { spots, type Spot } from '../world/layout';
-import type { Counts, Letter, Shared, Vec3 } from './messages';
-import { COUNTS_KEPT, LETTERS_KEPT, ROOMS_KEPT } from './validate';
+import type { Counts, Letter, Shared, Vec3, Wish } from './messages';
+import { COUNTS_KEPT, LETTERS_KEPT, ROOMS_KEPT, WISHES_KEPT } from './validate';
 
 type Marks = NonNullable<Shared['marks']>;
 
@@ -14,6 +14,7 @@ export const newShared = (): Shared => ({
   bowls: {},
   cairn: { round: 0, stones: [] },
   yut: null,
+  wishes: [],
   rooms: {},
   bikes: {},
   marks: [0, 0, 0, 0],
@@ -49,6 +50,18 @@ function mergeBikes(a: Shared['bikes'] = {}, b: Shared['bikes'] = {}): NonNullab
   return Object.fromEntries(keys.map((key) => [key, a[key] && b[key] ? pick(a[key], b[key], a[key][4] - b[key][4]) : (a[key] ?? b[key])]));
 }
 
+/** 소원지를 모두 모아서 건 순서대로 늘어놓는다. 누가 떼어 낸 것은 떼어 낸 채로 둔다. */
+function mergeWishes(a: readonly Wish[] = [], b: readonly Wish[] = []): Wish[] {
+  const all = new Map<string, Wish>();
+  for (const { text, at, key, name, tint, slot } of [...a, ...b]) {
+    const id = letterId({ at, key });
+    const wish: Wish = { text, at, key, name, tint, slot };
+    const kept = all.get(id);
+    all.set(id, kept ? pick(kept, wish, Number(!kept.text) - Number(!text)) : wish);
+  }
+  return [...all.values()].sort((p, q) => p.at - q.at || (p.key < q.key ? -1 : 1)).slice(-WISHES_KEPT);
+}
+
 /** score가 큰 쪽. 같으면 내용으로 정해서, 누가 합쳐도 같은 쪽이 남는다. */
 function pick<T>(a: T, b: T, score: number): T {
   if (score !== 0) return score > 0 ? a : b;
@@ -71,6 +84,7 @@ export function mergeShared(a: Shared, b: Shared): Shared {
     bowls: mergeCounts(a.bowls, b.bowls),
     cairn: pick(a.cairn, b.cairn, size(a) - size(b)),
     yut: pick(a.yut, b.yut, step(a) - step(b)),
+    wishes: mergeWishes(a.wishes, b.wishes),
     rooms: mergeRooms(a.rooms, b.rooms),
     bikes: mergeBikes(a.bikes, b.bikes),
     marks: [Math.max(m[0], n[0]), Math.max(m[1], n[1]), Math.max(m[2], n[2]), Math.max(m[3], n[3])],
@@ -90,7 +104,7 @@ export function changeShared(shared: Shared, change: Partial<Shared>): Shared {
 
 export const sameShared = (a: Shared, b: Shared): boolean => JSON.stringify(mergeShared(a, a)) === JSON.stringify(mergeShared(b, b));
 
-export const letterId = ({ at, key }: Letter): string => `${at}:${key}`;
+export const letterId = ({ at, key }: Pick<Letter, 'at' | 'key'>): string => `${at}:${key}`;
 
 /** 같은 편지들을 가지고 있는지 견주는 숫자 */
 export function mailMark(letters: readonly Letter[]): number {

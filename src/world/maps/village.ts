@@ -16,6 +16,8 @@ export const village: WorldMap = {
     foodtruck: { x: 103, z: -30, heading: SEA },
     campfire: { x: 126, z: 34, heading: LAND },
     lanterns: { x: 137, z: 20, heading: SEA },
+    /** 주차장 끝의 소원나무 */
+    wishes: { x: 105, z: 36, heading: 0.5 },
     sparklers: { x: 121, z: -36, heading: SEA },
     fireworks: { x: 140, z: 48, heading: SEA },
     kite: { x: 137, z: -72, heading: SEA },
