@@ -252,6 +252,7 @@ export class MockWorld implements WorldApi {
   readonly clock: SkyClock = {
     value: 0,
     rate: 0,
+    gala: null,
     running: true,
     get elevation() {
       return (this.value - 1) * 0.35;

@@ -1,5 +1,6 @@
 import './styles.css';
 import './play.css';
+import './gala.css';
 import { load, save } from './game/settings';
 import { parseInvite } from './net/invite';
 import { figureIds, isFigure, tints } from './player/family';

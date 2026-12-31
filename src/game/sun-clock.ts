@@ -83,6 +83,8 @@ export class SunClock {
   shown = 0;
   held = false;
   private epoch = 0;
+  /** 새해 카운트다운 행사가 정한 하늘의 시간. 행사를 하는 동안 방의 시간은 멈춰 있다. */
+  private staged: number | null = null;
 
   constructor(private readonly sky: SkyClock) {}
 
@@ -108,10 +110,29 @@ export class SunClock {
     this.held = held;
   }
 
+  /** 새해 카운트다운 행사를 하는 동안 모든 방이 같은 하늘을 본다. now는 새해 0시를 0으로 하는 시각(초)이다. */
+  celebrate(now: number, value: number): void {
+    this.staged = value;
+    this.sky.gala = now;
+  }
+
+  /** 행사가 끝나면 별밤으로 이어진다. 같은 방의 사람은 모두 같은 때에 부르므로 epoch도 함께 커진다. */
+  disperse(): void {
+    if (this.staged === null) return;
+    this.staged = this.sky.gala = null;
+    this.epoch += 1;
+    this.held = false;
+    this.value = this.shown = HOUR.showEnd + 0.002;
+  }
+
+  get celebrating(): boolean {
+    return this.staged !== null;
+  }
+
   /** 누군가 시작하기를 기다리는 장면. 밤에는 드론쇼, 여명에는 해돋이이다. */
   get waiting(): 'show' | 'sunrise' | null {
     const { value } = this;
-    if (this.held) return null;
+    if (this.held || this.staged !== null) return null;
     if (value >= SHOW_WAIT_AT && value < SHOW_GO_AT) return 'show';
     return value >= WAIT_AT && value < GO_AT ? 'sunrise' : null;
   }
@@ -146,13 +167,13 @@ export class SunClock {
   /** 해가 떠오르는 순간을 0으로 하는 시간(초). 떠오르기 전이면 음수이다. 아직 여명 전이거나 하늘을 새로 고르는 중이면 null이다. */
   get sinceSunrise(): number | null {
     const { shown } = this;
-    if (!this.steady || shown < GO_AT) return null;
+    if (this.staged !== null || !this.steady || shown < GO_AT) return null;
     return ((shown - HOUR.sunrise) * (shown < HOUR.sunrise ? TO_SUNRISE : TO_MORNING)) / (shown < HOUR.sunrise ? HOUR.sunrise - GO_AT : HOUR.morning - HOUR.sunrise);
   }
 
   /** 화면에 보이는 드론쇼의 시간(초). 쇼를 하지 않거나 시간을 멈추면 null이다. 다시 감는 동안 스쳐 지나가는 것은 세지 않는다. */
   get show(): number | null {
-    return this.steady && !this.held ? showSeconds(this.shown) : null;
+    return this.staged === null && this.steady && !this.held ? showSeconds(this.shown) : null;
   }
 
   /** 화면에 보이는 시간이 실제 시간과 거의 같으면 true. 하늘을 새로 고르면 따라잡는 동안 false이다. */
@@ -161,6 +182,12 @@ export class SunClock {
   }
 
   update(dt: number, together: boolean): void {
+    if (this.staged !== null) {
+      this.shown = this.sky.value = this.staged;
+      this.sky.rate = 0;
+      this.sky.running = true;
+      return;
+    }
     const before = this.value;
     this.value = flow(before, dt, together, this.held);
     const flowed = this.shown + (this.value - before);

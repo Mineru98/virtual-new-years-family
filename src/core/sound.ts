@@ -304,9 +304,9 @@ export class Sound {
 
   /**
    * 새해 종. 아주 가까운 두 음을 함께 울려서 소리가 천천히 커졌다 작아지게 한다(맥놀이).
-   * near는 가까운 정도(0..1), grand는 함께 친 사람이 많을수록 커지는 값(0..1)이다. true는 1과 같다.
+   * near는 가까운 정도(0..1), grand는 함께 친 사람이 많을수록 커지는 값(0..1)이다. true는 1과 같다. size는 종의 크기이며 클수록 낮게 울린다.
    */
-  bell(near: number, grand: boolean | number): void {
+  bell(near: number, grand: boolean | number, size = 1): void {
     const { context } = this;
     if (!context || context.state !== 'running' || near < 0.01) return;
     const many = Math.max(0, Math.min(1, Number(grand)));
@@ -323,8 +323,8 @@ export class Sound {
     ];
     for (const [pitch, level, beat, decay] of partials) {
       const stretch = 1 + 0.25 * many;
-      this.chime(pitch, level * power, decay * stretch, 0, 0.012);
-      this.chime(pitch + beat, level * power * 0.72, decay * stretch, 0, 0.012);
+      this.chime(pitch / size, level * power, decay * stretch, 0, 0.012);
+      this.chime(pitch / size + beat, level * power * 0.72, decay * stretch, 0, 0.012);
     }
   }
 

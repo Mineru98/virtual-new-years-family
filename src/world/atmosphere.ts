@@ -102,6 +102,7 @@ export class Atmosphere implements SkyClock {
   value = 0;
   rate = 0;
   running = true;
+  gala: number | null = null;
   elevation = -0.2;
   readonly sunDirection = light.uSunDir.value;
 

@@ -33,6 +33,7 @@ export class LobbyView {
   private readonly submit: HTMLButtonElement;
   private readonly enterLabel: string;
   private readonly dawn: HTMLElement;
+  private readonly lead: HTMLElement;
   private readonly picker: LooksPicker;
   private readonly note = h('p', { class: 'lobby-note', attrs: { role: 'status' } });
 
@@ -54,13 +55,14 @@ export class LobbyView {
       options.onLook(next);
     });
     this.submit = h('button', { type: 'submit', class: 'primary', disabled: true }, '불러오는 중');
+    this.lead = h('p', { class: 'lobby-lead' }, invited ? '가족이 기다리고 있어요' : '온 가족이 휴대폰으로 모여 드론쇼와 첫 해를 함께 봐요');
     this.dawn = h('div', { class: 'dawn', attrs: { role: 'progressbar', 'aria-label': '불러오는 중', 'aria-valuemin': '0', 'aria-valuemax': '100' } }, h('i'));
     this.header = h(
       'header',
       {},
       h('h1', {}, h('span', {}, '가족'), ' 새해 해돋이'),
       this.dawn,
-      h('p', { class: 'lobby-lead' }, invited ? '가족이 기다리고 있어요' : '온 가족이 휴대폰으로 모여 드론쇼와 첫 해를 함께 봐요'),
+      this.lead,
     );
     this.panel = h(
       'div',
@@ -104,6 +106,16 @@ export class LobbyView {
     this.dawn.style.setProperty('--rise', String(Math.min(1, ratio)));
     this.dawn.setAttribute('aria-valuenow', String(percent));
     this.element.toggleAttribute('data-ready', ready);
+  }
+
+  /** 제목 아래의 한 줄을 바꾼다. */
+  set notice(text: string) {
+    if (this.lead.textContent !== text) this.lead.textContent = text;
+  }
+
+  /** 입장 버튼을 누른 것과 같다. 아직 불러오는 중이면 아무 일도 하지 않으므로 사람이 다시 눌러야 한다. */
+  go(): void {
+    this.submit.click();
   }
 
   /** 실행할 수 없을 때 까닭을 알려 주고 입장을 막는다. */

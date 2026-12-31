@@ -23,6 +23,7 @@ async function client({ relay, hash, storage }) {
   const { furnish } = await loader.load('/src/world/indoors/plan.ts');
   const { outward } = await loader.load('/src/world/indoors/site.ts');
   const { figureIds } = await loader.load('/src/player/family.ts');
+  const { setNewYearIn } = await loader.load('/src/game/new-year.ts');
   const frames = { count: 0, spent: 0, slowest: [] };
   const crossed = { midnight: 0, sunrise: 0 };
   let last = performance.now();
@@ -83,6 +84,14 @@ async function client({ relay, hash, storage }) {
       sky.choose('show');
       sky.value = MIDNIGHT - seconds * SHOW_RATE;
       session.sync.sendClock(sky.data);
+    },
+    /** 진짜 새해까지 seconds초 남은 때로 옮긴다. */
+    newYearIn: (seconds) => setNewYearIn(seconds),
+    /** 새해 카운트다운 행사가 어디까지 왔는지 알려 준다. */
+    gala() {
+      const { choice, crowd, photo, lit, over, view, center, bell } = app.debug.gala.debug;
+      const { x, z } = app.debug.walker.motion.position;
+      return { choice, others: crowd?.count ?? null, fans: crowd?.fans.size ?? 0, photo, lit, over, bell: bell !== null, invited: view.posterOpen, away: round(Math.hypot(x - center.x, z - center.z)), sky: app.debug.clock.celebrating, drones: window.game.world.clock.gala !== null, card: find('#ui .gala-card') !== null, pill: find('#ui .gala-pill').hidden ? '' : find('#ui .gala-pill').textContent };
     },
     /** 다른 가족의 목록에서 그 사람 옆으로 간다. */
     beside(id) {

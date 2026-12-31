@@ -29,6 +29,7 @@ import type { Action, Member, Stage } from './activity';
 import { areaAt } from './areas';
 import { Crew } from './crew';
 import type { EngineApi } from './host';
+import { Gala } from './gala';
 import { LobbyScene } from './lobby-scene';
 import { Marker } from './marker';
 import { ModelViewer } from './model-viewer';
@@ -87,7 +88,10 @@ export class Game {
   private readonly modelView: ModelView;
   private readonly lobbyScene: LobbyScene;
   private readonly travel: Travel;
+  private readonly gala: Gala;
   private models: ModelViewer | null = null;
+  /** 열려 있는 창을 닫는다. */
+  private closeSheet: (() => void) | null = null;
   private readonly subject: Subject;
   private readonly eye = new Vector3();
   private session: Session | null = null;
@@ -152,7 +156,10 @@ export class Game {
           this.enlarge(large);
           save('large', large ? '1' : '0');
         },
-        onGesture: (kind) => this.session?.play.gestures.play(kind),
+        onGesture: (kind) => {
+          this.session?.play.gestures.play(kind);
+          this.gala.gesture(kind);
+        },
         onJump: () => this.session?.play.jumps.jump(),
         onGuideEnd: () => this.marker.clear(),
       },
@@ -179,6 +186,22 @@ export class Game {
     engine.scene.add(this.me.group);
     this.lobbyScene = new LobbyScene(world, engine, lobby, this.me);
     this.walker.motion.position.copy(this.me.group.position);
+    this.gala = new Gala({
+      engine,
+      world,
+      sound,
+      hud: this.hud,
+      rig: this.rig,
+      walker: this.walker,
+      clock: this.clock,
+      me: this.me,
+      maker,
+      lobby,
+      ui: this.hud.overlay,
+      release: () => this.release(),
+      travel: (ready) => this.travel.gather(ready),
+      openPhoto: (image, names) => void this.openSheet((close) => photoResult(image, { names, date: new Date() }, close)),
+    });
     // 저녁에는 불빛이 켜진 바다를, 낮에는 해뜨기 전의 하늘을 보여 준다.
     this.clock.value = startHour(new Date()) === HOUR.dusk ? HOUR.night - 0.1 : 0.5;
     this.clock.snap();
@@ -274,6 +297,7 @@ export class Game {
       sync.setProfile({ away: document.hidden });
     });
     this.onShared(sync.shared, true);
+    this.gala.enter({ stage, play, room: roomName(invite) });
 
     const spawn = this.travel.standAt('spawn');
     this.walker.motion.place(spawn.x, spawn.z, spawn.heading);
@@ -304,6 +328,7 @@ export class Game {
       this.me.dress(figure, tint);
       if (name !== this.calledAs) this.hud.say(`같은 이름이 있어서 가족에게 '${name}'로 보여요.`);
       this.calledAs = name;
+      this.gala.dress();
       if (recolored) this.hud.say('다른 가족과 색이 겹쳐서 새 색으로 바꾸었어요.');
       this.showFamily();
     });
@@ -531,6 +556,16 @@ export class Game {
     this.show(this.hud.element);
   }
 
+  /** 무엇을 보고 있든 걸어 다니는 화면으로 돌아온다. */
+  private release(): void {
+    const { session } = this;
+    if (!session) return;
+    this.hud.closeMenus();
+    session.play.family.end();
+    this.closeSheet?.();
+    if (this.mode !== 'play') this.backToPlay();
+  }
+
   private startPhoto(): void {
     const { session, walker } = this;
     if (!session || this.mode !== 'play' || this.driving()) return;
@@ -599,14 +634,17 @@ export class Game {
     if (this.mode !== 'play') return false;
     const opener = document.activeElement;
     let open = true;
-    const element = build(() => {
+    const close = () => {
       if (!open) return;
       open = false;
+      this.closeSheet = null;
       this.mode = 'play';
       this.input.canMove = true;
       this.show(this.hud.element);
       this.hud.restoreFocus(opener);
-    });
+    };
+    const element = build(close);
+    this.closeSheet = close;
     this.leaveHud('sheet', element);
     (element.querySelector<HTMLElement>('input[type="text"], textarea') ?? element.querySelector<HTMLElement>('.primary:not(:disabled), .round'))?.focus({ preventScroll: true });
     return true;
@@ -632,6 +670,7 @@ export class Game {
 
   private update(dt: number, time: number): void {
     const { session } = this;
+    this.gala.update(dt);
     if (session) this.updatePlay(session, dt, time);
     else {
       this.clock.update(0, false);
@@ -672,7 +711,7 @@ export class Game {
     play.fireworks.update(dt);
     play.fleet.update(dt, time);
     moments.update(clock);
-    this.rig.interest = play.visits.here ? null : moments.watch(clock, motion.position);
+    this.rig.interest = play.visits.here ? null : (this.gala.watch(motion.position) ?? moments.watch(clock, motion.position));
     me.update(dt);
     crew.pose(dt, this.engine.camera.position);
     for (const activity of play.activities) activity.late?.(dt, time);
@@ -697,7 +736,8 @@ export class Game {
     const { clock } = this;
     const together = sync.peers.length > 0;
     clock.update(dt, together);
-    this.sound.setSky(clock.shown, !clock.held);
+    const { music } = this.gala;
+    this.sound.setSky(music ?? clock.shown, music !== null || !clock.held);
     this.sinceClock += dt;
     this.sinceReply += dt;
     this.sinceAwake += dt;
@@ -808,7 +848,7 @@ export class Game {
 
   /** 자동 시험과 개발 도구에서만 사용한다. */
   get debug() {
-    const { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me } = this;
-    return { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me };
+    const { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me, gala } = this;
+    return { mode, walker, rig, session, crew, clock, seats, hud, marker, input, me, gala };
   }
 }

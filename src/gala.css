@@ -1,0 +1,283 @@
+/* 새해 카운트다운 행사: 대문 광고를 겸한 초대장, 남은 시간, 단체 사진 */
+.gala-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: calc(var(--safe-top) + 6px) 14px var(--safe-bottom);
+  background: radial-gradient(circle at 50% 32%, rgb(196 34 48 / 0.72), rgb(40 6 18 / 0.9) 72%);
+  pointer-events: auto;
+  outline: none;
+  animation: gala-in 520ms ease-out both;
+}
+
+.gala-poster[data-gone] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease-out;
+}
+
+@keyframes gala-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+.gala-sheet {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 400px);
+  box-sizing: border-box;
+  padding: 18px 22px 20px;
+  border: 1px solid rgb(255 207 107 / 0.75);
+  border-radius: 26px;
+  outline: 1px solid rgb(255 207 107 / 0.3);
+  outline-offset: -8px;
+  background: linear-gradient(#a81626, #7a0d1c 60%, #560a18);
+  box-shadow: 0 22px 60px rgb(20 2 8 / 0.6);
+  color: #fff3dc;
+  text-align: center;
+}
+
+.gala-sheet p,
+.gala-sheet h2,
+.gala-sheet ul {
+  margin: 0;
+}
+
+.gala-year {
+  color: #ffd98a;
+  font-size: calc(15 * var(--u));
+  letter-spacing: 0.08em;
+}
+
+.gala-art svg {
+  display: block;
+  width: min(62%, 210px, 27vh);
+  margin: 0 auto;
+}
+
+.gala-text {
+  display: grid;
+  gap: 8px;
+}
+
+.gala-sheet h2 {
+  font-family: var(--title);
+  font-size: clamp(27px, 7.8vw, 34px);
+  font-weight: 400;
+  line-height: 1.22;
+}
+
+.gala-clock {
+  color: #ffd98a;
+  font-family: var(--title);
+  font-size: clamp(38px, 11vw, 50px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+}
+
+.gala-lead {
+  font-size: calc(15.5 * var(--u));
+  line-height: 1.5;
+  text-wrap: pretty;
+  word-break: keep-all;
+}
+
+.gala-sheet ul {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  color: #ffdfae;
+  font-size: calc(14.5 * var(--u));
+  list-style: none;
+}
+
+.gala-actions {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.gala-actions .secondary {
+  border-color: rgb(255 217 138 / 0.6);
+  background: rgb(60 6 18 / 0.45);
+  color: #fff3dc;
+}
+
+.gala-pill {
+  position: absolute;
+  inset: calc(var(--safe-top) + 62px) 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100% - 150px);
+  margin: 0 auto;
+}
+
+.gala-pill[hidden] {
+  display: none;
+}
+
+.gala-pill p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 7px 16px;
+  border: 1px solid rgb(255 207 107 / 0.55);
+  border-radius: 20px;
+  background: rgb(110 14 28 / 0.78);
+  color: #fff3dc;
+  font-size: calc(14.5 * var(--u));
+}
+
+.gala-pill b {
+  color: #ffd98a;
+  font-family: var(--title);
+  font-size: calc(20 * var(--u));
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.gala-crowd {
+  color: #ffdfae;
+}
+
+.gala-turn {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--glass);
+  color: var(--text);
+  font-size: calc(14 * var(--u));
+  pointer-events: auto;
+}
+
+.gala-card {
+  position: absolute;
+  inset: auto auto calc(var(--safe-bottom) + 150px) var(--safe-left);
+  width: 116px;
+  padding: 6px 6px 0;
+  background: #f7f0e3;
+  box-shadow: 0 10px 30px rgb(5 6 18 / 0.5);
+  color: var(--ink);
+  pointer-events: auto;
+  transform: rotate(-3deg);
+  animation: gala-card 700ms ease-out both;
+}
+
+@keyframes gala-card {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) rotate(5deg);
+  }
+}
+
+.gala-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+
+.gala-open img {
+  display: block;
+  width: 100%;
+}
+
+.gala-open span {
+  display: block;
+  padding: 6px 0 8px;
+  font-size: 13.5px;
+}
+
+.gala-close {
+  position: absolute;
+  inset: -14px -14px auto auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--glass-solid);
+  color: var(--text);
+}
+
+.gala-close .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* 가로로 든 휴대폰에서는 그림을 왼쪽에 둔다. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .gala-sheet {
+    grid-template: 'year text' auto 'art text' 1fr 'actions text' auto / 210px 1fr;
+    width: min(100%, 700px);
+    padding: 14px 22px;
+    text-align: left;
+  }
+
+  .gala-year {
+    grid-area: year;
+    text-align: center;
+  }
+
+  .gala-art {
+    grid-area: art;
+    align-self: center;
+  }
+
+  .gala-text {
+    grid-area: text;
+    align-self: center;
+  }
+
+  .gala-actions {
+    grid-area: actions;
+  }
+
+  .gala-sheet h2 {
+    font-size: 25px;
+  }
+
+  .gala-clock {
+    font-size: 36px;
+  }
+
+  .gala-actions :is(.primary, .secondary) {
+    height: 44px;
+    font-size: 15px;
+  }
+
+  .gala-pill {
+    top: var(--safe-top);
+  }
+
+  .gala-card {
+    bottom: calc(var(--safe-bottom) + 96px);
+    width: 128px;
+  }
+}
+
+@media (max-height: 740px) and (orientation: portrait) {
+  .gala-sheet ul {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gala-poster,
+  .gala-card {
+    animation: none;
+  }
+}

@@ -33,7 +33,7 @@ const FINALE = 9;
 const turn = new Quaternion();
 
 /** 종소리가 퍼지는 금빛 고리 */
-function createRing() {
+export function createRing() {
   const clock = { value: 10 };
   const power = { value: 1 };
   const ring = new Mesh(

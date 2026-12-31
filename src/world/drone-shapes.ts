@@ -277,10 +277,10 @@ function clock(pen: Pen): void {
   }
 }
 
-const countdown = (left: number) => (pen: Pen): void => {
-  const warm = ramp(['#ff4a4a', '#ff9a3d', '#ffe27a', '#ffffff'], (left - 1) / 9);
-  for (const r of [28.5, 30]) pen.circle(0, 0, r, { gap: 0.8, color: (x, y) => ((Math.atan2(x, y) + TAU) % TAU < (left / 10) * TAU ? warm : '#2a3f8a') });
-  letters(pen, String(left), left === 10 ? 35 : 40, 0, 6, 4.2, () => warm, { gap: 0.8 });
+const countdown = (left: number, from = 10) => (pen: Pen): void => {
+  const warm = ramp(['#ff4a4a', '#ff9a3d', '#ffe27a', '#ffffff'], Math.min(9, left - 1) / 9);
+  for (const r of [28.5, 30]) pen.circle(0, 0, r, { gap: 0.8, color: (x, y) => ((Math.atan2(x, y) + TAU) % TAU < (left / from) * TAU ? warm : '#2a3f8a') });
+  letters(pen, String(left), left >= 10 ? 35 : 40, 0, 6, 4.2, () => warm, { gap: 0.8 });
 };
 
 function burst(pen: Pen): void {
@@ -437,3 +437,100 @@ export const program: readonly Formation[] = [
   { name: '하트', at: 219, travel: 3.4, move: 'beat', draw: heart },
   { name: '착륙', at: 227.5, travel: 7.5, move: 'launch', draw: barge },
 ];
+
+// 새해 카운트다운 행사
+
+/** 다른 그림을 작게 줄여서 한쪽에 놓는다. 드론의 간격은 그대로이다. */
+function small(pen: Pen, draw: (pen: Pen) => void, size: number, x: number, y: number, z = 0): void {
+  const inner = new Pen(pen.loose / size);
+  draw(inner);
+  for (const dot of inner.dots) pen.dots.push({ ...dot, x: dot.x * size + x, y: dot.y * size + y, z: dot.z * size + z });
+}
+
+/** 하늘에 떠 있는 시계. 4:00처럼 남은 시간을 보여 준다. */
+const minutes = (left: number) => (pen: Pen): void => {
+  const color = (x: number, y: number) => ramp(['#ff7a2e', '#ffc04a', '#fff3c8'], (y + 15 + x * 0.1) / 30);
+  const text = `${left} 00`;
+  letters(pen, text, 28, 1, 5, 3.4, color, { gap: 0.85 });
+  const strokes = write(text, 28);
+  const first = write(String(left), 28).length;
+  const edge = (list: readonly (readonly Point[])[], pick: (...values: number[]) => number) => pick(...list.flat().map(([x]) => x));
+  const middle = (edge(strokes.slice(0, first), Math.max) + edge(strokes.slice(first), Math.min)) / 2;
+  for (const y of [-4.6, 6.6]) for (const r of [2, 1.2, 0.4]) pen.circle(middle, y, r, { gap: 0.7, color });
+  for (const y of [-21, 23]) pen.line([[-36, y], [36, y]], { gap: 1.1, color: '#ff5a4a', q: 0.95 });
+  stars(pen, 47, 28, 90);
+};
+
+/** 붉은 해 안에 서 있는 양 */
+function sunSheep(pen: Pen): void {
+  small(pen, sheep, 0.84, 0, -0.5);
+  for (const r of [27, 28.6]) pen.circle(0, 0, r, { gap: 0.7, color: (_x, y) => ramp(['#ff2030', '#ff5a2a', '#ffb53d'], (y + 28) / 56), z: 3 });
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * TAU;
+    pen.line([[Math.cos(a) * 31, Math.sin(a) * 31], [Math.cos(a) * (i % 2 ? 35 : 39), Math.sin(a) * (i % 2 ? 35 : 39)]], { gap: 0.95, color: i % 2 ? '#ff6a3a' : '#ffd45e', z: 3, q: 0.6 });
+  }
+}
+
+/** 붉은 양과 2027 */
+function yearSheep(pen: Pen): void {
+  small(pen, sheep, 0.74, 1, 8.5);
+  const gold = (x: number, y: number) => ramp(['#ff8a2e', '#ffc93f', '#fff3c0'], (y + 8 + x * 0.08) / 16);
+  pen.place(0, 0);
+  letters(pen, '2027', 15.5, -19.5, 3, 1.7, gold, { gap: 0.8, z: 4, q: 0.3 });
+  stars(pen, 44, 29, 90);
+}
+
+/** 나란히 선 양 가족 */
+function flock(pen: Pen): void {
+  small(pen, sheep, 0.66, -17, 3.4);
+  small(pen, sheep, 0.5, 14, 0.1);
+  small(pen, sheep, 0.34, 34.5, -3.2);
+  for (const [x, y, size] of [[-2, 24, 0.13], [22, 18, 0.1], [36, 12, 0.08]] as const) small(pen, heart, size, x, y, 4);
+  waves(pen, -17, 2, ['#1f9a5a', '#7be08a', '#1f9a5a'], 46);
+}
+
+/** 60초부터 5초씩, 15초부터 1초씩 하늘에서 센다. */
+const lasts = [60, 55, 50, 45, 40, 35, 30, 25, 20, ...Array.from({ length: 15 }, (_, i) => 15 - i)];
+
+/**
+ * 새해 카운트다운 행사의 드론쇼. 시각은 새해 0시를 0으로 하는 초이다. 사람들이 모일 때부터 드론이 남은 시간을 그리고,
+ * 0시에는 하늘에서 터진 뒤 붉은 양이 떠오른다. 곡은 -150초에 시작하고 0초와 64초, 128초에 새해 대목이 온다.
+ */
+export const gala: readonly Formation[] = [
+  { name: '모이는 빛', at: -400, travel: 0.1, move: 'spin', power: 0.35, solid: 25, draw: globe },
+  { name: '빛', at: -284, travel: 1, move: 'spin', power: 0.35, solid: 25, draw: globe },
+  { name: '청사초롱', at: -272, travel: 4.4, move: 'swing', solid: 9, draw: lanterns },
+  { name: '복주머니', at: -258, travel: 4, move: 'sway', power: 0.7, solid: 14, draw: pouch },
+  { name: '4:00', at: -244, travel: 3.6, move: 'still', draw: minutes(4) },
+  { name: '2026 고마웠어요', at: -232, travel: 4.4, move: 'still', draw: farewell },
+  { name: '방패연', at: -216, travel: 4.2, move: 'kite', draw: kite },
+  { name: '동백꽃', at: -201, travel: 4, move: 'bloom', draw: camellia },
+  { name: '3:00', at: -184, travel: 3.6, move: 'still', draw: minutes(3) },
+  { name: '등대', at: -172, travel: 4.2, move: 'beam', solid: 5, draw: lighthouse },
+  { name: '떠오르는 빛', at: -153, travel: 5, move: 'spin', power: 0.35, solid: 25, draw: globe },
+  { name: '광안대교', at: -138, travel: 4.6, move: 'sway', power: 0.34, draw: bridge },
+  { name: '2:00', at: -124, travel: 3.6, move: 'still', draw: minutes(2) },
+  { name: '고래', at: -112, travel: 4.2, move: 'leap', draw: whale },
+  { name: '갈매기', at: -99, travel: 4.2, move: 'flap', draw: gulls },
+  { name: '가족', at: -86.5, travel: 4.6, move: 'walk', draw: family },
+  { name: '시계', at: -73, travel: 4, move: 'clock', draw: clock },
+  ...lasts.map((left): Formation => ({ name: String(left), at: -left - (left > 15 ? 0.7 : 0), travel: left > 15 ? 1.3 : 0.42, move: 'still', draw: countdown(left, left > 10 ? 60 : 10) })),
+  { name: '새해 0시', at: 0, travel: 0.9, move: 'burst', draw: burst },
+  { name: '2027', at: 1.6, travel: 2.4, move: 'sway', power: 0.42, draw: newYear },
+  { name: '붉은 양', at: 11, travel: 4.2, move: 'sway', power: 0.5, solid: 12, draw: sheep },
+  { name: '해 속의 양', at: 37, travel: 3.8, move: 'sway', power: 0.36, draw: sunSheep },
+  { name: '새해 복 많이 받으세요', at: 52, travel: 4, move: 'still', draw: greeting },
+  { name: '두 번째 축포', at: 64, travel: 1.2, move: 'burst', draw: burst },
+  { name: '붉은 양의 해 2027', at: 65.6, travel: 3, move: 'sway', power: 0.36, draw: yearSheep },
+  { name: '양 가족', at: 84, travel: 4.2, move: 'sway', power: 0.3, draw: flock },
+  { name: '복', at: 100, travel: 3.8, move: 'sway', power: 0.7, solid: 14, draw: pouch },
+  { name: '하트', at: 114, travel: 3.4, move: 'beat', draw: heart },
+  { name: '세 번째 축포', at: 128, travel: 1.2, move: 'burst', draw: burst },
+  { name: '다시 붉은 양', at: 129.6, travel: 3.4, move: 'sway', power: 0.62, solid: 12, draw: sheep },
+  { name: '첫 해', at: 150, travel: 3.8, move: 'rise', draw: sunrise },
+  { name: '인사', at: 165, travel: 4, move: 'still', draw: greeting },
+  { name: '마지막 양', at: 182, travel: 3.6, move: 'sway', power: 0.36, draw: yearSheep },
+];
+
+/** 행사의 드론이 켜지고 꺼지는 때(초) */
+export const GALA_LIT = [-284, 203] as const;

@@ -55,6 +55,8 @@ export interface SkyClock {
   /** 해의 고도(라디안). 수평선 아래이면 음수이다. */
   readonly elevation: number;
   readonly sunDirection: Vector3;
+  /** 새해 카운트다운 행사를 하는 동안, 새해 0시를 0으로 하는 시각(초). 이때는 드론이 행사의 그림을 그린다. 행사가 없으면 null이다. */
+  gala: number | null;
 }
 
 export interface ParticleOptions {

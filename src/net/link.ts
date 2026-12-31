@@ -10,10 +10,13 @@ import { openRelay, type Relay } from './relay';
 import { isStream, type RoomState, type Stream, type Transport, type TransportEvents } from './transport';
 import { isCount, isId, isMessage, isObject, isSignal, type Signal } from './validate';
 
-const RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
 
 /** 개발 서버와 자동 시험에서는 ?relay=ws://...로 다른 서버를 쓸 수 있다. 방에 들어가면 주소가 바뀌므로 미리 읽어 둔다. */
 const custom = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('relay') : null;
+
+/** 사람들이 처음 만나는 서버들 */
+export const RELAYS: string[] = custom ? [custom] : PUBLIC;
 
 /** 들어오자마자 누가 있는지 물어보고 대답을 기다리는 시간. 서버가 멀면 그만큼 더 기다린다. */
 const LISTEN_MS = 1000;
@@ -126,7 +129,7 @@ const before = (a: Placed, b: Placed): boolean => (a.t !== b.t ? a.t < b.t : a.r
  */
 export function openLink(invite: Invite, options: Partial<LinkOptions> = {}): Transport {
   const {
-    urls = custom ? [custom] : RELAYS,
+    urls = RELAYS,
     page = browserPage,
     Socket = WebSocket,
     Peer = typeof RTCPeerConnection === 'undefined' ? null : RTCPeerConnection,

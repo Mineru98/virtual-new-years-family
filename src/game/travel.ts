@@ -91,7 +91,12 @@ export class Travel {
     if (this.leaving()) this.jump(this.standAt(spot));
   }
 
-  private jump({ x, z, heading }: Standing, floor = 0): void {
+  /** 새해 행사의 광장으로 간다. 타고 있던 것에서 내린다. ready는 화면이 어두워진 사이에 부른다. */
+  gather(ready: () => void): void {
+    this.jump(this.standAt('view'), 0, ready);
+  }
+
+  private jump({ x, z, heading }: Standing, floor = 0, ready?: () => void): void {
     const { hud, walker, world, rig, dropEverything } = this.parts;
     hud.blink(() => {
       dropEverything();
@@ -99,6 +104,7 @@ export class Travel {
       walker.motion.place(x, z, heading);
       rig.face(heading, -0.05);
       rig.snap();
+      ready?.();
     });
   }
 

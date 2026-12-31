@@ -51,7 +51,7 @@ export class Pen {
   private shift: Point3 = [0, 0, 0];
   private size = 1;
 
-  constructor(private readonly loose: number) {}
+  constructor(readonly loose: number) {}
 
   /** 그다음에 그리는 것을 옮기고 키운다. */
   place(x: number, y: number, z = 0, size = 1): this {

@@ -186,7 +186,8 @@ export class FamilyPhoto implements Activity {
     stage.world.light('photo', probe, '#ffd9ad', LAMP * level * dark, 7.5);
   }
 
-  private end(): void {
+  /** 찍던 사진을 그만둔다. */
+  end(): void {
     const { stage } = this;
     if (!this.session) return;
     this.session = null;

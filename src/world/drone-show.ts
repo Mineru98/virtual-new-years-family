@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, DataTexture, FloatType, Matrix3, NearestFilter, Points, RGBAFormat, ShaderMaterial, UnsignedByteType, Vector3 } from 'three';
 import { REFLECT_LAYER, type Engine } from '../core/engine';
 import { Pen, type Dot } from './drone-pen';
-import { MOVE, program, type Formation } from './drone-shapes';
+import { gala, GALA_LIT, MOVE, program, type Formation } from './drone-shapes';
 import { map } from './layout';
 import type { SkyClock } from './api';
 import { airChunk, light, outputChunk, panoChunk } from './light';
@@ -18,11 +18,13 @@ export class DroneShow {
   private readonly count: number;
   /** 드론의 불빛. 시간을 멈추면 1초 안에 꺼진다. */
   private power = 0;
+  private readonly usual: Score;
+  /** 새해 카운트다운 행사의 그림. 행사가 다가오면 화면이 멈칫하지 않게 조금씩 준비한다. */
+  private readonly feast: { work: Generator<void, Score> | null; score: Score | null } = { work: null, score: null };
 
   constructor(engine: Engine) {
     const count = (this.count = engine.quality.drones);
-    const { positions, colors } = arrange(count);
-    const options = { minFilter: NearestFilter, magFilter: NearestFilter };
+    this.usual = finish(arrange(program, count));
     const seeds = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) seeds.set([i + 0.5, (i * 0.754877) % 1, (i * 0.569840) % 1], i * 3);
     const geometry = new BufferGeometry();
@@ -36,8 +38,8 @@ export class DroneShow {
       ...glowBlending,
       uniforms: {
         ...light,
-        uSpots: { value: texture(positions, count, FloatType, options) },
-        uColors: { value: texture(colors, count, UnsignedByteType, options) },
+        uSpots: { value: this.usual.spots },
+        uColors: { value: this.usual.colors },
         uFrame: { value: new Matrix3().set(right.x, 0, front.x, right.y, 1, front.y, right.z, 0, front.z) },
         uCenter: { value: new Vector3(stage.x, stage.y, stage.z) },
         uSize: { value: stage.width / 116 },
@@ -74,20 +76,52 @@ void main() {
   }
 
   /** 하늘의 시간에 맞는 그림을 고른다. 쇼를 하지 않거나 시간이 흐르지 않으면 드론은 하늘에 남지 않는다. */
-  update({ value, running }: SkyClock, dt: number): void {
+  update({ value, running, gala: feast }: SkyClock, dt: number): void {
+    if (feast !== null) {
+      this.celebrate(feast, dt);
+      return;
+    }
     const s = showSeconds(value);
     this.power = s === null ? Number(running) : Math.max(0, Math.min(1, this.power + (running ? dt : -dt) * 1.2));
     this.points.visible = s !== null && this.power > 0;
     if (s === null || this.power === 0) return;
+    this.draw(program, this.usual, s, s);
+  }
+
+  /** 행사의 그림을 준비한다. 한 번에 몇 ms씩만 일한다. 다 되었으면 true이다. */
+  prepareGala(budget = 7): boolean {
+    const { feast } = this;
+    if (feast.score) return true;
+    feast.work ??= arrange(gala, this.count);
+    const until = performance.now() + budget;
+    do {
+      const step = feast.work.next();
+      if (step.done) feast.score = step.value;
+    } while (!feast.score && performance.now() < until);
+    return feast.score !== null;
+  }
+
+  private celebrate(now: number, dt: number): void {
+    const lit = this.prepareGala() && now > GALA_LIT[0] && now < GALA_LIT[1];
+    this.power = Math.max(0, Math.min(1, this.power + (lit ? dt : -dt) * 0.6));
+    const { score } = this.feast;
+    this.points.visible = score !== null && this.power > 0;
+    // 반짝임에 쓰는 시간은 음수가 되지 않게 옮긴다.
+    if (score && this.power > 0) this.draw(gala, score, now, now + 500);
+  }
+
+  private draw(program: readonly Formation[], { spots, colors }: Score, s: number, twinkle: number): void {
     let to = program.length - 1;
     while (to > 0 && program[to].at > s) to--;
     const from = Math.max(0, to - 1);
     const a = program[from];
     const b = program[to];
-    const { uRows, uMoves, uFrom, uTo, uPower } = this.material.uniforms;
+    const { uSpots, uColors, uRows, uMoves, uFrom, uTo, uPower } = this.material.uniforms;
+    uSpots.value = spots;
+    uColors.value = colors;
     uPower.value = this.power;
     uRows.value.set(from, to, Math.min(1, (s - b.at) / b.travel));
-    uMoves.value.set(MOVE[a.move], MOVE[b.move], s);
+    uMoves.value.set(MOVE[a.move], MOVE[b.move], twinkle);
     uFrom.value.set(s - a.at, a.power ?? 0, a.solid ?? 0);
     uTo.value.set(s - b.at, b.power ?? 0, b.solid ?? 0);
   }
@@ -97,11 +131,25 @@ void main() {
   }
 }
 
-function texture(data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>, width: number, type: typeof FloatType | typeof UnsignedByteType, options: object): DataTexture {
-  const map_ = new DataTexture(data, width, program.length, RGBAFormat, type);
-  Object.assign(map_, options);
+/** 한 편의 쇼를 적어 둔 텍스처. 가로가 드론, 세로가 그림이다. */
+interface Score {
+  spots: DataTexture;
+  colors: DataTexture;
+}
+
+function texture(data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>, width: number, rows: number, type: typeof FloatType | typeof UnsignedByteType): DataTexture {
+  const map_ = new DataTexture(data, width, rows, RGBAFormat, type);
+  Object.assign(map_, { minFilter: NearestFilter, magFilter: NearestFilter });
   map_.needsUpdate = true;
   return map_;
+}
+
+/** 나누어 하던 일을 끝까지 한다. */
+function finish<T>(work: Generator<void, T>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
 }
 
 const DENSEST = 0.6;
@@ -133,13 +181,13 @@ function sketch({ draw }: Formation, count: number): Dot[] {
   return last.filter((_, i) => i === 0 || Math.floor((i * count) / length) !== Math.floor(((i - 1) * count) / length)).slice(0, count);
 }
 
-/** 그림마다 드론의 자리를 정한다. 앞의 그림에서 가까이 있던 드론끼리 가까운 자리로 가게 해서 길이 엉키지 않는다. */
-function arrange(count: number): { positions: Float32Array<ArrayBuffer>; colors: Uint8Array<ArrayBuffer> } {
+/** 그림마다 드론의 자리를 정한다. 앞의 그림에서 가까이 있던 드론끼리 가까운 자리로 가게 해서 길이 엉키지 않는다. 그림 하나를 마칠 때마다 쉰다. */
+function* arrange(program: readonly Formation[], count: number): Generator<void, Score> {
   const rows = program.length;
   const positions = new Float32Array(count * rows * 4);
   const colors = new Uint8Array(count * rows * 4);
   const pairs = new Pairs(count);
-  program.forEach((formation, row) => {
+  for (const [row, formation] of program.entries()) {
     const dots = sketch(formation, count);
     // 남는 드론은 불을 끄고 다른 드론 곁에 머문다.
     const lit = dots.length;
@@ -157,8 +205,9 @@ function arrange(count: number): { positions: Float32Array<ArrayBuffer>; colors:
       colors[at + 2] = color;
       colors[at + 3] = Math.round(q * 255);
     }
-  });
-  return { positions, colors };
+    yield;
+  }
+  return { spots: texture(positions, count, rows, FloatType), colors: texture(colors, count, rows, UnsignedByteType) };
 }
 
 /** 앞 그림의 드론과 다음 그림의 점을 짝짓는다. 두 무리를 같은 방향으로 반씩 나누어 가면 가까운 것끼리 만난다. */
