@@ -1584,6 +1584,10 @@ textarea.wish-paper {
   text-align: center;
 }
 
+textarea.wish-paper::placeholder {
+  color: var(--ink-soft);
+}
+
 .wish-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

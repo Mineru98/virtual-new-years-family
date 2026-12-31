@@ -156,7 +156,7 @@ export class WishPapers {
     context.fillStyle = INK;
     context.textBaseline = 'middle';
     context.textAlign = 'center';
-    let size = 64;
+    let size = 92;
     let lines: string[];
     do {
       size -= 4;
@@ -164,9 +164,9 @@ export class WishPapers {
       lines = wrap(text, (line) => context.measureText(line).width <= width - 26);
     } while (lines.length * size * 0.98 > 124 && size > 24);
     lines.forEach((line, i) => context.fillText(line, x + width / 2, y + 84 + (i - (lines.length - 1) / 2) * size * 0.98));
-    context.font = `27px ${HANDWRITING}`;
+    context.font = `36px ${HANDWRITING}`;
     context.textAlign = 'right';
-    context.fillText(name, x + width - 14, y + height - 20, width - 80);
+    context.fillText(name, x + width - 14, y + height - 22, width - 80);
     this.ink.needsUpdate = true;
   }
 
