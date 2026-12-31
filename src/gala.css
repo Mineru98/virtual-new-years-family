@@ -263,12 +263,13 @@
   height: 18px;
 }
 
-/* 가로로 든 휴대폰에서는 그림을 왼쪽에 둔다. */
-@media (max-height: 560px) and (orientation: landscape) {
+/* 가로로 넓고 짧은 화면에서는 그림과 버튼을 왼쪽에 둔다. */
+@media (max-height: 820px) and (min-width: 640px) and (orientation: landscape) {
   .gala-sheet {
-    grid-template: 'year text' auto 'art text' 1fr 'actions text' auto / 210px 1fr;
-    width: min(100%, 700px);
-    padding: 14px 22px;
+    grid-template: 'year text' auto 'art text' 1fr 'actions text' auto / 232px 1fr;
+    gap: 10px 26px;
+    width: min(100%, 720px);
+    padding: 16px 26px;
     text-align: left;
   }
 
@@ -290,7 +291,9 @@
   .gala-actions {
     grid-area: actions;
   }
+}
 
+@media (max-height: 560px) and (orientation: landscape) {
   .gala-sheet h2 {
     font-size: 25px;
   }
