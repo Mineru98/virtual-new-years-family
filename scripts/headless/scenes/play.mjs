@@ -212,7 +212,7 @@ export default async function play(kit) {
       const writers = people.slice(0, wishes.length);
       await Promise.all(writers.map((side) => press(side, '소원 적어 걸기', 12)));
       await Promise.all(writers.map((side, i) => side.type('.wish-paper', wishes[i])));
-      await Promise.all(writers.map((side) => side.press('소원나무에 걸기')));
+      await Promise.all(writers.map((side) => side.press('나무에 걸기')));
       const same = (all) => all.every(({ shared }) => JSON.stringify(shared.wishes) === JSON.stringify(all[0].shared.wishes));
       await until('동시에 건 소원이 모두에게 똑같이 걸린다', (all) => same(all) && wishes.every((wish) => all[0].shared.wishes.some(({ text }) => text === wish)), 10);
       await until('소원을 건 뒤에 다시 논다', standing, 12);

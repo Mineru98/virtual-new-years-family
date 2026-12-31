@@ -79,7 +79,7 @@ export class WishTree implements Activity {
   write(): void {
     this.stage.open((close) =>
       wishPaper({
-        count: this.hung.length,
+        hung: this.hung.length > 0,
         tint: this.stage.sync.me.tint,
         onHang: (text) => {
           close();

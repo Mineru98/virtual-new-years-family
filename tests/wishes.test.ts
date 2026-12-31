@@ -65,7 +65,7 @@ describe('소원나무', () => {
   const write = (side: Side, text: string) => {
     side.press('소원 적어 걸기');
     side.ui.querySelector<HTMLTextAreaElement>('.wish-paper')!.value = text;
-    side.press('소원나무에 걸기');
+    side.press('나무에 걸기');
   };
   const hung = (side: Side) => (side.sync.shared.wishes ?? []).filter(({ text }) => text);
 
@@ -110,7 +110,7 @@ describe('소원나무', () => {
     const { people, run } = createFamily(2);
     people[0].play.wishes.write();
     people[0].ui.querySelector<HTMLTextAreaElement>('.wish-paper')!.value = '새 친구 사귀기';
-    people[0].press('소원나무에 걸기');
+    people[0].press('나무에 걸기');
     run(1);
     expect(hung(people[1])).toHaveLength(1);
     expect(people[0].rig.shot).toBeNull();

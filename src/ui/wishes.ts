@@ -5,8 +5,8 @@ import { paperOf } from './people';
 import { sheet } from './sheets';
 
 interface PaperOptions {
-  /** 지금 걸려 있는 소원지의 수 */
-  count: number;
+  /** 걸려 있는 소원지가 있으면 true */
+  hung: boolean;
   tint: number;
   onHang: (text: string) => void;
   onRead: () => void;
@@ -14,7 +14,7 @@ interface PaperOptions {
 }
 
 /** 내 색의 소원지에 소원을 적는다. */
-export function wishPaper({ count, tint, onHang, onRead, onClose }: PaperOptions): HTMLElement {
+export function wishPaper({ hung, tint, onHang, onRead, onClose }: PaperOptions): HTMLElement {
   const input = h('textarea', { class: 'handwriting wish-paper', maxLength: PAPER_LIMIT, enterKeyHint: 'done', placeholder: '새해 소원을 적어 보세요', attrs: { 'aria-label': '소원', autocomplete: 'off' } });
   input.style.background = paperOf(tint);
   const left = h('small', { attrs: { 'aria-live': 'off' } });
@@ -33,8 +33,8 @@ export function wishPaper({ count, tint, onHang, onRead, onClose }: PaperOptions
     hang();
   });
   measure();
-  const read = count > 0 && h('button', { type: 'button', class: 'secondary', onclick: onRead }, `걸린 소원 ${count}개`);
-  return sheet({ title: '소원 적기', body: h('div', { class: 'wish-writer' }, input, left), extra: read || undefined, action: { label: '소원나무에 걸기', run: hang }, onClose });
+  const read = hung && h('button', { type: 'button', class: 'secondary', onclick: onRead }, '모두 읽기');
+  return sheet({ title: '소원 적기', body: h('div', { class: 'wish-writer' }, input, left), extra: read || undefined, action: { label: '나무에 걸기', run: hang }, onClose });
 }
 
 interface WishReaderOptions {
