@@ -489,8 +489,8 @@ function flock(pen: Pen): void {
   waves(pen, -17, 2, ['#1f9a5a', '#7be08a', '#1f9a5a'], 46);
 }
 
-/** 60초부터 5초씩, 15초부터 1초씩 하늘에서 센다. */
-const lasts = [60, 55, 50, 45, 40, 35, 30, 25, 20, ...Array.from({ length: 15 }, (_, i) => 15 - i)];
+/** 마지막 1분은 1초마다 하늘에서 센다. */
+const lasts = Array.from({ length: 60 }, (_, i) => 60 - i);
 
 /**
  * 새해 카운트다운 행사의 드론쇼. 시각은 새해 0시를 0으로 하는 초이다. 사람들이 모일 때부터 드론이 남은 시간을 그리고,
@@ -514,7 +514,7 @@ export const gala: readonly Formation[] = [
   { name: '갈매기', at: -99, travel: 4.2, move: 'flap', draw: gulls },
   { name: '가족', at: -86.5, travel: 4.6, move: 'walk', draw: family },
   { name: '시계', at: -73, travel: 4, move: 'clock', draw: clock },
-  ...lasts.map((left): Formation => ({ name: String(left), at: -left - (left > 15 ? 0.7 : 0), travel: left > 15 ? 1.3 : 0.42, move: 'still', draw: countdown(left, left > 10 ? 60 : 10) })),
+  ...lasts.map((left): Formation => ({ name: String(left), at: left === 60 ? -62 : -left, travel: left === 60 ? 2.6 : 0.42, move: 'still', draw: countdown(left, left > 10 ? 60 : 10) })),
   { name: '새해 0시', at: 0, travel: 0.9, move: 'burst', draw: burst },
   { name: '2027', at: 1.6, travel: 2.4, move: 'sway', power: 0.42, draw: newYear },
   { name: '붉은 양', at: 11, travel: 4.2, move: 'sway', power: 0.5, solid: 12, draw: sheep },

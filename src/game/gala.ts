@@ -61,6 +61,8 @@ export interface GalaParts {
   release: () => void;
   /** 광장으로 옮긴다. ready는 화면이 어두워진 사이에 부른다. */
   travel: (ready: () => void) => void;
+  /** 하늘이 잘 보이는 곳에서 멀리 있으면 데려다주겠다고 한다. */
+  offerView: () => void;
   /** 단체 사진을 크게 보여 준다. */
   openPhoto: (image: Blob, names: string[]) => void;
 }
@@ -96,6 +98,8 @@ export class Gala {
   private lit = false;
   /** 넓은 장면을 보다가 스스로 움직였다. */
   private refused = false;
+  /** 입장 화면에서 초대장을 받았다. */
+  private fromLobby = false;
 
   constructor(private readonly parts: GalaParts) {
     this.view = new GalaView(parts.ui);
@@ -125,7 +129,7 @@ export class Gala {
     if (!this.near(from) && (now < -12 || now > 46)) return null;
     const { sky, interest } = this;
     interest.yaw = Math.atan2(sky.x - from.x, sky.z - from.z);
-    interest.pitch = Math.min(0.42, Math.atan2(sky.y - from.y, Math.hypot(sky.x - from.x, sky.z - from.z)) * 0.62);
+    interest.pitch = Math.min(0.42, Math.atan2(sky.y - from.y, Math.hypot(sky.x - from.x, sky.z - from.z)) * (this.parts.engine.camera.aspect < 1 ? 0.62 : 0.85));
     return interest;
   }
 
@@ -143,7 +147,7 @@ export class Gala {
   }
 
   private near(from: Vector3): boolean {
-    return this.choice === 'join' && flatDistance(from, this.center) < HERE;
+    return flatDistance(from, this.center) < HERE;
   }
 
   update(dt: number): void {
@@ -192,13 +196,16 @@ export class Gala {
   }
 
   private invite(lobby: boolean): void {
+    // 운전하거나 걷던 손을 놓은 것으로 본다.
+    this.session?.stage.input.reset();
     const pick = (choice: Choice) => () => {
       this.choice = choice;
+      this.fromLobby = lobby;
       if (lobby) this.parts.lobby.go();
       else if (choice === 'stay') this.stay();
     };
     this.view.openPoster({
-      lead: '모든 방의 사람이 바닷가 광장에 모여 함께 새해를 맞아요. 가족끼리 있고 싶으면 우리 방에 그대로 있어도 돼요.',
+      lead: '모든 방의 사람이 바닷가 광장에 모여 함께 새해를 맞아요. 가족끼리 보고 싶으면 우리 방에 그대로 있어도 돼요. 드론쇼는 똑같이 보여요.',
       go: '다 함께 광장으로',
       stay: lobby ? '우리 방으로 들어가기' : '우리끼리 있을래요',
       onGo: pick('join'),
@@ -252,7 +259,10 @@ export class Gala {
       parts.rig.face(this.toward, 0.24);
     });
     void crowd.join(rehearsing ? 'new-year-2027-rehearsal' : 'new-year-2027', session.room, parts.me).catch((error: unknown) => console.warn('광장에 이어지지 못했습니다', error));
-    parts.hud.say('광장에 왔어요. 다른 방의 사람은 모습만 보이고 이름은 보이지 않아요.');
+    // 막 들어온 사람에게는 가족을 부르는 안내가 먼저 보이므로 조금 뒤에 알려 준다.
+    window.setTimeout(() => {
+      if (this.crowd === crowd) parts.hud.say('광장에 왔어요. 다른 방의 사람은 모습만 보이고 이름은 보이지 않아요.');
+    }, this.fromLobby ? 6000 : 500);
     this.view.setTurn('우리끼리 보기', () => this.leaveSquare());
   }
 
@@ -424,12 +434,16 @@ export class Gala {
   }
 
   private words(): Cue[] {
-    const { hud, sound } = this.parts;
+    const { view } = this;
+    const { hud, sound, offerView } = this.parts;
     return [
       { at: EVENT.music + 1, run: () => hud.showCaption('새해를 맞는 드론쇼가 시작돼요') },
-      { at: -61, run: () => hud.showCaption('이제 드론이 새해까지 남은 시간을 세요') },
+      { at: -66, run: () => hud.showCaption('이제 드론이 마지막 1분을 세요') },
+      { at: -58, run: () => {
+        if (this.choice === 'stay') offerView();
+      } },
       { at: 0, run: () => {
-        hud.title('2027년,\n새해 복 많이 받으세요', '붉은 양의 해가 밝았어요');
+        view.title('새해 복 많이 받으세요', '붉은 양의 해가 밝았어요');
         sound.applause(1);
       } },
       { at: 2.6, run: () => sound.applause(0.9) },
@@ -443,7 +457,7 @@ export class Gala {
       { at: (TOLLS - 1) * EVENT.toll + 1.5, run: () => hud.showCaption('서른세 번의 종소리가 모두 울렸어요') },
       { at: VERSE * 2, run: () => sound.applause(0.8) },
       { at: 197, run: () => {
-        hud.title('올해도 함께 걸어요', '새해 첫 해돋이도 이어서 볼 수 있어요');
+        view.title('올해도 함께해요', '새해 첫 해돋이도 이어서 볼 수 있어요');
         sound.applause(1);
       } },
     ];

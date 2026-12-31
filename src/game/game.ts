@@ -200,6 +200,7 @@ export class Game {
       ui: this.hud.overlay,
       release: () => this.release(),
       travel: (ready) => this.travel.gather(ready),
+      offerView: () => this.travel.offerView(),
       openPhoto: (image, names) => void this.openSheet((close) => photoResult(image, { names, date: new Date() }, close)),
     });
     // 저녁에는 불빛이 켜진 바다를, 낮에는 해뜨기 전의 하늘을 보여 준다.

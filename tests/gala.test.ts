@@ -22,8 +22,8 @@ describe('새해 카운트다운 행사의 시간표', () => {
     }
   });
 
-  it('드론이 마지막 15초를 1초마다 하나씩 센다', () => {
-    for (let left = 15; left > 0; left--) {
+  it('드론이 마지막 60초를 1초마다 하나씩 센다', () => {
+    for (let left = 60; left > 0; left--) {
       const shown = gala.filter(({ at }) => at <= -left + 0.5).at(-1);
       expect(shown?.name).toBe(String(left));
     }

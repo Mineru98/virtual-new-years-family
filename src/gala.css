@@ -112,12 +112,17 @@
 .gala-pill {
   position: absolute;
   inset: calc(var(--safe-top) + 62px) 0 auto;
-  display: grid;
-  justify-items: center;
-  gap: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   width: max-content;
-  max-width: calc(100% - 150px);
+  max-width: calc(100% - 20px);
+  box-sizing: border-box;
   margin: 0 auto;
+  padding: 3px;
+  border: 1px solid rgb(255 207 107 / 0.55);
+  border-radius: 23px;
+  background: rgb(110 14 28 / 0.78);
 }
 
 .gala-pill[hidden] {
@@ -126,17 +131,13 @@
 
 .gala-pill p {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: 7px;
   margin: 0;
-  padding: 7px 16px;
-  border: 1px solid rgb(255 207 107 / 0.55);
-  border-radius: 20px;
-  background: rgb(110 14 28 / 0.78);
+  padding: 4px 12px;
   color: #fff3dc;
   font-size: calc(14.5 * var(--u));
+  white-space: nowrap;
 }
 
 .gala-pill b {
@@ -152,14 +153,57 @@
 }
 
 .gala-turn {
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--edge);
-  border-radius: 18px;
-  background: var(--glass);
-  color: var(--text);
+  position: relative;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 19px;
+  background: rgb(255 217 138 / 0.2);
+  color: #fff3dc;
   font-size: calc(14 * var(--u));
+  white-space: nowrap;
   pointer-events: auto;
+}
+
+/* 손가락으로 누르기 쉽게 보이는 것보다 넓게 받는다. */
+.gala-turn::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* 새해가 되는 순간의 큰 글. 하늘의 드론 그림을 가리지 않는 곳에 둔다. */
+.gala-title {
+  position: absolute;
+  inset: calc(var(--safe-top) + 118px) 20px auto;
+  text-align: center;
+  text-shadow: 0 0 34px rgb(255 120 50 / 0.6), 0 2px 20px rgb(30 14 40 / 0.8);
+  animation: title 8s ease-in-out both;
+}
+
+.gala-title strong,
+.gala-title span {
+  display: block;
+}
+
+.gala-title strong {
+  font-family: var(--title);
+  font-size: clamp(29px, 8.4vmin, 58px);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.gala-title span {
+  margin-top: 4px;
+  font-size: calc(16 * var(--u));
+}
+
+@media (orientation: landscape) {
+  .gala-title {
+    inset: 34vh auto auto max(var(--safe-left), 5vw);
+    width: 30vw;
+    text-align: left;
+    word-break: keep-all;
+  }
 }
 
 .gala-card {
@@ -277,7 +321,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gala-poster,
-  .gala-card {
+  .gala-card,
+  .gala-title {
     animation: none;
   }
 }

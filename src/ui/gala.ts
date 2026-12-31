@@ -12,7 +12,7 @@ const picture = `<svg viewBox="0 0 220 190" aria-hidden="true">
 <g fill="#8e1420"><rect x="76" y="126" width="9" height="28" rx="4"/><rect x="94" y="128" width="9" height="28" rx="4"/><rect x="120" y="128" width="9" height="28" rx="4"/><rect x="136" y="126" width="9" height="28" rx="4"/></g>
 <g fill="#d8293a">${[[72, 98, 18], [84, 82, 18], [104, 76, 19], [124, 80, 18], [140, 94, 18], [140, 114, 17], [122, 124, 18], [100, 126, 18], [80, 118, 18]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}<rect x="76" y="82" width="62" height="42"/></g>
 <g fill="none" stroke="#ff8a7a" stroke-width="3" stroke-linecap="round"><path d="M78 96a8 8 0 1 1 8 8M104 90a8 8 0 1 1 8 8M92 116a7 7 0 1 1 7 7"/></g>
-<path d="M137 62c-10-14 8-26 17-15 6 8-1 17-8 14M171 62c10-14-8-26-17-15" fill="none" stroke="#fff0c8" stroke-width="7" stroke-linecap="round"/>
+<path d="M139 62c-16-8-26 10-14 18 9 5 16-7 8-11M169 62c16-8 26 10 14 18-9 5-16-7-8-11" fill="none" stroke="#a8651a" stroke-width="9" stroke-linecap="round"/><path d="M139 62c-16-8-26 10-14 18 9 5 16-7 8-11M169 62c16-8 26 10 14 18-9 5-16-7-8-11" fill="none" stroke="#ffe08a" stroke-width="5.4" stroke-linecap="round"/>
 <path d="M134 72c0-12 9-19 20-19s20 7 20 19c0 15-9 28-20 28s-20-13-20-28z" fill="#ffe9d2"/>
 <circle cx="154" cy="53" r="8" fill="#d8293a"/><circle cx="145" cy="55" r="6" fill="#d8293a"/><circle cx="163" cy="55" r="6" fill="#d8293a"/>
 <path d="M145 75q3-4 6 0M157 75q3-4 6 0" fill="none" stroke="#4a1220" stroke-width="2.4" stroke-linecap="round"/>
@@ -113,6 +113,13 @@ export class GalaView {
     this.pill.hidden = true;
     this.shown = '';
     this.closePoster();
+  }
+
+  /** 새해가 되는 순간처럼 큰 글을 잠시 보여 준다. */
+  title(text: string, sub: string): void {
+    const element = h('div', { class: 'gala-title', attrs: { role: 'status' } }, h('strong', {}, text), h('span', {}, sub));
+    this.root.append(element);
+    window.setTimeout(() => element.remove(), 8000);
   }
 
   blink(): void {
