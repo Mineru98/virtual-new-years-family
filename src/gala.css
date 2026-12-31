@@ -3,8 +3,7 @@
   position: absolute;
   inset: 0;
   z-index: 4;
-  display: grid;
-  place-items: center;
+  display: flex;
   overflow: auto;
   box-sizing: border-box;
   padding: calc(var(--safe-top) + 6px) 14px var(--safe-bottom);
@@ -31,6 +30,8 @@
   display: grid;
   gap: 10px;
   width: min(100%, 400px);
+  /* 화면이 짧으면 위에서부터 보이고 끌어서 볼 수 있게, 가운데 정렬 대신 바깥 여백을 쓴다. */
+  margin: auto;
   box-sizing: border-box;
   padding: 18px 22px 20px;
   border: 1px solid rgb(255 207 107 / 0.75);
@@ -313,7 +314,7 @@
   }
 }
 
-@media (max-height: 740px) and (orientation: portrait) {
+@media (max-height: 850px) and (orientation: portrait) {
   .gala-sheet ul {
     display: none;
   }
