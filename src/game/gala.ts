@@ -168,7 +168,7 @@ export class Gala {
       this.parts.clock.celebrate(now, this.skyAt(now));
       this.parts.lobby.notice = '새해 카운트다운을 하고 있어요';
       if (!view.posterOpen && this.choice === 'ask') this.invite(true);
-      view.tell(now, null);
+      view.tick(now);
       return;
     }
     if (this.choice === 'ask') {

@@ -92,10 +92,15 @@ export class GalaView {
     window.setTimeout(() => element.remove(), 420);
   }
 
-  /** now는 새해 0시를 0으로 하는 시각(초), people은 광장에 함께 있는 사람의 수이다. */
+  /** 초대장에 적힌 남은 시간을 바꾼다. */
+  tick(now: number): void {
+    if (this.poster) this.poster.clock.textContent = now < 0 ? clockText(-now) : '새해!';
+  }
+
+  /** 방 안의 화면에 남은 시간을 보여 준다. now는 새해 0시를 0으로 하는 시각(초), people은 광장에 함께 있는 사람의 수이다. */
   tell(now: number, people: number | null): void {
+    this.tick(now);
     const before = now < 0;
-    if (this.poster) this.poster.clock.textContent = before ? clockText(-now) : '새해!';
     const tolled = before ? 0 : Math.min(TOLLS, Math.floor(now / EVENT.toll) + 1);
     const [label, time] = before ? ['새해까지', clockText(-now)] : tolled < TOLLS ? ['새해 종', `${tolled}번`] : ['붉은 양의 해', '2027'];
     const crowd = people !== null && people > 1 ? `함께 ${people}명` : '';
